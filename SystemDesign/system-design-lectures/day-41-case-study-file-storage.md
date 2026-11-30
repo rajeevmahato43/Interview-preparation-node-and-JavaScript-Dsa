@@ -10,23 +10,6 @@
 
 Design a file-sharing service that moves large bytes directly between clients and object storage while keeping authorization, scan state, and lifecycle metadata under application control. You will handle multipart transfer, interrupted uploads, signed access, malware scanning, deletion, and the consistency gap between metadata and object storage.
 
-## Prerequisites
-
-- [Day 08: API and Interface Design](day-08-api-and-interface-design.md)
-- [Day 09: Data Modeling and Storage Choices](day-09-data-modeling-and-storage-choices.md)
-- [Day 11: Caching Fundamentals](day-11-caching-fundamentals.md)
-- [Day 14: Object Storage, CDN, and Content Delivery](day-14-object-storage-and-content-delivery.md)
-- [Day 20: Data Lifecycle, Retention, and Backups](day-20-data-lifecycle-backup-and-recovery.md)
-- [Day 28: Security and Abuse Resistance](day-28-security-and-threat-modeling.md)
-
-## Quick Vocabulary Card
-
-- **Object storage:** A service for durable binary objects addressed by keys, separate from relational metadata.
-- **Multipart upload:** A large object is sent as independently retryable parts and finalized after all required parts arrive.
-- **Signed URL:** A time-limited authorization token embedded in a URL that grants a narrowly scoped storage operation.
-- **Quarantine:** A state or location where uploaded content is not yet available to other users.
-- **Orphan object:** A stored object with no valid metadata reference, often left by interrupted workflows.
-
 ## Core Concepts
 
 ### Define the lifecycle before drawing components

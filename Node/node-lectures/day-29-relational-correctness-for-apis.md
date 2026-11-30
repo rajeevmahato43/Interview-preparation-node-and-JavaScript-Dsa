@@ -6,11 +6,6 @@
 
 </nav>
 
-## Prerequisites
-
-- [Day 28: Parameterized SQL CRUD](day-28-parameterized-sql-crud.md) — Extended query protocol, SQLSTATE mapping, and atomic DML statements.
-- [Day 16: Express Input Parsing, Validation, and Serialization](day-16-express-input-validation-and-serialization.md) — Request payload schemas, parameter boundaries, and DTO projections.
-- [Day 17: Async Express and Centralized Errors](day-17-async-express-and-centralized-errors.md) — Operational exception mapping and centralized error dispatching.
 ---
 
 ## Core Concepts
@@ -123,7 +118,7 @@ export async function safeRegisterUser(pool, rawInput) {
 
 ### 2. Foreign Key Semantics and Referential Actions
 
-> **Referential Action**: The automated cascade policy (`RESTRICT`, `CASCADE`, `SET NULL`) executed by the database when a referenced primary key is updated or deleted.
+**Referential Action:** The automated cascade policy (`RESTRICT`, `CASCADE`, `SET NULL`) executed by the database when a referenced primary key is updated or deleted.
 
 A `FOREIGN KEY` constraint establishes a relational link between a child column and a parent table's primary or unique key. It guarantees that a child record cannot reference a non-existent parent entity.
 
@@ -170,8 +165,6 @@ In this schema:
 
 ### 3. Partial Unique Indexes and the Soft-Delete Dilemma
 
-> **Partial Unique Index**: An index enforcing uniqueness exclusively across a filtered subset of rows using a predicate clause: `CREATE UNIQUE INDEX ... WHERE clause`.
-
 A partial unique index is a PostgreSQL B-Tree index that enforces uniqueness only on the subset of rows matching a boolean `WHERE` filter expression:
 
 ```sql
@@ -205,8 +198,6 @@ By applying a partial unique index, multiple historical deleted rows can coexist
 ---
 
 ### 4. CHECK Constraints vs Database ENUMs
-
-> **Check Constraint**: A database rule evaluating a boolean expression on column values before allowing any `INSERT` or `UPDATE` operation to succeed.
 
 Enforcing status lifecycles and domain values requires choosing between PostgreSQL `ENUM` types, `CHECK` constraints, or Lookup Tables:
 
@@ -613,8 +604,6 @@ PostgreSQL's B-Tree engine only includes rows in the index structure that satisf
 ---
 
 ### 4. What is table lock starvation during database migrations, and how does the two-phase `NOT VALID` / `VALIDATE CONSTRAINT` pattern prevent API outages?
-
-> **Table Lock Starvation**: A scenario where a DDL operation waiting for an `ACCESS EXCLUSIVE` lock queues behind long-running queries, blocking all incoming API requests.
 
 When an `ALTER TABLE ... ADD CONSTRAINT` statement is executed naively, PostgreSQL attempts to acquire an `ACCESS EXCLUSIVE` lock on the table. This lock conflicts with all other lock types, meaning no other transaction can read or write to the table while it is held. If long-running queries are executing on the table when the DDL starts, the `ALTER TABLE` statement must wait. Crucially, PostgreSQL queues all subsequent queries behind the waiting DDL. As a result, incoming API queries (`SELECT`, `INSERT`) get stuck behind the `ALTER TABLE` lock request in the queue. Within seconds, all connections in the Node.js pool become blocked waiting for locks, leading to complete API lock starvation and service failure. Furthermore, verifying existing table data against the new constraint requires a full sequential scan while holding this exclusive lock.
 

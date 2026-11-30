@@ -1,127 +1,249 @@
 # Day 37: Case Study - Rate Limiter
 
 <nav aria-label="Lecture navigation">
-  <a href="../system-design-roadmap.md">Roadmap</a> ·
-  <a href="day-36-case-study-url-shortener.md">Previous: Day 36</a> ·
-  <a href="day-38-case-study-notification-service.md">Next: Day 38</a>
+
+[← Previous: Day 36 - Case Study: URL Shortener](day-36-case-study-url-shortener.md) | [Roadmap](../system-design-roadmap.md) | [Next: Day 38 - Case Study: Notification Service →](day-38-case-study-notification-service.md)
+
 </nav>
 
-## What You Will Learn Today
-
-Design a limiter that enforces useful product and abuse policies across many API instances. You will match an algorithm to a policy, choose a key and state boundary, reason about atomic updates and hot keys, and make a deliberate fail-open or fail-closed decision when shared state degrades.
-
-## Prerequisites
-
-- [Day 11: Caching Fundamentals](day-11-caching-fundamentals.md)
-- [Day 12: Load Balancing and Stateless Services](day-12-load-balancing-and-stateless-services.md)
-- [Day 16: Partitioning and Sharding](day-16-partitioning-and-sharding.md)
-- [Day 18: Consistency Models and CAP](day-18-consistency-models-and-cap.md)
-- [Day 22: Timeouts, Deadlines, Retries, and Backoff](day-22-timeouts-retries-and-deadlines.md)
-- [Day 25: Circuit Breakers, Bulkheads, and Load Shedding](day-25-resilience-patterns.md)
-
-## Quick Vocabulary Card
-
-- **Quota:** The allowed request volume over a defined scope and interval.
-- **Fixed window:** A counter that resets at discrete interval boundaries.
-- **Sliding window:** A policy that measures requests over a moving interval or approximates that behavior.
-- **Token bucket:** Tokens refill at a configured rate; requests consume tokens, and bucket capacity permits bursts.
-- **Atomic update:** A state change that is observed as one indivisible operation, preventing concurrent requests from both using the same allowance.
-- **Fail-open / fail-closed:** Allow requests or deny them when enforcement state cannot be consulted.
+---
 
 ## Core Concepts
 
-### Clarify what is being limited
+### 1. What is a Rate Limiter
 
-Assume account limits for authenticated calls and IP limits for anonymous traffic. Login, password reset, and expensive reports need distinct policies. A limiter is admission control, not authentication, billing enforcement, or a concurrency limit.
+A **rate limiter** limits how many requests a client can make in a given time window (e.g., 100 requests per minute). If a client sends too many requests, excess calls are rejected with HTTP `429 Too Many Requests`.
 
-Clarify exact cap versus smooth rate, allowed burst, whether denials consume quota, region scope, and client response. HTTP 429 with `Retry-After` is useful when the retry time is meaningful.
-
-### Estimate and choose an algorithm
-
-Assume 2 million active identities averaging 30 requests per minute: about 1 million checks per second. A shared check at that rate is itself a major service. If each identity needs at least 100 bytes of logical key and counter data, state is hundreds of MB before store overhead and replication. Real traffic is bursty and concentrated, so this is only a capacity sketch.
-
-Choose based on semantics:
-
-- **Fixed window:** Cheap, but a client can spend its allowance on both sides of a boundary.
-- **Sliding log:** Precise moving window at higher timestamp storage and update cost.
-- **Sliding counter:** Lower-cost approximation combining adjacent windows.
-- **Token bucket:** Refill rate plus bounded burst; useful when short bursts are allowed.
-- **Leaky bucket:** Smooths output, but queueing can increase latency; synchronous APIs may instead reject excess work.
-
-There is no universally best algorithm. Select one from the product's burst and fairness contract, then test boundary and clock behavior.
-
-### API and state model
-
-The limiter is often middleware rather than a public business endpoint. A policy record can be modeled as:
-
-```text
-Policy(policy_id, scope, algorithm, capacity, refill_rate,
-       window_seconds, enabled, version)
-State(key, policy_version, token_count_or_counter,
-      last_refill_or_window, expires_at)
+```javascript
+// Node.js: Returning HTTP 429 when quota is exceeded
+if (requestCount > 100) {
+  res.writeHead(429, { "Retry-After": "60" });
+  return res.end(JSON.stringify({ error: "Too Many Requests" }));
+}
 ```
 
-Include policy scope/version in the key, such as `limit:v4:account:842:export`. Trust forwarded IP only when a trusted proxy overwrites it; normalize addresses and account for NAT. For token buckets, atomically calculate refill, clamp to capacity, decide, and update. Separate reads and writes race across instances. Expire abandoned state, and bound refill despite clock precision or jumps.
+Think of a nightclub bouncer:
+- The nightclub has a strict capacity limit of 100 people.
+- The bouncer counts people walking through the door.
+- When full, the bouncer makes new arrivals wait outside until earlier guests leave.
 
-### Request flow and distributed placement
+---
 
-At ingress, derive trusted identity, choose policy/key, and request an atomic admission under a strict deadline. Continue on allow; return a denial with useful limit metadata otherwise. Emit aggregate metrics rather than unbounded per-identity labels.
+### 2. Standard Rate Limiting Headers
 
-A shared store coordinates instances, but hot keys remain hotspots even when unrelated keys are partitioned. Local counters reduce latency but overshoot. Regional token leases reduce shared operations at the cost of bounded global overshoot; quantify it from lease size and active instances.
+Every API response should include standardized headers so clients know their remaining quota:
 
-### Degraded operation and failure paths
+- **`RateLimit-Limit`:** Maximum requests allowed in the window (e.g., `100`).
+- **`RateLimit-Remaining`:** How many requests the client has left in the current window (e.g., `42`).
+- **`RateLimit-Reset`:** Seconds until the quota resets to full (e.g., `18`).
+- **`Retry-After`:** (On HTTP 429) How many seconds to wait before trying again.
 
-1. **Store timeout:** For low-risk browsing, a bounded local fallback may be safer than blocking. For credential attacks or costly actions, fail closed or use another protected control. Set deadlines, cap local concurrency, and alert.
-2. **Partition or failover:** Some instances may see stale/unavailable state. Exact global quotas cannot coexist with unrestricted admission during a partition; state whether you tolerate overshoot or reject uncertainty.
-3. **Bad policy rollout or hot key:** Stage versioned policies with rollback, knowing a version change may reset state. Isolate expensive routes or dedicated hot identities rather than spreading one counter and claiming exactness.
+```javascript
+// Node.js: Setting RFC rate limiting headers
+res.setHeader("RateLimit-Limit", 100);
+res.setHeader("RateLimit-Remaining", remainingTokens);
+res.setHeader("RateLimit-Reset", resetSeconds);
+if (remainingTokens === 0) res.setHeader("Retry-After", resetSeconds);
+```
 
-Distinguish a 429 quota denial from a limiter dependency error. If a timeout occurs after the store charged the request, retry may consume another token. Business-operation idempotency is separate; a limiter does not provide exactly-once execution.
+---
 
-### Operations and security
+### 3. Rate Limiting Algorithms
 
-Monitor denials by policy, store latency/errors, cardinality, hot partitions, fallback use, and policy version. Test bursts and failover; audit policy changes and make emergency restrictions reversible. Limit key length and guard against spoofed addresses and cardinality attacks. Define privacy and retention for IP-derived identifiers, and document the trusted-proxy boundary.
+```text
+1. FIXED WINDOW: Resets at fixed clock times (12:00, 12:01). Has 2x boundary burst flaw!
+2. SLIDING WINDOW COUNTER: Blends current window with previous window. Smooth and memory-cheap.
+3. TOKEN BUCKET: Adds tokens at steady rate. Allows short bursts up to bucket capacity.
+```
 
-## Common Mistakes and Interview Traps
+#### Fixed Window Counter
+Counts requests in fixed calendar windows (e.g. 12:00:00 to 12:01:00).
+- **Flaw:** If a client sends 100 requests at 11:59:59 and another 100 requests at 12:00:01, they successfully send **200 requests in 2 seconds**, doubling your limit!
 
-- Saying “use Redis” without defining atomicity, key cardinality, timeout, or partition behavior.
-- Calling fixed windows smooth and overlooking boundary bursts.
-- Assuming a local in-memory counter is global behind a load balancer.
-- Using IP as the only identity despite NAT, proxies, and spoofable headers.
-- Claiming exact global quotas while allowing requests through during a partition.
-- Failing open everywhere without considering expensive or security-sensitive routes.
+#### Sliding Window Counter
+Smooths window boundaries by blending the previous window's count:
 
-## Tricky Points
+$$\text{Count} = \text{Current Count} + \text{Previous Count} \times \left(1 - \frac{\text{Time Elapsed in Window}}{\text{Window Size}}\right)$$
 
-“Fail open” may mean a local emergency budget or unlimited pass-through; only the former bounds damage, and only approximately across instances. Choose per policy tier. Rate limits count requests over time; concurrency limits cap in-flight work, which can exhaust workers even below the rate quota.
+```javascript
+// Node.js: Calculating Sliding Window Counter
+const timeElapsed = Date.now() - currentWindowStart;
+const weight = 1 - (timeElapsed / windowSizeMs);
+const estimatedCount = Math.floor(prevCount * Math.max(0, weight) + currCount);
+```
 
-## Practical Exercise
+#### Token Bucket (Stripe & AWS Default)
+A bucket holds up to $N$ tokens. New tokens are added at a constant rate (e.g., 5 tokens per second). Each request consumes 1 token.
+- **Good:** Allows sudden short bursts of traffic up to the bucket capacity while keeping the long-term rate steady.
 
-**Goal:** Design account and IP limits for a multi-instance API with shared enforcement state.
+| Algorithm | Memory | Burst Friendly? | Boundary Burst Safe? | Best Used For |
+| :--- | :--- | :--- | :--- | :--- |
+| **Fixed Window** | Low ($O(1)$) | No | ❌ No (2x spike) | Simple daily quotas |
+| **Sliding Counter** | Low ($O(1)$) | Smooth | ✅ Yes | General high-traffic web APIs |
+| **Token Bucket** | Low ($O(1)$) | **Yes (up to limit)** | ✅ Yes | **Public developer APIs (Stripe/AWS)** |
 
-**Input/context:** Assume 500 API instances, two million active identities, bursty traffic, a credential-reset endpoint, a read-only catalog endpoint, and a limiter-store outage lasting several minutes.
+---
 
-**Constraints:** Select per-route algorithms, define keys and atomic state changes, set a latency budget, and explain fail-open/closed behavior and client responses.
+### 4. Distributed Race Conditions and The Redis Lua Solution
 
-**Edge cases:** Requests straddling a fixed-window boundary, retry after an uncertain store timeout, NAT sharing, forged forwarding headers, hot service account, policy rollout, and regional network partition.
+When you run multiple stateless Node.js server instances behind a load balancer, using separate `GET` and `SET` calls creates a **read-modify-write race condition**.
 
-**Acceptance criteria:** Draw the path, estimate state and operation rate, trace an allow and deny, bound tolerated overshoot or reject uncertain requests, and define metrics/fallbacks.
+```javascript
+// ❌ ANTI-PATTERN: Distributed race condition!
+// 10 concurrent requests read the old count simultaneously!
+async function badCheckQuota(userKey) {
+  const current = await redis.get(userKey);
+  if (current < 100) {
+    await redis.incr(userKey);
+    return true; // 10 requests can all pass when current = 99!
+  }
+  return false;
+}
+```
 
-## Summary
+```javascript
+// ✅ CORRECT: Atomic check-and-increment using a Redis Lua script
+// Redis executes Lua scripts in a single thread, guaranteeing zero race conditions!
+const luaScript = `
+  local current = redis.call('INCR', KEYS[1])
+  if current == 1 then
+    redis.call('EXPIRE', KEYS[1], ARGV[1])
+  end
+  if current > tonumber(ARGV[2]) then
+    return 0 -- Rejected
+  end
+  return 1 -- Allowed
+`;
+const isAllowed = await redis.eval(luaScript, 1, `limit:${userId}`, 60, 100);
+```
 
-A useful limiter starts with a precise policy and identity, not a product choice. Algorithm semantics determine burst behavior; distributed state and atomic updates determine whether multiple instances enforce a coherent budget. Shared enforcement costs latency and can fail, so choose degradation by endpoint risk and state the consistency compromise. Measure hot keys, cardinality, and fallback behavior continuously.
+---
 
-## Cheat Sheet
+### 5. Fail-Open vs. Fail-Closed Resilience
 
-- **Fixed window:** Cheap; boundary bursts.
-- **Sliding log:** Precise moving window; higher state cost.
-- **Token bucket:** Refill rate plus bounded burst.
-- **Distributed correctness:** One atomic state transition per decision, unless bounded overshoot is accepted.
-- **Degradation:** Set fail behavior per risk tier; deadline shared-store calls.
-- **Common Pitfalls:** Trusting client IP headers; forgetting cardinality; equating rate with concurrency; promising exact global limits under partitions.
+What should happen if the Redis rate-limiting cluster crashes or becomes unreachable?
 
-## Interview Questions
+- **Fail-Open (Allow Traffic):** If Redis fails, let requests pass through.
+  - *Use for:* Product catalog, search, public marketing pages. A rate limiter outage should not take down the entire business.
+- **Fail-Closed (Block Traffic):** If Redis fails, reject requests.
+  - *Use for:* Login forms (`POST /login`), credit card processing, OTP generation. You must prevent brute-force credential stuffing and financial fraud.
 
-1. **Hard:** Which algorithm would you choose for an endpoint allowing steady traffic but brief bursts? **Expected answer shape:** State the policy, explain bucket capacity/refill and alternatives, describe state and edge cases. **Follow-up:** How would a policy change affect existing bucket state?
-2. **Hard:** Two API instances concurrently observe one remaining request. How do you prevent both from admitting it? **Expected answer shape:** Explain atomic check-and-update, key placement, timeout semantics, and the store boundary. **Follow-up:** What happens if the client times out after the update?
-3. **Very Hard:** Design degraded behavior for a limiter-store outage affecting catalog, login, and report generation. **Expected answer shape:** Classify endpoint risks, compare local fallback and fail-closed, bound overload, and specify observability. **Follow-up:** What bounded overshoot can regional leases introduce?
-4. **Very Hard:** Product requires an exact global daily quota across regions and uninterrupted admission during a network partition. **Expected answer shape:** Surface the conflicting requirements, explain coordination/availability tradeoffs, propose a product-level relaxation or reservation model, and define measurable behavior. **Follow-up:** Which invariant would you preserve first and why?
+---
+
+## 6. Runnable Node.js Implementation
+
+This runnable script demonstrates:
+1. An Express-compatible sliding window rate limiter.
+2. Standard RFC headers emission.
+3. Fail-open fallback handling when the database crashes.
+
+```javascript
+// Node.js Implementation: Sliding Window Rate Limiter
+// File: rate-limiter-demo.js
+
+class SlidingWindowLimiter {
+  constructor(limit = 5, windowMs = 2000, failClosed = false) {
+    this.limit = limit;
+    this.windowMs = windowMs;
+    this.failClosed = failClosed;
+    this.store = new Map(); // Simulating Redis
+  }
+
+  async check(userId) {
+    const now = Date.now();
+    const currentWindowStart = Math.floor(now / this.windowMs) * this.windowMs;
+
+    try {
+      let record = this.store.get(userId);
+
+      if (!record || record.start < currentWindowStart - this.windowMs) {
+        record = { prev: 0, curr: 1, start: currentWindowStart };
+        this.store.set(userId, record);
+      } else if (record.start === currentWindowStart) {
+        record.curr++;
+      } else {
+        record.prev = record.curr;
+        record.curr = 1;
+        record.start = currentWindowStart;
+      }
+
+      // Calculate sliding weight
+      const elapsed = now - currentWindowStart;
+      const weight = 1 - elapsed / this.windowMs;
+      const count = Math.floor(record.prev * Math.max(0, weight) + record.curr);
+
+      const allowed = count <= this.limit;
+      const remaining = Math.max(0, this.limit - count);
+      const resetSec = Math.ceil((currentWindowStart + this.windowMs - now) / 1000);
+
+      return { allowed, remaining, resetSec };
+    } catch (err) {
+      // Store failure: Fail-Open vs Fail-Closed
+      return { allowed: !this.failClosed, remaining: 0, resetSec: 1, degraded: true };
+    }
+  }
+}
+
+// -------------------------------------------------------------
+// Verification Run
+// -------------------------------------------------------------
+async function runDemo() {
+  console.log("--- 1. Testing Sliding Window Rate Limiter (Limit = 5 req / 2s) ---");
+  const limiter = new SlidingWindowLimiter(5, 2000);
+  const user = "user_42";
+
+  for (let i = 1; i <= 7; i++) {
+    const res = await limiter.check(user);
+    console.log(`Request #${i}: Allowed = ${res.allowed ? "✅ YES" : "❌ 429 BLOCKED"} | Remaining = ${res.remaining}`);
+  }
+
+  console.log("\n--- 2. Testing Cooldown After Window Progresses ---");
+  await new Promise((r) => setTimeout(r, 2100)); // Wait 2.1s
+  const postCooldown = await limiter.check(user);
+  console.log(`Request after cooldown: Allowed = ${postCooldown.allowed ? "✅ YES" : "❌ BLOCKED"}`);
+
+  console.log("\n--- 3. Testing Fail-Open Fallback ---");
+  const broken = new SlidingWindowLimiter(5, 2000, false); // Fail-Open
+  broken.store = null; // Simulate Redis outage
+  const fallback = await broken.check(user);
+  console.log(`Redis Down (Fail-Open): Allowed = ${fallback.allowed ? "✅ YES (Allowed for Availability)" : "❌ NO"}`);
+}
+
+runDemo();
+```
+
+---
+
+## 7. Summary Cheat Sheet
+
+- **What a Rate Limiter does:** Limits requests per user, IP, or API key to prevent DoS attacks and server overload.
+- **Token Bucket:** Best for public APIs (Stripe/AWS). Allows short bursts while keeping a steady average rate.
+- **Sliding Window Counter:** Best for web APIs. Blends adjacent windows to stop the 2x boundary spike of fixed windows.
+- **Distributed Race Conditions:** Never use separate `GET` and `SET` across Node.js instances. Use atomic **Redis Lua scripts**.
+- **Standard Headers:** Return `RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset`, and `Retry-After`.
+- **Fail-Open vs. Fail-Closed:** Fail-Open for public browsing (keeps site up); Fail-Closed for login/payments (prevents brute-force attacks).
+
+### The 45-Second Interview Elevator Pitch
+> *"When designing a distributed rate limiter, I place the middleware at the API Gateway backed by an in-memory Redis cluster. I choose the Token Bucket algorithm when API clients need to tolerate short bursts, or the Sliding Window Counter when I need memory-efficient smooth rate limiting without the 2x boundary burst flaw of fixed windows. To eliminate distributed race conditions across multiple Node.js instances, I execute quota checks inside an atomic Redis Lua script. For high availability, I configure a Fail-Open policy for non-critical reading routes so a cache outage never takes down the business, but enforce Fail-Closed on login and checkout endpoints to prevent brute-force attacks."*
+
+---
+
+## 8. Practice Problems
+
+### 8.1 Warm-Up: The Fixed Window 2x Boundary Spike
+A service allows 100 requests per minute using fixed windows resetting at :00.
+- **Problem:** How can an attacker send 200 requests within a 2-second span without getting blocked?
+- *Hint 1:* Look at 11:59:59 and 12:00:01.
+- *Hint 2:* How does the Sliding Window Counter weight previous window requests to stop this?
+
+### 8.2 Medium: Tier-Based Quotas
+An API has Free (60 req/min) and Pro (600 req/min) tiers.
+- **Problem:** How do you structure the Redis key and cache user tier memberships in Node.js memory so tier lookups do not hit the database on every request?
+- *Hint 1:* Key format: `rate:${tier}:${userId}`.
+- *Hint 2:* Use an in-memory Node.js LRU cache with a 60-second TTL for user tier lookups.
+
+### 8.3 Advanced: Global Quota Across 3 Cloud Regions
+A global app runs in US, EU, and Asia. Users have a global limit of 1,000 requests per hour.
+- **Problem:** Why does querying a single US Redis cluster from Asia add 200ms of latency to every API call? How does token batching / leasing solve this?
+- *Hint 1:* Centralized cross-region WAN network hops destroy API latency.
+- *Hint 2:* Have the central cluster lease 300 tokens to each regional Redis instance to serve requests locally.

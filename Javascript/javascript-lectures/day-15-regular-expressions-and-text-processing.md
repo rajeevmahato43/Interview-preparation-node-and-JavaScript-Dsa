@@ -19,27 +19,14 @@ By the end of this lecture, you should be able to:
 - Identify catastrophic backtracking patterns (ReDoS) and implement structural defenses, timeouts, and length guards.
 - Delineate the architectural boundary where regular expressions fail and deterministic formal parsers are required.
 
----
-
-## Vocabulary Card
-
-| Term | Plain Definition | Everyday Analogy |
-| :--- | :--- | :--- |
-| **Regular Expression (RegExp)** | A pattern object that describes a formal grammar or character sequence to search, match, and extract substrings. | A specialized metal stencil used to spray-paint only numbers that match a specific postal format. |
-| **Greedy Quantifier** | A quantifier (`*`, `+`, `{m,n}`) that consumes as many characters as possible first, relinquishing characters backward only when remaining patterns fail. | An eater who fills their plate to overflowing and only puts items back when they realize their dessert won't fit on the tray. |
-| **Lazy (Reluctant) Quantifier** | A quantifier (`*?`, `+?`) that consumes the absolute minimum number of characters required to satisfy the match, expanding forward only on demand. | A thrifty buyer who takes only one item at a time, picking another only if the current receipt fails inspection. |
-| **Backtracking** | The algorithmic fallback mechanism where an NFA engine unwinds previously matched characters to explore alternative branch paths. | Walking through a maze; hitting a dead end, backing up to the last crossroads, and trying the alternative corridor. |
-| **`lastIndex`** | A mutable integer property on a `RegExp` instance specifying the character index at which the next execution will start searching when `g` or `y` is set. | A physical bookmark left in a shared library book; if someone else opens it, they start reading from where you stopped. |
-| **Catastrophic Backtracking (ReDoS)** | An exponential $O(2^n)$ explosion in engine state evaluation caused by nested, ambiguous repetitions on non-matching input strings. | Trying every single permutation of a lock combination when the lock itself has duplicate tumblers, causing the dial to spin billions of times. |
-| **Lookaround Assertion** | A zero-width pattern assertion that checks whether preceding or succeeding text matches without including those characters in the final match result. | Peeking through a window to verify the room has a chair before opening the door, without bringing the room furniture with you. |
-
----
-
 ## Core Concepts
 
 ### 1. Regular Expression Anatomy: Literals, Constructors, and Classes
 
-A regular expression is a compiled pattern object used to test and extract text patterns. JavaScript provides two forms: compile-time regex literals (`/.../flags`) and runtime constructors (`new RegExp(pattern, flags)`).
+A **regular expression (RegExp)** is a compiled pattern object used to test, validate, and extract matching substrings from text.
+JavaScript provides two creation styles:
+1. **Compile-time literal (`/.../flags`):** Compiled once when the file loads. Fast and standard for fixed patterns.
+2. **Runtime constructor (`new RegExp(pattern, flags)`):** Used when the pattern is dynamic and constructed from variables.
 
 ```javascript
 // Node.js code
@@ -116,6 +103,21 @@ Regex flags alter the parsing and matching mechanics of the engine:
 | `v` | Unicode Sets | Advanced Unicode properties, set operations (subtraction/intersection), and string character classes. |
 | `y` | Sticky | Matches only at the exact index specified by `this.lastIndex` without scanning forward. |
 | `d` | Indices | Adds start/end offset indices for each capture group to the match result (`match.indices`). |
+
+```javascript
+// Node.js code
+// ✅ Flag 'd' (Match Indices): provides exact [start, end] positions of matches
+const dateRegex = /(?<year>\d{4})-(?<month>\d{2})/d;
+const matchIndices = dateRegex.exec("Event on 2026-09-27");
+console.log("Full match span:", matchIndices.indices[0]); // [ 9, 16 ]
+console.log("Year capture span:", matchIndices.indices.groups.year); // [ 9, 13 ]
+
+// ✅ Flag 'v' (Unicode Sets): enables set difference subtraction '--'
+// Matches ASCII letters EXCEPT vowels:
+const consonantsOnly = /^[[a-z]--[aeiou]]+$/v;
+console.log("Consonants 'rhythm':", consonantsOnly.test("rhythm")); // true
+console.log("Contains vowel 'apple':", consonantsOnly.test("apple")); // false
+```
 
 ### 5. The Statefulness Trap: `RegExp.prototype.lastIndex`
 

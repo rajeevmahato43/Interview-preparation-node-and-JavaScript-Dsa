@@ -10,23 +10,6 @@
 
 Design a notification service that accepts business events, respects user preferences, and sends through external email and push providers. You will separate acceptance from delivery, model attempts and deduplication, handle provider limits and outages, and state exactly what delivery guarantees the system can and cannot offer.
 
-## Prerequisites
-
-- [Day 13: Asynchronous Processing and Message Queues](day-13-queues-and-asynchronous-processing.md)
-- [Day 22: Timeouts, Deadlines, Retries, and Backoff](day-22-timeouts-retries-and-deadlines.md)
-- [Day 23: Idempotency, Deduplication, and Exactly-Once Claims](day-23-idempotency-and-message-delivery.md)
-- [Day 25: Circuit Breakers, Bulkheads, and Load Shedding](day-25-resilience-patterns.md)
-- [Day 26: Sagas and Distributed Workflows](day-26-sagas-and-workflows.md)
-- [Day 27: Observability and Incident Diagnosis](day-27-observability-and-diagnosis.md)
-
-## Quick Vocabulary Card
-
-- **Notification intent:** A durable record that the product wants a particular message delivered to a recipient over a channel.
-- **Provider acceptance:** The external provider accepted a request; it does not prove a human saw or read it.
-- **At-least-once processing:** Work may be attempted again after uncertainty, so duplicate side effects are possible unless handled.
-- **Deduplication key:** A stable key that identifies repeated delivery intent within a defined scope and retention window.
-- **Dead-letter queue:** A holding area for work that exhausted automatic processing and needs inspection or an explicit later action.
-
 ## Core Concepts
 
 ### Define scope and service contract

@@ -10,23 +10,6 @@
 
 Design a link-shortening service by separating its write path from its much hotter redirect path. You will make identifier generation and collision behavior explicit, estimate read-heavy traffic, choose a source of truth and cache strategy, and keep analytics or abuse controls from silently weakening redirect reliability.
 
-## Prerequisites
-
-- [Day 04: Capacity Estimation](day-04-capacity-estimation.md)
-- [Day 08: API and Interface Design](day-08-api-and-interface-design.md)
-- [Day 09: Data Modeling and Storage Choices](day-09-data-modeling-and-storage-choices.md)
-- [Day 11: Caching Fundamentals](day-11-caching-fundamentals.md)
-- [Day 17: Transactions and Data Integrity](day-17-transactions-and-data-integrity.md)
-- [Day 18: Consistency Models and CAP](day-18-consistency-models-and-cap.md)
-
-## Quick Vocabulary Card
-
-- **Slug:** The short identifier in the public URL, such as `aB31xQ`.
-- **Redirect:** An HTTP response that tells a client to request another URL. A permanent or temporary redirect communicates different caching intent; choose deliberately for product behavior.
-- **Collision:** Two creation requests produce the same slug. The mapping must not be overwritten.
-- **Hot key:** A disproportionately popular mapping that receives far more requests than other records.
-- **Cache-aside:** The application checks a cache, reads from the source of truth on a miss, then populates the cache.
-
 ## Core Concepts
 
 ### Start with a bounded product

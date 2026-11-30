@@ -9,20 +9,6 @@
 - Route reads according to freshness requirements instead of sending every read to the same destination.
 - Describe replication lag, failover, replica recovery, and the operational checks needed before promoting a replica.
 
-## Prerequisites
-
-- [Day 09: Data Modeling and Storage Choices](../system-design-roadmap.md#day-09-data-modeling-and-storage-choices)
-- [Day 10: Indexes, Query Patterns, and Data Access](../system-design-roadmap.md#day-10-indexes-query-patterns-and-data-access)
-
-## Quick Vocabulary Card
-
-- **Primary:** The database node currently accepting the authoritative writes for a replicated dataset.
-- **Replica:** A node that receives and applies changes from another node; it may serve reads, backups, or recovery depending on configuration.
-- **Replication lag:** The gap between a change being committed at its source and becoming visible on a replica.
-- **Synchronous replication:** A commit waits for confirmation from a configured replica or set of replicas. Exact acknowledgment and durability semantics depend on the database and configuration.
-- **Asynchronous replication:** The primary can acknowledge a write before a replica has received or applied it.
-- **Failover:** Redirecting service to a replacement primary when the current primary is unavailable or deemed unhealthy.
-
 ## Core Concepts
 
 Replication copies data across nodes. It can add read capacity and recovery options, but does not automatically distribute writes or make reads fresh. In a primary/replica arrangement, one primary accepts writes and replicas apply its ordered changes; routing sends eligible reads to them.

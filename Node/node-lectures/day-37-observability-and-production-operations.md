@@ -6,11 +6,6 @@
 
 </nav>
 
-## Prerequisites
-
-- [Day 12: Testing, Diagnostics, Observability, and Shutdown](day-12-testing-diagnostics-observability-and-shutdown.md) — Event-loop delay histograms and diagnostic reporting.
-- [Day 20: Express Security and HTTP Testing](day-20-express-security-and-http-testing.md) — Middleware flow and header inspection.
-- [Day 36: Queues and Background Work](day-36-queues-and-background-work.md) — Asynchronous background lifecycle and worker health.
 ---
 
 ## Core Concepts
@@ -38,9 +33,9 @@
 
 ### 1. Structured Logging and Context Propagation via `AsyncLocalStorage`
 
-> **`AsyncLocalStorage`**: A native Node.js API that stores asynchronous execution context across callbacks and promises without manual parameter passing.
+**`AsyncLocalStorage`:** A native Node.js API that stores asynchronous execution context across callbacks and promises without manual parameter passing.
 
-> **Structured Logging**: Emitting log entries as machine-readable JSON objects with standardized schema fields (`timestamp`, `level`, `correlationId`, `message`).
+**Structured Logging:** Emitting log entries as machine-readable JSON objects with standardized schema fields (`timestamp`, `level`, `correlationId`, `message`).
 
 In production, human-readable console strings (`console.log("Error: " + err)`) are an operational liability. They cannot be reliably searched, filtered, or correlated across microservices.
 
@@ -92,8 +87,6 @@ export function correlationMiddleware(req, res, next) {
 ---
 
 ### 2. Service-Level Monitoring: The RED Method vs The USE Method
-
-> **RED Method**: A service-level monitoring methodology tracking **Rate** (req/s), **Errors** (failed req/s), and **Duration** (latency distribution).
 
 Production systems require two complementary monitoring methodologies:
 

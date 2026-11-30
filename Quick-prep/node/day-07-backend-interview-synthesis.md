@@ -1,127 +1,70 @@
-# Day 7: Testing Strategy, Performance Profiling, System Design, and Interview Synthesis
+# Day 7: Testing, Debugging, System Design, and Senior Integration
 
-Quick review of main-course lectures 39–42. Designed for rapid interview revision: Testing pyramid across service boundaries, memory leak debugging, event loop profiling, Transactional Outbox pattern, and senior architectural trade-offs.
+Fast recall notes for main-course lectures 39–42. Covers the Node testing pyramid, production debugging (event loop lag, heap snapshots, pool starvation), Transactional Outbox & system design, and senior backend integration.
 
-## Testing strategies across boundaries
+## Testing strategy across boundaries
 
-**1. Testing pyramid: Unit vs Integration tests**
+**1. Testing pyramid and boundary isolation**
 
-Balance test velocity and execution confidence across architectural layers:
-- **Unit Tests:** Fast, isolated testing of pure domain logic and services using mocks/stubs for repositories and external gateways.
-- **Integration Tests:** Test HTTP endpoints with `supertest` against real ephemeral database containers (using Testcontainers). Validates real SQL queries, migrations, and constraint enforcement.
+- **Unit tests:** Fast, zero-I/O tests for pure domain logic and services (inject stub repositories/fake clocks).
+- **Integration tests:** Test Express routes + real Postgres/MongoDB/Redis (ephemeral containers or isolated schemas) via `supertest`/`fetch` to catch real SQL errors, constraints, and middleware order.
+- **External HTTP mocks:** Intercept outbound calls with `nock` or `msw`—test timeouts, `500`s, and malformed payloads, not just happy paths.
 
-```js
-import request from "supertest";
-import { app } from "../src/app.js";
-import { pool } from "../src/db.js";
+**2. Deterministic parallel tests**
 
-describe("POST /api/v1/orders", () => {
-  beforeEach(async () => {
-    await pool.query("TRUNCATE TABLE orders CASCADE;");
-  });
+Avoid flakiness from parallel suites truncating shared tables: isolate each test with its own transaction rollback, unique tenant/UUID keys, or per-worker database schemas, and always restore mocks/timers in `afterEach`.
 
-  it("enforces database constraints and returns 201 on valid order", async () => {
-    const res = await request(app)
-      .post("/api/v1/orders")
-      .send({ userId: "c7a4b88e-6701-4475-8120-cf6a17b07542", amount: 150.00 });
+**Full lecture:** [Testing strategy across boundaries](../../Node/node-lectures/day-39-testing-strategy-across-boundaries.md)
 
-    expect(res.status).toBe(201);
-    expect(res.body.id).toBeDefined();
-  });
-});
-```
+## Performance and debugging case studies
 
-[Testing strategy across boundaries](../../Node/node-lectures/day-39-testing-strategy-across-boundaries.md)
+**1. Triage: CPU blocking vs Pool/I/O stall**
 
-## Diagnostics and performance profiling
+| Symptom | Metric Clue | Root Cause | Fix |
+| --- | --- | --- | --- |
+| All routes slow, health check stalls | Event loop lag > 50ms, CPU ~100% | Sync loop, huge `JSON.parse`, ReDoS, `nextTick` loop | Profile `--cpu-prof`; move CPU to Worker Pool; stream |
+| High latency, CPU < 20% | Low loop lag, rising pending promises | Exhausted DB pool, leaked `client.release()`, slow downstream without timeout | Fix `finally` release; add `AbortSignal.timeout`; tune indexes |
+| RSS/Heap climbs until OOM | Heap grows across GC cycles | Unremoved listeners, unbounded cache, retained closures | Compare two `v8.writeHeapSnapshot()` dumps by **Retained Size** |
 
-**1. Diagnosing production latency: CPU vs Event Loop vs I/O**
+**2. Cascading timeout storms and post-mortems**
 
-When troubleshooting elevated latency in production:
-1. **Event loop lag is high (>50ms):** Synchronous JavaScript execution is blocking the main thread. Run CPU profiler (`node --cpu-prof`).
-2. **CPU is low (<20%) but latency is high:** The process is stalled waiting for external I/O (exhausted database connection pool, slow downstream HTTP dependency, or thread pool starvation).
+When an upstream timeout is *shorter* than downstream retries, callers retry while workers are still churning, multiplying load. Write blameless post-mortems covering timeline, root cause, detection gap, and concrete guardrails (limits, alerts, regression tests).
 
-```js
-import { monitorEventLoopDelay } from "node:perf_hooks";
+**Full lecture:** [Performance and debugging case studies](../../Node/node-lectures/day-40-performance-and-debugging-case-studies.md)
 
-const histogram = monitorEventLoopDelay({ resolution: 10 });
-histogram.enable();
+## Reliable backend design and senior integration
 
-setInterval(() => {
-  console.log(`Event loop delay - p50: ${histogram.percentile(50) / 1e6}ms, p99: ${histogram.percentile(99) / 1e6}ms`);
-  histogram.reset();
-}, 10000).unref();
-```
+**1. Transactional Outbox (solving Dual-Write)**
 
-**2. Memory leak investigation and heap snapshots**
-
-Capture heap snapshots on memory growth using `v8.writeHeapSnapshot()`. Inspect **Retained Size** (memory prevented from garbage collection by this reference) rather than Shallow Size.
-
-```js
-import v8 from "node:v8";
-
-// Programmatic heap snapshot capture during elevated memory pressure
-function captureHeapSnapshot() {
-  const mem = process.memoryUsage();
-  if (mem.heapUsed > 500 * 1024 * 1024) { // > 500MB
-    const filename = `heap-${Date.now()}.heapsnapshot`;
-    v8.writeHeapSnapshot(filename);
-    console.warn(`Captured heap snapshot to ${filename}`);
-  }
-}
-```
-
-[Performance and debugging case studies](../../Node/node-lectures/day-40-performance-and-debugging-case-studies.md)
-
-## Architecture blueprint and distributed consistency
-
-**1. The Transactional Outbox pattern**
-
-Never write to a database and publish to a message broker (RabbitMQ/Kafka) as two independent steps; a process crash between the two creates catastrophic data inconsistency (dual-write problem). Instead, write the event to an `outbox` table in the *same* database transaction, and use a separate CDC (Change Data Capture) worker to poll and publish to the broker.
+Writing to Postgres and publishing to Kafka/RabbitMQ as two separate `await` calls breaks consistency if the process crashes in between. Save the order **and** an `outbox_events` row in the **same** DB transaction, then have a background worker/CDC relay publish outbox rows at-least-once.
 
 ```text
-[HTTP Request]
-      |
-      v
-[PostgreSQL Transaction BEGIN]
-   |--> 1. INSERT INTO orders (...)
-   |--> 2. INSERT INTO outbox_events (topic, payload)
-[PostgreSQL Transaction COMMIT]  <-- Guarantees atomic persistence!
-      |
-      v
-[Background Relayer Worker] ---> Reads outbox table ---> Publishes to Kafka/RabbitMQ
+[DB TX: INSERT orders + INSERT outbox_events] -> COMMIT -> [Relay Worker] -> [Broker]
 ```
 
-**2. Resilience checklist for senior backend interviews**
+**2. End-to-end backend interview review checklist**
 
-When presenting a backend architecture in interviews, systematically walk through these operational dimensions:
-1. **Backpressure:** Are unbounded streams and queues defended by limits?
-2. **Deadlines & Timeouts:** Do all network calls have explicit timeouts and cancellation signals?
-3. **Idempotency:** Are retried requests protected against duplicate mutations?
-4. **Graceful Degradation:** Can the system serve cached or degraded responses if downstream dependencies fail?
-5. **Observability:** Are structured logs tagged with correlation trace IDs across service hops?
+- **Clarify & bottleneck:** Confirm QPS, read/write ratio, payload size, and consistency needs; spot the first bottleneck (DB writes, pool size, or fan-out).
+- **Runtime & memory:** Keep handlers non-blocking, stream big files with `pipeline()`, bound caches/queues.
+- **Contracts & DB:** Validate inputs with schemas, use cursor pagination, enforce DB constraints/indexes, use `Idempotency-Key`.
+- **Operations & shutdown:** Propagate deadlines (`AbortSignal`), log with correlation IDs, separate liveness/readiness, drain servers and DB pools on `SIGTERM`.
 
-[Designing a reliable backend system](../../Node/node-lectures/day-41-designing-a-reliable-backend-system.md) | [Senior integration review and capstone](../../Node/node-lectures/day-42-senior-integration-review-and-capstone.md)
+**Full lecture:** [Designing a reliable backend system](../../Node/node-lectures/day-41-designing-a-reliable-backend-system.md) | [Senior integration review](../../Node/node-lectures/day-42-senior-integration-review-and-capstone.md)
+
+## Quick summary
+
+- **Testing:** Test pure services in unit tests; verify real SQL, constraints, and middleware in isolated integration tests; mock external HTTP failures.
+- **Debugging:** High CPU + high loop lag = main-thread block (`--cpu-prof`); low CPU + high latency = I/O or pool starvation; rising heap = compare heap snapshots by Retained Size.
+- **Architecture:** Use Transactional Outbox to eliminate dual-writes; enforce backpressure, timeouts, idempotency, observability, and graceful `SIGTERM` teardown everywhere.
 
 ## Tricky points
 
-1. **Testing and isolation**
-
-**1.1 Over-mocking masking production failures**
-Mocking database query functions in unit tests can hide real SQL syntax errors, missing columns, or foreign key constraint violations that only surface when executing against real database engines.
-
-**1.2 Shared state in parallel integration tests**
-Running database integration tests concurrently against the same shared database schema causes race conditions and flakiness as tests truncate or modify rows concurrently. Run tests with transactional rollbacks or separate test schemas.
-
-2. **Profiling and memory**
-
-**2.1 Shallow size vs Retained size confusion**
-A root object (such as an array or closure) might have a shallow size of only 32 bytes, but retain hundreds of megabytes of nested user objects in memory. Always sort heap snapshots by Retained Size.
-
-**2.2 Forgotten event listeners and timers**
-Attaching `emitter.on("event", fn)` to long-lived objects (like `process` or singleton services) from short-lived HTTP request contexts retains the entire request scope and closures in memory indefinitely.
-
-3. **Distributed architecture**
-
-**3.1 The Dual-Write dilemma**
-Attempting to update PostgreSQL and publish a message to a queue in two consecutive `await` statements without the Outbox pattern inevitably drops messages or creates phantom messages whenever network partitions or process crashes occur.
+1. **Testing**
+   - **1.1 Over-mocking DB layers:** Mocking `pool.query` lets broken SQL syntax, missing indexes, and `23505`/`23503` constraint bugs pass unit tests.
+   - **1.2 Cross-test pollution:** Parallel integration tests sharing one `TRUNCATE` wipe each other's rows mid-request.
+2. **Debugging**
+   - **2.1 Shallow vs Retained Size:** A tiny array or closure shows a small Shallow Size (bytes on itself) while locking hundreds of MB in Retained Size.
+   - **2.2 Attaching listeners per request:** Adding `process.on(...)` or singleton `emitter.on(...)` inside an HTTP handler leaks the whole request closure forever.
+3. **Architecture**
+   - **3.1 Dual-write inconsistency:** `await db.save(); await queue.publish();` drops events on crash after `save()`, or publishes phantom events if `save()` later rolls back.
+   - **3.2 Mismatched timeout budgets:** Retrying 3 times with a 5s timeout each inside a 3s API gateway timeout creates zombie backend work after the client already disconnected.

@@ -22,31 +22,9 @@ By the end of this lecture, you should be able to:
 - Recognize and prevent **Prototype Pollution** vulnerabilities caused by recursive merges of untrusted keys (`__proto__`, `constructor`).
 - Compare plain objects with `Map` and `Set` to choose the optimal data structure for lookups and caching in Node.js services.
 
-**Prerequisites:** [Day 03 – Values, Types, and Literals](day-03-values-types-and-literals.md) (primitives vs. reference types), [Day 04 – Coercion, Equality, and Operators](day-04-coercion-equality-and-operators.md), and [Day 08 – Closures, Execution Context, and this](day-08-closures-execution-context-and-this.md) (object methods and `this`).  
-*Upcoming Connections:* [Day 10](day-10-prototypes-classes-and-inheritance.md) explores prototypes, constructor functions, and classes; [Day 11](day-11-property-descriptors-and-immutability.md) details property descriptors, freezing, and sealing.
-
----
-
-## Quick Vocabulary Card
-
-| Term | Definition |
-| :--- | :--- |
-| **Object Literal** | The comma-separated list of zero or more property name-value pairs wrapped in curly braces (`{}`). |
-| **Own Property** | A property defined directly on the object instance itself, rather than inherited from its prototype chain. |
-| **Inherited Property** | A property accessible on an object through its `[[Prototype]]` linkage up to `Object.prototype`. |
-| **Computed Property Key** | An object key evaluated dynamically at creation time from an expression inside brackets `[expr]`. |
-| **`Object.hasOwn()`** | A static ES2022 method that checks whether a specified property is an own property of an object (replaces `hasOwnProperty`). |
-| **`in` Operator** | An operator that evaluates to `true` if a property exists directly on an object **or anywhere on its prototype chain**. |
-| **Accessor Property** | A property governed by a getter (`get`) and/or setter (`set`) function instead of holding a direct value. |
-| **Shallow Copy** | A duplicate object whose top-level properties are copied, but whose nested object references are shared with the original. |
-| **Deep Clone** | A completely independent copy where all levels of nested objects and arrays are duplicated recursively. |
-| **Prototype Pollution** | A security vulnerability where an attacker injects properties into `Object.prototype`, altering the behavior of all objects across the application. |
-
----
-
 ## 1. Object Creation and Modern Literal Features
 
-An **object** in JavaScript is an unordered collection of key-value pairs (properties), where keys are either strings or symbols. 
+An **object** is a collection of key-value pairs stored together in memory. Keys are either strings or symbols, and values can be any data type. 
 
 The **object literal** syntax `{}` is the standard way to create objects inline. Modern ECMAScript (ES2015+) provides three core syntactic conveniences: Shorthand Properties, Shorthand Methods, and Computed Keys.
 

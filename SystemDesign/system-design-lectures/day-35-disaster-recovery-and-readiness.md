@@ -9,22 +9,6 @@
 - Build a recovery plan around dependencies, sequencing, ownership, and safe validation.
 - Explain why a restore drill is stronger evidence than the existence of a backup job.
 
-## Prerequisites
-
-- [Day 20: Data Lifecycle, Retention, and Backups](day-20-data-lifecycle-backup-and-recovery.md)
-- [Day 21: Global and Multi-Region Systems](day-21-multi-region-design.md)
-- [Day 27: Observability and Incident Diagnosis](day-27-observability-and-diagnosis.md)
-- [Day 33: SLOs, SLIs, Error Budgets, and Reliability](day-33-slos-and-error-budgets.md)
-
-## Quick Vocabulary Card
-
-- **Disaster recovery (DR):** Restoring an acceptable service after a severe failure affecting a system or failure domain.
-- **RPO:** Maximum tolerable data loss measured in time before the disruption.
-- **RTO:** Target time to restore a defined service level after disruption begins.
-- **Backup:** A recoverable copy or representation of data, separated from ordinary failure paths to the degree required.
-- **Failover:** Moving service to an alternate component, site, or region.
-- **Restore drill:** A planned test that recovers data and service while recording actual outcomes and gaps.
-
 ## Core Concepts
 
 High availability tries to keep a service operating through expected component failures. Disaster recovery addresses a larger loss, such as a region-wide outage, destructive operator action, compromised credentials, or corruption propagated to replicas. These goals overlap but are not interchangeable. A replica can improve availability while reproducing accidental deletion. A backup can preserve recoverable history while leaving the service unavailable until restoration completes.

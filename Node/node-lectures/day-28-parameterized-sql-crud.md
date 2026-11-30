@@ -6,11 +6,6 @@
 
 </nav>
 
-## Prerequisites
-
-- [Day 27: PostgreSQL and `pg` Pool Lifecycle](day-27-postgresql-and-pg-pool-lifecycle.md) — Connection pools, checkouts, idle timeouts, and client lifecycle management.
-- [Day 16: Express Input Parsing, Validation, and Serialization](day-16-express-input-validation-and-serialization.md) — Request validation schemas, sanitization, and data projection boundaries.
-- [Day 17: Async Express and Centralized Errors](day-17-async-express-and-centralized-errors.md) — Operational exception mapping and RFC 7807 problem details.
 ---
 
 ## Core Concepts
@@ -41,8 +36,6 @@
 ```
 
 ### 1. Parameterized Queries and the Extended Query Protocol
-
-> **Extended Query Protocol**: A PostgreSQL wire protocol dividing query execution into `Parse`, `Bind`, `Describe`, and `Execute` message phases.
 
 A parameterized query is a database interaction pattern where SQL statement templates containing positional placeholders (`$1`, `$2`) are transmitted separately from user-provided input values over the network protocol. 
 
@@ -92,8 +85,6 @@ export async function safeFindUserByEmail(pool, untrustedEmail) {
 ---
 
 ### 2. DML Operations and the `RETURNING` Clause
-
-> **`RETURNING` Clause**: SQL syntax instructing the database engine to project modified rows directly in the DML operation's response envelope.
 
 The `RETURNING` clause is a PostgreSQL SQL extension that directs `INSERT`, `UPDATE`, and `DELETE` commands to immediately output the columns of modified tuples in the command's result stream.
 

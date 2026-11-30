@@ -11,18 +11,6 @@ By the end of this lesson, you can:
 - Identify which uncertainty or bottleneck deserves a deeper discussion.
 - Summarize trade-offs, failure behavior, and unanswered questions clearly.
 
-## Prerequisites
-
-- [Day 01: What System Design Is](day-01-system-design-foundations.md)
-
-## Quick Vocabulary Card
-
-- **Scope:** The behaviors and constraints included in the design exercise.
-- **Deep dive:** Focused reasoning about one important component, flow, or failure mode.
-- **Bottleneck:** A resource or dependency that limits end-to-end capacity or latency.
-- **Trade-off:** A decision that improves one property while making another worse or more costly.
-- **Decision record:** A short statement of choice, reason, assumptions, and consequences.
-
 ## Core Concepts
 
 A system design interview evaluates how you reason when the prompt is incomplete. The goal is not to recite a memorized architecture. It is to make a sensible sequence of decisions, show the assumptions behind them, and adapt when the interviewer changes a requirement. The [Google SRE books](https://sre.google/books/) offer useful operational context, but an interview answer still needs to fit the prompt rather than reproduce any one organization's systems.

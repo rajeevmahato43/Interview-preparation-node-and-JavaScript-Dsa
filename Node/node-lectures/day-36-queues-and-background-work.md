@@ -6,11 +6,6 @@
 
 </nav>
 
-## Prerequisites
-
-- [Day 11: Worker Threads and Child Processes](day-11-worker-threads-and-child-processes.md) — CPU isolation, event-loop offloading, and IPC.
-- [Day 31: PostgreSQL Transactions, MVCC, and Locks](day-31-postgresql-transactions-mvcc-and-locks.md) — Row locks and worker polling via `FOR UPDATE SKIP LOCKED`.
-- [Day 34: Deadlines, Retries, and Idempotency](day-34-deadlines-retries-and-idempotency.md) — Idempotent state machines and retry policies.
 ---
 
 ## Core Concepts
@@ -97,7 +92,7 @@ export async function processOrderJob(job, db) {
 
 ### 3. The Dual-Write Problem and the Transactional Outbox Pattern
 
-> **Transactional Outbox**: Storing outgoing background events directly in an `outbox` database table within the exact same atomic transaction as business data.
+**Transactional Outbox:** Storing outgoing background events directly in an `outbox` database table within the exact same atomic transaction as business data.
 
 A critical vulnerability occurs when an API handler updates the database and immediately calls an external message queue:
 
@@ -152,9 +147,9 @@ The solution is eliminating the dual-write by storing outgoing events in the **s
 
 ### 4. Queue Lifecycle: Visibility Timeouts and Dead-Letter Queues
 
-> **Dead-Letter Queue (DLQ)**: A secondary queue storing messages that have exceeded their maximum retry limit without successful acknowledgment.
+**Dead-Letter Queue (DLQ):** A secondary queue storing messages that have exceeded their maximum retry limit without successful acknowledgment.
 
-> **Visibility Timeout**: The duration a message is hidden from other workers after being picked up by a consumer, acting as an active processing lease.
+**Visibility Timeout:** The duration a message is hidden from other workers after being picked up by a consumer, acting as an active processing lease.
 
 A message queue coordinates four distinct lifecycle states:
 
@@ -531,8 +526,6 @@ In distributed systems, physical "Exactly-Once Message Delivery" is proven impos
 
 To guarantee that messages are never lost, production message brokers default to **At-Least-Once Delivery**. If an acknowledgment is not received within the **Visibility Timeout**, the broker redelivers the message to another worker.
 
-> **At-Least-Once Delivery**: A messaging guarantee where the broker ensures a message is delivered to a consumer one or more times until explicitly acknowledged (`ACK`).
-
 Engineers achieve **Logical Exactly-Once Execution** by pairing At-Least-Once Delivery with an **Idempotent Consumer**:
 1. Every message is assigned a globally unique `idempotency_key` or `job_id`.
 2. When the consumer receives the message, it attempts to insert this key into an atomic unique store (such as a database unique table: `INSERT INTO processed_jobs (id) VALUES ($1) ON CONFLICT DO NOTHING`).
@@ -578,8 +571,6 @@ All workers claim unique jobs concurrently with zero blocking, zero lock content
 ---
 
 ### 4. What is a Poison Pill message in a queue architecture, and how does a Dead-Letter Queue (DLQ) protect worker infrastructure?
-
-> **Poison Pill Message**: A malformed or unprocessable message that causes worker code to crash or throw an unhandled exception every time it is attempted.
 
 A **Poison Pill message** is a message whose payload contains unexpected data, corrupted syntax, or edge-case parameters that trigger an unhandled runtime error or crash (e.g., `TypeError`, unhandled JSON parse exception, or out-of-memory error) whenever a worker attempts to process it.
 

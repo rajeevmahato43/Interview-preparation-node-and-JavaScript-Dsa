@@ -11,24 +11,6 @@ By the end of this lesson, you can:
 - Label data-flow arrows with direction, protocol, and synchronous or asynchronous behavior.
 - Use assumptions, open questions, and a short decision record to make a design reviewable.
 
-## Prerequisites
-
-- [Day 01: What System Design Is](day-01-system-design-foundations.md)
-- [Day 02: A Repeatable Design Interview Method](day-02-design-interview-method.md)
-- [Day 03: Functional Requirements, Quality Attributes, and Constraints](day-03-requirements-and-quality-attributes.md)
-- [Day 04: Estimation and Back-of-the-Envelope Math](day-04-capacity-estimation.md)
-- [Day 05: Latency, Throughput, and Tail Behavior](day-05-latency-throughput-and-queues.md)
-- [Day 06: Networking and Request Lifecycle](day-06-networking-and-request-lifecycle.md)
-
-## Quick Vocabulary Card
-
-- **System context:** A view of the system, its users, and external dependencies.
-- **Container:** In the C4 model, a separately runnable or deployable part of a software system; it need not be a container image.
-- **Component:** A logical part inside a container that has a focused responsibility.
-- **Data flow:** A labeled path showing information moving between actors or components.
-- **Trust boundary:** A boundary across which identity, authorization, or data-handling assumptions change.
-- **Decision record:** A concise description of a choice, context, alternatives, and consequences.
-
 ## Core Concepts
 
 A diagram is a communication tool, not the architecture itself. Its purpose is to help another person understand system scope, responsibilities, data movement, and important risks. The [C4 model](https://c4model.com/) provides context, container, component, and code-level views; it is one useful vocabulary, not a requirement to draw every level in every interview.

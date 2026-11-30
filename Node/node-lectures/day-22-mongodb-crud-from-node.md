@@ -6,12 +6,6 @@
 
 </nav>
 
-## Prerequisites
-
-Before diving into CRUD operations, review:
-- [Day 08: Streams and Backpressure](day-08-streams-and-backpressure.md) for async iterators and stream processing.
-- [Day 16: Express Input Validation and Serialization](day-16-express-input-validation-and-serialization.md) for input sanitization and DTO projection.
-- [Day 21: MongoDB Driver Lifecycle and BSON](day-21-mongodb-driver-lifecycle-and-bson.md) for `MongoClient` pooling, BSON `ObjectId`, and `Decimal128`.
 ---
 
 ## Core Concepts
@@ -38,7 +32,7 @@ insertMany([docA, docB, docC], { ordered: false })
 
 When executing `collection.find(filter)`, MongoDB does **not** return an array of documents. It returns an instance of **`FindCursor`**.
 
-> **`FindCursor`**: A pointer to the result set of a query that streams documents on-demand from the server in batches.
+**`FindCursor`:** A pointer to the result set of a query that streams documents on-demand from the server in batches.
 
 ```text
 Node.js Application Process                      MongoDB Server Node
@@ -62,8 +56,6 @@ Calling `await cursor.toArray()` loads every matching document from the database
 ---
 
 ### 3. Update Operators vs Full Document Replacement
-
-> **Document Replacement**: Completely overwriting an existing document with a new document shape using `replaceOne()`.
 
 Updating data in MongoDB requires choosing between partial atomic mutations and full document replacement:
 
@@ -119,8 +111,6 @@ const result = await collection.findOneAndUpdate(
 ---
 
 ### 5. Optimistic Concurrency Control (OCC)
-
-> **Optimistic Concurrency (OCC)**: A concurrency control pattern where an update filter checks a document version (`version: currentVersion`) and increments it atomically.
 
 When multiple users can edit different fields of the same entity simultaneously (e.g. updating a customer profile or wiki page), applying updates without concurrency validation results in silent data overwrites.
 

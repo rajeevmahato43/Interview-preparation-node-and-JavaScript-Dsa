@@ -6,16 +6,6 @@
 
 </nav>
 
-## Prerequisites
-
-Before studying this lecture, you should be comfortable with:
-- **Node.js Runtime & Architecture:** V8 memory allocation vs. native C++ libuv memory ([Day 01: Node.js Runtime and Architecture](day-01-node-runtime-and-architecture.md)).
-- **Event Loop & Scheduling:** Asynchronous chunk processing and memory pressure ([Day 02: Event Loop and Scheduling](day-02-event-loop-and-scheduling.md)).
-- **Files, Paths, & Safe I/O:** Reading and streaming file descriptors ([Day 05: Files, Paths, URLs, and Safe I/O](day-05-files-paths-urls-and-safe-io.md)).
-
-*Upcoming Connections:*
-- [Day 07: Events, Timers, and Resource Ownership](day-07-events-timers-and-resource-ownership.md) explores `EventEmitter` data events and buffer emission patterns.
-- [Day 08: Streams and Backpressure](day-08-streams-and-backpressure.md) covers stream chunk buffers, `highWaterMark`, and objectMode vs. buffer mode.
 ---
 
 ## 1. What is a Buffer? Native Memory Allocation
@@ -97,11 +87,11 @@ unsafeBuf.fill(0); // Zero it out manually before any exposure
 
 ### 2.2 The 8KB Buffer Pool (`Buffer.poolSize`)
 
-> **`Buffer.poolSize`**: The default size (8,192 bytes / 8KB) of Node's pre-allocated internal memory slab used to fast-allocate small buffers.
+**`Buffer.poolSize`:** The default size (8,192 bytes / 8KB) of Node's pre-allocated internal memory slab used to fast-allocate small buffers.
 
-> **`Buffer.allocUnsafe(size)`**: Allocates an uninitialized buffer from the internal memory pool; fast, but contains un-cleared memory that may leak secrets.
+**`Buffer.allocUnsafe(size)`:** Allocates an uninitialized buffer from the internal memory pool; fast, but contains un-cleared memory that may leak secrets.
 
-> **`Buffer.alloc(size)`**: Allocates a zero-initialized buffer of the specified size, ensuring no old memory remnants are exposed.
+**`Buffer.alloc(size)`:** Allocates a zero-initialized buffer of the specified size, ensuring no old memory remnants are exposed.
 
 For allocations smaller than half of `Buffer.poolSize` (`8192 / 2 = 4096 bytes`), Node slices small allocations from a single pre-allocated 8KB slab of native memory. This avoids the overhead of making constant `malloc()` system calls for tiny 20-byte buffers.
 
@@ -145,8 +135,6 @@ idSlice.copy(independentId);
 ---
 
 ## 4. Characters vs. Bytes: Variable-Width Encodings
-
-> **Encoding**: A bidirectional mapping between human-readable characters and machine-readable binary bytes (e.g., UTF-8, ASCII, Base64).
 
 A **character** is an abstract human symbol (e.g., `'A'`, `'€'`, `'🚀'`), whereas a **byte** is an 8-bit number (0–255). An **encoding** defines how characters are mapped to bytes.
 
@@ -228,7 +216,7 @@ console.log("Decoder Final flush:", decoder.end());    // Logs: ""
 
 ## 6. Binary Encodings: Hexadecimal & Base64
 
-> **Base64**: A binary-to-text encoding scheme that translates 3 binary bytes into 4 ASCII characters, incurring a ~33% size overhead.
+**Base64:** A binary-to-text encoding scheme that translates 3 binary bytes into 4 ASCII characters, incurring a ~33% size overhead.
 
 Node supports several native encodings out of the box:
 
@@ -612,7 +600,7 @@ Length C: 10
 
 ### 3. How does `StringDecoder` prevent multi-byte UTF-8 corruption across stream chunks?
 
-> **`StringDecoder`**: A utility from `node:string_decoder` that preserves incomplete multi-byte UTF-8 sequences across stream chunks.
+**`StringDecoder`:** A utility from `node:string_decoder` that preserves incomplete multi-byte UTF-8 sequences across stream chunks.
 **Question:** Why does calling `chunk.toString('utf8')` on stream data chunks risk corrupting text, and how does `node:string_decoder` solve this problem internally?
 
 **Answer:**

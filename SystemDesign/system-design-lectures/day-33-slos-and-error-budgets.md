@@ -9,21 +9,6 @@
 - Use SLOs to guide alerting, release risk, and reliability investment without treating them as guarantees.
 - Recognize how aggregation can hide failures for a particular user journey or dependency.
 
-## Prerequisites
-
-- [Day 03: Functional Requirements, Quality Attributes, and Constraints](day-03-requirements-and-quality-attributes.md)
-- [Day 05: Latency, Throughput, and Tail Behavior](day-05-latency-throughput-and-queues.md)
-- [Day 27: Observability and Incident Diagnosis](day-27-observability-and-diagnosis.md)
-
-## Quick Vocabulary Card
-
-- **SLI:** A measured indicator of service behavior, such as the fraction of eligible requests that succeed.
-- **SLO:** A target for an SLI over a stated window and scope.
-- **SLA:** An external or contractual commitment, often with consequences if a target is missed.
-- **Error budget:** The allowed amount of bad or unavailable behavior under an SLO.
-- **Burn rate:** The rate at which observed bad events consume the budget relative to the target.
-- **Measurement scope:** The users, operations, locations, and time window included in a metric.
-
 ## Core Concepts
 
 Reliability is whether a system delivers the behavior users need, under stated conditions. “99.9% uptime” is incomplete unless uptime is defined, the measurement window is clear, and the affected user journey is named. An SLI turns a quality goal into an observable measurement. For an API, a request-based availability SLI might be good eligible responses divided by all eligible requests. A latency SLI might be the fraction of eligible requests completing below a stated threshold. The denominator matters as much as the numerator.

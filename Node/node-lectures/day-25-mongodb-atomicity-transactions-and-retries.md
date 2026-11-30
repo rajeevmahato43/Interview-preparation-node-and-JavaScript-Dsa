@@ -6,19 +6,13 @@
 
 </nav>
 
-## Prerequisites
-
-Before diving into transactions and atomicity, review:
-- [Day 18: API Contracts, Pagination, and Idempotency](day-18-api-contracts-pagination-and-idempotency.md) for idempotency key lifecycles.
-- [Day 21: MongoDB Driver Lifecycle and BSON](day-21-mongodb-driver-lifecycle-and-bson.md) for replica sets and `MongoClient` pooling.
-- [Day 22: MongoDB CRUD from Node](day-22-mongodb-crud-from-node.md) for single-document atomic update operators.
 ---
 
 ## Core Concepts
 
 ### 1. Single-Document Atomicity vs Multi-Document Transactions
 
-> **Single-Document Atomicity**: A guarantee that any write operation modifying a single document (including nested subdocuments and arrays) is fully atomic in WiredTiger.
+**Single-Document Atomicity:** A guarantee that any write operation modifying a single document (including nested subdocuments and arrays) is fully atomic in WiredTiger.
 
 In MongoDB's WiredTiger storage engine, any modification affecting a single document is **naturally atomic**:
 
@@ -600,7 +594,7 @@ This results in silent data corruption and broken invariants. Every single datab
 
 ### 3. What is the difference between a `TransientTransactionError` and an `UnknownTransactionCommitResult`, and how does `session.withTransaction()` handle them?
 
-> **`TransientTransactionError`**: An error label indicating that a transaction was aborted due to temporary lock contention or primary election, and can be safely retried.
+**`TransientTransactionError`:** An error label indicating that a transaction was aborted due to temporary lock contention or primary election, and can be safely retried.
 
 Both error labels represent transient failure modes in distributed MongoDB transactions:
 

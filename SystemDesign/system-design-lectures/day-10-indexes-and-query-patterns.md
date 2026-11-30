@@ -9,18 +9,6 @@
 - Read a query plan as evidence about actual execution rather than assuming an index is useful.
 - Include storage, write amplification, maintenance, and hot-key costs in an index decision.
 
-## Prerequisites
-
-- [Day 09: Data Modeling and Storage Choices](day-09-data-modeling-and-storage-choices.md)
-
-## Quick Vocabulary Card
-
-- **Index:** An auxiliary data structure that helps locate or order records without scanning the full relation or collection.
-- **Selectivity:** How much a predicate narrows the candidate rows; higher selectivity generally filters more strongly.
-- **Compound index:** One index whose key includes multiple fields in an order chosen for supported query shapes.
-- **Query plan:** The database's chosen execution strategy for a query under its statistics and settings.
-- **Write amplification:** Extra work caused by maintaining indexes and related structures when data changes.
-
 ## Core Concepts
 
 An index trades resources on writes and storage for the possibility of doing less work on reads. It is an access path, not a command that forces every query to be fast. The planner compares available strategies using statistics, costs, and configuration; the selected plan can differ as data distribution changes. The roadmap’s [Day 10 entry](../system-design-roadmap.md#day-10-indexes-query-patterns-and-data-access) links the [PostgreSQL index documentation](https://www.postgresql.org/docs/current/indexes.html) and [MongoDB index documentation](https://www.mongodb.com/docs/manual/indexes/). Use those vendor references to verify product-specific behavior.

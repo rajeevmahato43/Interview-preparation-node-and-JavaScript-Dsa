@@ -6,16 +6,6 @@
 
 </nav>
 
-## Prerequisites
-
-Before studying this lecture, you should be familiar with:
-- **Node.js Runtime & Architecture:** Event loop mechanics and libuv thread delegation ([Day 01: Node.js Runtime and Architecture](day-01-node-runtime-and-architecture.md)).
-- **Event Loop & Scheduling:** How synchronous code and microtasks execute before timers ([Day 02: Event Loop and Scheduling](day-02-event-loop-and-scheduling.md)).
-- **Module Boundaries:** How top-level module code evaluates synchronously during process bootstrap ([Day 03: Modules, Packages, and Resolution](day-03-modules-packages-and-resolution.md)).
-
-*Upcoming Connections:*
-- [Day 05: Files, Paths, URLs, and Safe I/O](day-05-files-paths-urls-and-safe-io.md) covers safe file descriptor management and atomic file writes.
-- [Day 12: Testing, Diagnostics, Observability, and Shutdown](day-12-testing-diagnostics-observability-and-shutdown.md) expands on enterprise telemetry, heap snapshots, and production crash diagnostics.
 ---
 
 ## 1. The Process Lifecycle Architecture
@@ -296,7 +286,7 @@ logError("Database connection timed out", new Error("ETIMEDOUT"), { poolSize: 10
 
 ## 5. Process Signals & Graceful Shutdown Orchestration
 
-> **Graceful Shutdown**: Stopping the ingestion of new traffic, allowing in-flight requests to complete within a strict deadline, and cleanly releasing sockets and database connections.
+**Graceful Shutdown:** Stopping the ingestion of new traffic, allowing in-flight requests to complete within a strict deadline, and cleanly releasing sockets and database connections.
 
 A **POSIX signal** is an asynchronous hardware or software interrupt sent by the operating system to notify a process of a system event.
 
@@ -403,9 +393,9 @@ process.on("SIGINT", () => executeGracefulShutdown("SIGINT"));
 
 ## 6. Fatal Errors: `uncaughtException` vs. `unhandledRejection`
 
-> **`unhandledRejection`**: A Promise rejection that occurred without an attached `.catch()` handler or `try/catch` block at the microtask checkpoint.
+**`unhandledRejection`:** A Promise rejection that occurred without an attached `.catch()` handler or `try/catch` block at the microtask checkpoint.
 
-> **`uncaughtException`**: An unhandled synchronous JavaScript error that bubbled all the way past V8's call stack without being caught by a `try/catch` block.
+**`uncaughtException`:** An unhandled synchronous JavaScript error that bubbled all the way past V8's call stack without being caught by a `try/catch` block.
 
 An **unhandled fatal error** occurs when an exception is thrown or a Promise rejects without an active catch handler anywhere on the call stack.
 
@@ -455,7 +445,7 @@ process.on("unhandledRejection", (reason, promise) => {
 
 ### 6.3 `process.exitCode` vs. `process.exit()`
 
-> **`process.exitCode`**: An integer property specifying the exit status code Node will return to the OS when the event loop naturally empties.
+**`process.exitCode`:** An integer property specifying the exit status code Node will return to the OS when the event loop naturally empties.
 
 | Feature | `process.exitCode = code` | `process.exit(code)` |
 | :--- | :--- | :--- |
@@ -537,7 +527,6 @@ console.log(process.env.DEBUG); // undefined
 
 ### 2. Windows Does Not Support POSIX Signals
 
-> **POSIX Signal**: An asynchronous notification sent by the OS kernel to a process (e.g., `SIGTERM`, `SIGINT`) to trigger termination or lifecycle hooks.
 Windows does not implement standard POSIX signaling. When running on Windows:
 - `SIGINT` works in the console via `Ctrl + C`.
 - `SIGTERM` and `SIGHUP` are not natively emitted by the OS; Windows sends shutdown events via console control handlers.

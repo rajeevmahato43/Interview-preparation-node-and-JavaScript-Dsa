@@ -9,19 +9,6 @@
 - Choose where normalization, denormalization, and ownership reduce total complexity.
 - Account for lifecycle, consistency, and migration costs in storage decisions.
 
-## Prerequisites
-
-- [Day 03: Functional Requirements, Quality Attributes, and Constraints](day-03-requirements-and-quality-attributes.md)
-- [Day 08: API and Interface Design](day-08-api-and-interface-design.md)
-
-## Quick Vocabulary Card
-
-- **Entity:** A domain object with identity and a lifecycle, such as a user or link.
-- **Access pattern:** A specific read or write the application must perform, including filters, sort, and freshness expectations.
-- **Normalization:** Separating facts to reduce duplication and preserve update consistency.
-- **Denormalization:** Storing a derived or repeated representation to make a read cheaper, accepting synchronization work.
-- **Source of truth:** The authoritative representation from which other copies or projections can be repaired.
-
 ## Core Concepts
 
 Data modeling translates product behavior into durable facts and allowed operations. A database choice affects constraints, query shape, transaction boundaries, failure handling, and future change. Start by listing reads and writes with their frequency, filters, ordering, freshness, and invariants. Only then compare storage models. The roadmap’s [Day 09 entry](../system-design-roadmap.md#day-09-data-modeling-and-storage-choices) points to [PostgreSQL documentation](https://www.postgresql.org/docs/) and [MongoDB data modeling guidance](https://www.mongodb.com/docs/manual/data-modeling/); these describe product capabilities, not an automatic answer for a particular workload.

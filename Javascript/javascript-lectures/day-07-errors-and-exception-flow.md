@@ -23,31 +23,9 @@ By the end of this lecture, you should be able to:
 - Implement multi-resource cleanup in reverse acquisition order without leaking handles or suppressing errors.
 - Build production-safe error boundaries that shield sensitive credentials while preserving actionable internal traces.
 
-**Prerequisites:** [Day 04 – Coercion, Equality, and Operators](day-04-coercion-equality-and-operators.md) (truthiness, operators) and [Day 06 – Functions, Parameters, and Callbacks](day-06-functions-parameters-and-callbacks.md) (higher-order functions, call stack, callback contracts).  
-*Upcoming Connections:* [Day 08](day-08-closures-execution-context-and-this.md) details closures and execution contexts; [Days 18–19](day-18-promises-and-composition.md) advance exception flow into Promise rejection chains and `async/await` error boundaries.
-
----
-
-## Quick Vocabulary Card
-
-| Term | Definition |
-| :--- | :--- |
-| **Exception** | An abnormal event or error condition that disrupts the normal sequential execution of statements. |
-| **Stack Unwinding** | The process where JavaScript halts execution in the current function and walks backwards down the call stack until it finds an active `catch` block. |
-| **`throw` Statement** | A language keyword that interrupts normal execution and initiates stack unwinding with a specified value. |
-| **`catch` Block** | A block of code executed only when an exception occurs in its corresponding `try` block, receiving the thrown value. |
-| **`finally` Block** | A block of code guaranteed to execute after `try` and `catch` finish, regardless of whether an exception occurred or was handled. |
-| **Abrupt Completion** | Any control transfer that prematurely breaks standard linear execution (e.g., `return`, `throw`, `break`, `continue`). |
-| **`Error.cause`** | An ES2022 property that links a higher-level custom error to the lower-level error that triggered it, preserving the root diagnosis. |
-| **Validation Error** | An expected operational failure caused by caller input failing to satisfy domain constraints (maps to HTTP 4xx). |
-| **Operational Error** | A runtime failure occurring during normal system operations (e.g., database network timeout, disk full) where recovery or retry may be possible. |
-| **Programmer Error** | A bug in the code itself (e.g., syntax errors, `TypeError` from dereferencing `null`, broken invariants) requiring code remediation. |
-
----
-
 ## 1. Three Kinds of Failure
 
-In JavaScript, failures fall into three fundamentally distinct categories: **Syntax Errors**, **Runtime Errors**, and **Logic Errors**.
+Every problem in JavaScript falls into one of three groups: **Syntax Errors**, **Runtime Errors**, and **Logic Bugs**.
 
 ```
                            Kinds of Failure

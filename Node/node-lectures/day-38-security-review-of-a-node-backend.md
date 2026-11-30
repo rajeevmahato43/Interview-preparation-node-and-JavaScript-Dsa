@@ -6,11 +6,6 @@
 
 </nav>
 
-## Prerequisites
-
-- [Day 19: Authentication and Authorization Boundaries](day-19-authentication-and-authorization-boundaries.md) — Dual-token architecture, BOLA defense, and permission guards.
-- [Day 20: Express Security and HTTP Testing](day-20-express-security-and-http-testing.md) — Helmet headers, CORS policies, and rate-limiting perimeter.
-- [Day 33: Layered Backend Architecture](day-33-layered-backend-architecture.md) — DTO boundaries and input perimeter filtering.
 ---
 
 ## Core Concepts
@@ -40,8 +35,6 @@
 ```
 
 ### 1. Broken Object Level Authorization (BOLA / IDOR)
-
-> **BOLA / IDOR**: Broken Object Level Authorization: an access control defect where an API allows users to manipulate objects they do not own by swapping resource IDs.
 
 BOLA occurs when an API endpoint accepts a resource identifier (such as a database UUID or integer ID) from the client and retrieves or mutates that resource without verifying whether the authenticated user actually owns it:
 
@@ -111,8 +104,6 @@ execFile('/usr/bin/convert', [untrustedFileName, 'output.png'], (error, stdout) 
 
 ### 3. Server-Side Request Forgery (SSRF) and Cloud Metadata Protection
 
-> **SSRF**: Server-Side Request Forgery: tricking a backend server into making outbound HTTP requests to internal, private network targets.
-
 SSRF occurs when an application accepts a URL from a user (e.g., an avatar image URL or webhook destination) and uses `fetch()` or `axios` to download it from the server.
 
 Attackers supply URLs targeting:
@@ -159,7 +150,7 @@ export async function validateSafeOutboundUrl(rawUrl) {
 
 ### 4. Path Traversal and Safe Path Containment
 
-> **Safe Path Containment**: Validating that a normalized file path resides strictly inside an allowed root directory before executing filesystem calls.
+**Safe Path Containment:** Validating that a normalized file path resides strictly inside an allowed root directory before executing filesystem calls.
 
 When an API reads files from disk based on user parameters, attackers use `../` sequences to escape the designated folder:
 
@@ -192,9 +183,7 @@ export function resolveSafePath(rootDir, untrustedRelativePath) {
 
 ### 5. Prototype Pollution and ReDoS Defense
 
-> **ReDoS**: Regular Expression Denial of Service: catastrophic polynomial or exponential backtracking in regex evaluation over untrusted input.
-
-> **Prototype Pollution**: Injecting properties into JavaScript's `Object.prototype` via recursive merge or JSON deserialization (`__proto__`).
+**ReDoS:** Regular Expression Denial of Service: catastrophic polynomial or exponential backtracking in regex evaluation over untrusted input.
 
 #### Prototype Pollution
 Occurs when recursive object merge functions assign properties using user-controlled keys without blocking `__proto__`, `constructor`, or `prototype`:

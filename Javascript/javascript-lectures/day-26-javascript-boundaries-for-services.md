@@ -19,25 +19,11 @@ By the end of this lecture, you should be able to:
 
 ---
 
-## Vocabulary Card
-
-| Term | Plain Definition | Everyday Analogy |
-| :--- | :--- | :--- |
-| **Functional Core** | The innermost layer of an application containing pure, deterministic business logic with zero I/O, network calls, or clock dependencies. | An accountant’s ledger formula; given income and deduction numbers, it calculates exact tax owed without caring what bank holds the cash. |
-| **Imperative Shell** | The outer orchestration layer that handles network I/O, database queries, file systems, and time, passing clean data into the functional core. | The customer service representative who collects forms from clients, hands them to the accountant, and mails back the finalized checks. |
-| **Dependency Injection (DI)** | A design pattern where a function or class receives its external dependencies as parameters rather than importing or creating them internally. | A power tool designed with a standardized removable battery slot rather than a battery permanently soldered inside the casing. |
-| **Borrowed Resource** | An external resource handle (e.g. database client, socket) passed into a function where the function is **forbidden** from closing or destroying it. | A book borrowed from a library; you may read and reference it, but you must not throw it into an incinerator when done. |
-| **Owned Resource** | A resource allocated directly by a component that carries the strict responsibility of lifecycle cleanup and teardown. | A rental car company owning a vehicle fleet; it must service, clean, and decommission cars it purchased. |
-
----
-
-## Core Concepts
-
 ### 1. Functional Core, Imperative Shell
 
-In high-reliability Node.js architectures, services are divided into two distinct responsibilities:
-1. **The Core (Pure):** Computes *what* should happen. Given identical inputs, it always returns identical outputs without side effects.
-2. **The Shell (Impure/Async):** Executes *how* it happens. Gathers inputs from databases, calls external APIs, queries clocks, and persists results.
+A clean service splits into two parts:
+1. **The Core (Pure):** Calculation logic. Given the same inputs, it always gives the same output. It makes no database, network, or file calls.
+2. **The Shell (Async I/O):** The outside wrapper. It reads from databases, calls APIs, gets the current time, and passes clean data to the core.
 
 ```javascript
 // Node.js code

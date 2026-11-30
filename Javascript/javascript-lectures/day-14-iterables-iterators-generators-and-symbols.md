@@ -21,29 +21,11 @@ By the end of this lecture, you should be able to:
 - Enforce resource cleanup during premature iteration exits (`break`, `return()`, `throw()`) using `try...finally`.
 - Build memory-efficient lazy pipelines for streaming large datasets and paginated API responses in Node.js.
 
-**Prerequisites:** [Day 05 – Control Flow and Loops](day-05-control-flow-and-loops.md) (`for...of` loops), [Day 06 – Functions, Parameters, and Callbacks](day-06-functions-parameters-and-callbacks.md), and [Day 12 – Built-in Data Structures and Serialization](day-12-built-in-data-structures-and-serialization.md).  
-*Upcoming Connections:* [Day 16](day-16-symbols-reflection-and-proxies.md) expands well-known symbols and reflection; [Day 19](day-19-async-await-errors-and-cleanup.md) introduces asynchronous iteration (`for await...of` and `Symbol.asyncIterator`).
+## 1. Iterable vs Iterator: The Core Protocols
 
----
-
-## Quick Vocabulary Card
-
-| Term | Definition |
-| :--- | :--- |
-| **Iterable Protocol** | An ECMAScript standard requiring an object to define a `[Symbol.iterator]` method that returns an iterator. |
-| **Iterator Protocol** | An ECMAScript standard requiring an object to implement a `next()` method returning `{ value: any, done: boolean }`. |
-| **`Symbol.iterator`** | A built-in well-known symbol used as the method key that specifies an object’s default iteration behavior. |
-| **Generator Function (`function*`)** | A special constructor-like function syntax that returns a `Generator` object and can be paused and resumed. |
-| **`yield` Keyword** | An operator used inside a generator to suspend execution and emit a value to the caller. |
-| **`yield*` Expression** | An operator that delegates iteration to another iterable or generator, yielding each of its elements sequentially. |
-| **Lazy Evaluation** | A computation strategy where values are calculated on-demand only when requested by the consumer, saving memory. |
-| **Iterator Return (`return()`)** | An optional iterator method invoked automatically when iteration terminates prematurely (e.g., via `break`). |
-
----
-
-## 1. Iterable vs. Iterator: The Core Protocols
-
-JavaScript defines two distinct but complementary protocols that power all modern collection iteration: the **Iterable Protocol** and the **Iterator Protocol**.
+JavaScript uses two complementary rules for collection iteration:
+- **Iterable:** An object that can be looped over because it defines a `[Symbol.iterator]()` method (like `Array`, `String`, `Map`, `Set`).
+- **Iterator:** The cursor object that actually fetches items one by one via a `.next()` method returning `{ value: any, done: boolean }`.
 
 ```
                    The Iteration Architecture
@@ -340,6 +322,55 @@ console.log(gen.next().value); // "tx_3"
 // ❌ Never spread an infinite generator:
 // [...idGenerator()]; // Fatal crash: RangeError: Maximum call stack size or out of memory!
 ```
+
+---
+
+## 8. Async Iterables
+
+Use an async iterable when getting the next value needs asynchronous work.
+Read it with `for await...of`.
+
+```javascript
+// Node.js code
+async function* readPages() {
+  yield await Promise.resolve({ id: 1 });
+  yield await Promise.resolve({ id: 2 });
+}
+
+async function consume() {
+  for await (const page of readPages()) {
+    console.log(page.id);
+  }
+}
+
+consume();
+```
+
+An async iterable uses `[Symbol.asyncIterator]`.
+Its `next()` method returns a Promise.
+
+```javascript
+// Node.js code
+const stream = {
+  async *[Symbol.asyncIterator]() {
+    yield "first";
+    yield "second";
+  },
+};
+
+async function consumeStream() {
+  for await (const value of stream) {
+    console.log(value);
+  }
+}
+
+consumeStream();
+```
+
+Use `try...finally` if an early `break` or error must close a resource.
+
+> [!NOTE]
+> `for await...of` waits for one value at a time. It does not run concurrent work.
 
 ---
 

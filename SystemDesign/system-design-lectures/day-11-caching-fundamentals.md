@@ -1,102 +1,376 @@
 # Day 11: Caching Fundamentals
 
-<nav aria-label="Lecture navigation"><a href="../system-design-roadmap.md">Roadmap</a> | Previous: <a href="day-10-indexes-and-query-patterns.md">Day 10</a> | Next: <a href="day-12-load-balancing-and-stateless-services.md">Day 12</a></nav>
+<nav aria-label="Lecture navigation">
 
-## What You Will Learn Today
+[← Previous: Day 10 - Indexes and Query Patterns](day-10-indexes-and-query-patterns.md) | [Roadmap](../system-design-roadmap.md) | [Next: Day 12 - Load Balancing and Stateless Services →](day-12-load-balancing-and-stateless-services.md)
 
-- Explain cache-aside and compare it with read-through and write-through concepts.
-- Define cache keys, expiration, and freshness in relation to an authoritative store.
-- Choose invalidation and failure behavior that fits the consequences of stale data.
-- Reduce cache stampedes and recognize that a high hit ratio does not prove correctness.
+</nav>
 
-## Prerequisites
-
-- [Day 05: Latency, Throughput, and Tail Behavior](day-05-latency-throughput-and-queues.md)
-- [Day 09: Data Modeling and Storage Choices](day-09-data-modeling-and-storage-choices.md)
-
-## Quick Vocabulary Card
-
-- **Cache-aside:** The application checks a cache, loads a miss from the source, then populates the cache.
-- **TTL:** Time-to-live; a cache entry's configured expiration interval, not necessarily a guarantee about end-to-end data freshness.
-- **Invalidation:** Removing or changing cached data after its source changes.
-- **Stampede:** A surge of concurrent cache misses that overloads the source while many callers recompute or fetch the same item.
-- **Negative caching:** Briefly caching that a lookup had no result to reduce repeated work, with care around newly created data.
+---
 
 ## Core Concepts
 
-A cache keeps a reusable copy close to a caller to reduce latency or source load. It is useful when repeated reads justify the cost of stale copies, cache management, and an additional failure mode. It does not replace the authoritative store unless the product explicitly makes that store disposable. The [Day 11 roadmap entry](../system-design-roadmap.md#day-11-caching-fundamentals) links the [Redis documentation](https://redis.io/docs/latest/); Redis features and eviction behavior are specific to its configuration and deployment.
+### 1. What is a Cache
 
-### Cache-aside flow
+A **cache** is a fast temporary memory store. It keeps a copy of data you recently read so the next request does not need to ask the slow database or disk.
 
-In cache-aside, the application owns the lookup sequence:
+Reading from memory (RAM, like Redis) takes under **1 millisecond**. Reading from a database on a hard disk takes **10 to 50 milliseconds**.
 
-1. Build a key from the resource identity and relevant representation context.
-2. Read the cache. If an entry exists and is acceptable, return it.
-3. On a miss, read the authoritative store.
-4. Populate the cache with a bounded expiration and return the source result.
+```javascript
+// Node.js: Reading from memory cache vs slow database
+const user = cache.get(`user:${id}`) || await database.findUser(id);
+```
 
-For a public product page, a key might include product ID and locale because the response differs by locale. Omitting locale can return the wrong representation; including irrelevant user-specific fields can destroy reuse or expose private data if authorization is bypassed. Keys should be canonical, versioned when representation changes require separation, and free of raw secrets or unnecessary personal data.
+Imagine a chef in a restaurant kitchen:
+- The **database** is the cold storage basement. Walking downstairs to get cheese takes 5 minutes.
+- The **cache** is the small prep counter next to the grill. Grabbing sliced cheese takes 2 seconds.
+- Counter space is small. When it is full, the chef throws away ingredients that have not been touched recently.
 
-### Freshness needs a policy
+> [!NOTE]
+> Reading from RAM is roughly **100,000 times faster** than reading from a physical hard disk or waiting for a relational database join.
 
-A TTL limits how long an entry may remain without refresh under the cache's rules, but it does not guarantee that a reader sees the latest committed source value. Writes, invalidation delays, replica lag, clock behavior, and an in-flight miss can all affect visibility. Define a freshness target per data type: a public description may tolerate a short stale window; an access-control decision generally should use an authoritative or strongly controlled path.
+---
 
-One common write sequence updates the source and then deletes the cache entry. If deletion fails after the source commit, stale data remains until expiration. Deleting first is also tricky: a concurrent read can miss, load the old source value before the write commits, and repopulate stale data. Alternatives include versioned keys, transactional outbox-driven invalidation, short TTLs, or write-through behavior, but each has costs and failure modes. There is no universal invalidation order that removes every race without coordinating the source and cache.
+### 2. Cache Hit, Cache Miss, and Hit Ratio
 
-### Worked trace: stale refill race
+- **Cache Hit:** The requested key is in the cache. The app returns it immediately.
+- **Cache Miss:** The key is not in the cache. The app must fetch it from the database, save a copy in the cache, and return it.
 
-Assume the cache holds product price `$10`. A writer changes the source to `$12` and deletes the cache key. At nearly the same time, a reader misses and reads the source before the write commits, receiving `$10`; it then stores `$10` with a fresh TTL. The writer commits `$12`, and the cache is now stale until another invalidation or expiry. The trace shows why TTL is a bound on configured entry lifetime, not proof that invalidation races cannot occur. If the business cannot accept the stale interval, use a stronger read path or a coordinated version mechanism and state its guarantees.
+The **Hit Ratio** is the percentage of reads served directly by the cache:
 
-### Stampedes, failure, and boundedness
+$$\text{Hit Ratio} = \frac{\text{Cache Hits}}{\text{Cache Hits} + \text{Cache Misses}}$$
 
-When a popular key expires, thousands of requests may simultaneously miss and overload the database. Request coalescing or single-flight lets one caller refresh while others wait briefly. Probabilistic early refresh, jittered TTLs, and stale-while-revalidate can spread work or serve a permitted stale value. These techniques change latency and freshness behavior, so apply them only when the product allows it. Bound cache memory with an eviction policy and capacity plan. Eviction is not a durable delete: a cache miss must remain correct.
+```javascript
+// Quick Hit Ratio calculation in Node.js
+const hitRatio = hits / (hits + misses);
+console.log(`Cache Efficiency: ${(hitRatio * 100).toFixed(1)}%`);
+```
 
-If the cache is unavailable, decide whether to bypass it, serve a safe stale copy, or fail. Bypassing during a large outage can move all traffic to the database and create a cascading failure. Admission limits, rate controls, and degraded responses may protect the source. Measure hit ratio alongside latency, source QPS, evictions, memory pressure, stale age where measurable, and errors. A high hit ratio can hide a harmful stale value or skewed misses on the most expensive keys.
+> [!WARNING]
+> A 95% hit ratio sounds great, but if the remaining 5% of misses run a heavy 2-second database query, that 5% will overload your database connection pool and crash your app.
 
-## Common Mistakes and Interview Traps
+---
 
-- Treating TTL as a guarantee that all clients observe data no older than that duration.
-- Assuming cache invalidation and a source write are atomic when they are separate systems.
-- Using a cache for authorization without a defined revocation/freshness contract.
-- Choosing keys that omit tenant, locale, version, or other response-defining context.
-- Letting every request refresh an expired hot key at once.
-- Failing open to the source without checking source capacity during cache failure.
-- Optimizing hit ratio while ignoring tail latency, stale data, eviction, and miss cost.
+### 3. Caching Patterns
 
-## Tricky Points
+A caching pattern decides how reads and writes move between your app, the cache, and the database.
 
-Negative caching has a special invalidation problem: a cached “not found” can hide a newly created resource. Use short bounded lifetimes or invalidate on creation. Also distinguish a stale cache value from a stale source read; invalidating a key and then refilling it from a lagging replica may immediately reintroduce old data. Freshness is a property of the whole read path, not just the cache entry.
+```text
+CACHE-ASIDE (LAZY LOADING)
+App ──1. Check Cache──► Cache (Hit: Return data)
+ │
+ ├──2. (On Miss) Query DB──► Database
+ │
+ └──3. Save to Cache──► Cache
+```
 
-## Practical Exercise
+#### Cache-Aside (Lazy Loading)
+The app checks the cache first. If missing, it reads the database, writes the result to the cache, and returns it.
 
-**Goal:** Add a cache to a read-heavy product catalog.
+```javascript
+// Node.js: Cache-Aside pattern
+async function getProduct(id) {
+  // 1. Check cache first
+  const cached = await redis.get(`product:${id}`);
+  if (cached) return JSON.parse(cached); // Cache Hit
 
-**Inputs/context:** Product detail is read much more often than it is changed. Price changes must be visible within a stated short freshness target; inventory used to authorize checkout must not be accepted from an uncontrolled stale cache.
+  // 2. Cache Miss: Query database
+  const product = await db.query("SELECT * FROM products WHERE id = $1", [id]);
 
-**Constraints:** Define key shape, TTL, invalidation path, cache-outage behavior, memory bound, and stampede mitigation. State source-of-truth and replica assumptions.
+  // 3. Save in cache with 1-hour expiration
+  await redis.set(`product:${id}`, JSON.stringify(product), "EX", 3600);
+  return product;
+}
+```
 
-**Edge cases:** Cache unavailable; hot key expires; source write succeeds but invalidation fails; negative lookup followed by creation; cache refill reads from a lagging replica.
+#### Write-Through
+The app writes data directly to the cache. The cache immediately writes that data to the database before telling the app it succeeded.
+- **Good:** Cache data is always fresh. Readers never see stale data.
+- **Bad:** Every write is slower because it must write to both cache and database.
 
-**Acceptance criterion:** Produce a read/write flow, freshness statement for product detail and checkout inventory, failure policy, four metrics, and a test for stale refill races. Do not implement a cache client.
+#### Write-Behind (Write-Back)
+The app writes only to the cache. The cache saves it in memory and writes it to the database in background batches every few seconds.
+- **Good:** Ultra-fast writes (speed of RAM).
+- **Bad:** If the cache crashes before saving to the database, recent data is permanently lost.
 
-## Summary
+| Pattern | Read Speed | Write Speed | Stale Data Risk | Best Use Case |
+| :--- | :--- | :--- | :--- | :--- |
+| **Cache-Aside** | Fast on hit, slow on miss | Fast | Low | General APIs, user profiles, catalog |
+| **Write-Through** | Fast | Slow (2 writes) | Zero | Payment status, user permissions |
+| **Write-Behind** | Fast | Fastest (RAM only) | High (loss on crash) | View counters, click tracking, logs |
 
-Caching can reduce repeat-read latency and source load, but introduces duplicated state and failure modes. Choose keys from response semantics, set freshness per operation, and treat invalidation as a distributed consistency problem. Bound memory and miss traffic; plan stampede and outage behavior. TTL and hit ratio alone do not describe correctness.
+---
 
-## Cheat Sheet
+### 4. Cache Invalidation and The Stale Refill Race
 
-- Cache-aside: cache lookup, source on miss, then bounded population.
-- TTL is an expiration setting, not an end-to-end freshness guarantee.
-- Every cached value needs a key scope, source, freshness budget, invalidation, and failure policy.
-- Prevent hot-key stampedes with coalescing, jitter, or permitted stale refresh.
-- Cache failure can overload the source; model bypass capacity and shed work if needed.
-### Common Pitfalls
+**Cache invalidation** means deleting or updating cached data when the database changes so users do not see old, wrong data.
 
-- Caching authorization blindly; unsafe key reuse; stale refill races; equating hit ratio with success.
+#### The Big Question: Update Database First or Delete Cache First?
+Always **update the database first, then delete the cache key**.
 
-## Interview Questions
+Look at the bug that happens if you delete the cache first:
 
-1. **[Hard]** Trace a cache-aside read and identify what happens on a miss. **Expected answer shape:** Key construction, authoritative lookup, population, TTL, and error behavior. **Follow-up:** How does tenant identity affect the key?
-2. **[Hard]** Why does a 60-second TTL not necessarily mean users see data at most 60 seconds stale? **Expected answer shape:** Invalidation races, refill from stale source, timing/replication, and whole-path freshness. **Follow-up:** Which guarantee could a versioned key provide?
-3. **[Hard]** A popular product key expires and database load spikes. Propose mitigations. **Expected answer shape:** Coalescing, jitter/early refresh, stale-while-revalidate if acceptable, source capacity, and metrics. **Follow-up:** What if the value is an authorization decision?
-4. **[Very Hard]** Design cache behavior for detail reads, checkout inventory, and cache outage. **Expected answer shape:** Different freshness contracts, authoritative critical path, bounded bypass, overload handling, and measured source capacity. **Follow-up:** How would you test the failed-invalidation and lagging-refill cases?
+```text
+Time   Reader Request                      Writer Request
+────   ──────────────                      ──────────────
+T1                                         1. Deletes cache key "price" ($10 removed)
+T2     2. Checks cache -> MISS
+T3     3. Reads DB -> gets old price ($10)
+T4                                         4. Updates DB price to $20 and commits
+T5     5. Writes $10 into cache!
+Result: The cache now holds STALE price $10 until expiration!
+```
+
+```javascript
+// ✅ CORRECT: Update database first, then delete cache key
+async function updateProductPrice(id, newPrice) {
+  await db.query("UPDATE products SET price = $1 WHERE id = $2", [newPrice, id]);
+  await redis.del(`product:${id}`); // Invalidate cache after commit
+}
+
+// ❌ ANTI-PATTERN: Deleting cache before database update commits
+async function badUpdateProductPrice(id, newPrice) {
+  await redis.del(`product:${id}`); // RACE HAZARD: Reader can refill old value!
+  await db.query("UPDATE products SET price = $1 WHERE id = $2", [newPrice, id]);
+}
+```
+
+---
+
+### 5. The Three Production Cache Disasters
+
+```text
+1. STAMPEDE    ──► Hot key expires ──► 5,000 requests hit DB at once ──► DB crashes!
+2. PENETRATION ──► Query for fake ID ──► Cache miss, DB empty ──► Attack bypasses cache!
+3. AVALANCHE   ──► 10,000 keys expire at midnight at once ──► Sudden traffic flood!
+```
+
+#### 5.1 Cache Stampede (Thundering Herd)
+A popular key (like the homepage banner) expires. At that exact millisecond, 5,000 requests arrive, find a cache miss, and all query the database at once.
+
+**The Fix: Single-Flight Request Coalescing (Promise Deduplication)**
+If 50 requests ask for the same product while the database query is running, make all 50 wait for **one single database Promise**.
+
+```javascript
+// Node.js: Single-Flight Promise Coalescing
+const inFlight = new Map();
+
+function fetchWithSingleFlight(key, fetchFromDbFn) {
+  // If a DB query is already in-flight for this key, share the same Promise!
+  if (inFlight.has(key)) {
+    return inFlight.get(key);
+  }
+
+  const promise = fetchFromDbFn().finally(() => {
+    inFlight.delete(key); // Clean up when done
+  });
+
+  inFlight.set(key, promise);
+  return promise;
+}
+```
+
+#### 5.2 Cache Penetration
+An attacker requests keys that do not exist in your database (like `user:-99999`). The cache misses, the database finds nothing, and nothing gets cached. Every repeated request hits the database.
+
+**The Fix: Negative Caching**
+Store the empty result (`null`) in the cache with a short 30-second expiration.
+
+```javascript
+// Node.js: Negative Caching
+async function getUser(id) {
+  const cached = await redis.get(`user:${id}`);
+  if (cached === "NULL") return null; // Block penetration directly from cache!
+  if (cached) return JSON.parse(cached);
+
+  const user = await db.findUser(id);
+  if (!user) {
+    // Cache the empty result for 30 seconds
+    await redis.set(`user:${id}`, "NULL", "EX", 30);
+    return null;
+  }
+
+  await redis.set(`user:${id}`, JSON.stringify(user), "EX", 3600);
+  return user;
+}
+```
+
+#### 5.3 Cache Avalanche
+Thousands of keys are saved with the exact same expiration (like `TTL = 3600`). When 1 hour passes, all keys expire at the exact same second, flooding the database.
+
+**The Fix: TTL Jitter**
+Add a small random number of seconds to the expiration time so keys expire smoothly across several minutes.
+
+```javascript
+// Node.js: Add random jitter to TTL
+function getJitteredTTL(baseSeconds = 3600, jitterSeconds = 300) {
+  const randomJitter = Math.floor(Math.random() * jitterSeconds);
+  return baseSeconds + randomJitter; // e.g., 3600 to 3900 seconds
+}
+
+await redis.set(key, JSON.stringify(data), "EX", getJitteredTTL());
+```
+
+---
+
+### 6. Cache Eviction vs. Expiration
+
+- **Expiration (TTL):** A key is removed because its timer ran out.
+- **Eviction:** The cache memory is full (`maxmemory`), so Redis forcefully discards older keys to make room for new writes.
+
+| Eviction Policy | What It Deletes | When to Use |
+| :--- | :--- | :--- |
+| **allkeys-lru** | Keys not used recently (**Least Recently Used**) | General web apps with hot and cold data |
+| **allkeys-lfu** | Keys used least often (**Least Frequently Used**) | When popular items stay popular over time |
+| **volatile-ttl** | Keys with active TTL closest to expiring | When temporary cached pages can be rebuilt |
+| **noeviction** | Nothing. Returns an error on new writes | When cache is used as primary database |
+
+---
+
+## 7. Runnable Node.js Implementation
+
+This complete Node.js module demonstrates a production **Cache-Aside Client** with single-flight request coalescing, negative caching, and TTL jitter.
+
+```javascript
+// Node.js Production Implementation: Cache-Aside with Stampede & Penetration Defense
+// File: cache-service.js
+
+class CacheService {
+  constructor() {
+    this.store = new Map();         // Fast in-memory cache
+    this.inFlight = new Map();      // Single-flight promise tracker
+  }
+
+  // Generate TTL with random jitter (+/- 10%)
+  getExpiry(baseMs = 5000) {
+    const jitter = (Math.random() * 0.2 - 0.1) * baseMs;
+    return Date.now() + Math.round(baseMs + jitter);
+  }
+
+  // ✅ CORRECT: Cache-Aside with Single-Flight and Negative Caching
+  async get(key, fetchFromDbFn) {
+    const entry = this.store.get(key);
+
+    // 1. Cache Hit
+    if (entry && entry.expiresAt > Date.now()) {
+      return { data: entry.value, source: "CACHE" };
+    }
+
+    // 2. Single-Flight Coalescing: join in-flight query if one is running
+    if (this.inFlight.has(key)) {
+      const data = await this.inFlight.get(key);
+      return { data, source: "COALESCED_DB" };
+    }
+
+    // 3. Cache Miss: start single DB query
+    const promise = (async () => {
+      try {
+        const result = await fetchFromDbFn();
+
+        // 4. Negative Caching for missing items
+        if (result === null || result === undefined) {
+          this.store.set(key, { value: null, expiresAt: Date.now() + 2000 });
+          return null;
+        }
+
+        // 5. Store valid result
+        this.store.set(key, { value: result, expiresAt: this.getExpiry(5000) });
+        return result;
+      } finally {
+        this.inFlight.delete(key); // Clear active promise
+      }
+    })();
+
+    this.inFlight.set(key, promise);
+    const data = await promise;
+    return { data, source: "DB" };
+  }
+
+  // ✅ CORRECT: Invalidate on write
+  async update(key, updateDbFn) {
+    const result = await updateDbFn();
+    this.store.delete(key); // Invalidate after DB update
+    return result;
+  }
+}
+
+// -------------------------------------------------------------
+// Verification Run
+// -------------------------------------------------------------
+async function runDemo() {
+  const cache = new CacheService();
+  let dbQueries = 0;
+
+  const mockDb = async (id) => {
+    dbQueries++;
+    await new Promise((r) => setTimeout(r, 100)); // 100ms slow query
+    return { id, name: "Mechanical Keyboard", price: 99 };
+  };
+
+  console.log("--- 1. Testing Cache Stampede (5 simultaneous requests) ---");
+  const responses = await Promise.all([
+    cache.get("item:1", () => mockDb(1)),
+    cache.get("item:1", () => mockDb(1)),
+    cache.get("item:1", () => mockDb(1)),
+    cache.get("item:1", () => mockDb(1)),
+    cache.get("item:1", () => mockDb(1)),
+  ]);
+
+  console.log("Sources:", responses.map((r) => r.source));
+  console.log(`DB Queries Run: ${dbQueries} (Expected: 1)`);
+
+  console.log("\n--- 2. Testing Cache Hit ---");
+  const hit = await cache.get("item:1", () => mockDb(1));
+  console.log("Source:", hit.source, "| Data:", hit.data.name);
+
+  console.log("\n--- 3. Testing Cache Penetration (Missing Item) ---");
+  const miss1 = await cache.get("item:999", async () => {
+    dbQueries++;
+    return null; // Item does not exist in DB
+  });
+  console.log("First request for missing item -> Source:", miss1.source, "| Data:", miss1.data);
+
+  const miss2 = await cache.get("item:999", async () => {
+    throw new Error("DB should never be called because null is cached!");
+  });
+  console.log("Second request for missing item -> Source:", miss2.source, "| Data:", miss2.data);
+}
+
+runDemo();
+```
+
+---
+
+## 8. Summary Cheat Sheet
+
+- **What a cache does:** Keeps data in fast RAM so you do not hit the slow database.
+- **Cache-Aside flow:** Check cache first. On miss, read database and write to cache. On write, update database first, then delete cache key.
+- **Cache Stampede (Thundering Herd):** Thousands of requests hit an expired key at once. Fix with **Single-Flight** promise sharing.
+- **Cache Penetration:** Requests for non-existent IDs bypass cache. Fix by caching `null` (**Negative Caching**) for 30 seconds.
+- **Cache Avalanche:** Many keys expire at the exact same second. Fix with **TTL Jitter** (add random seconds).
+- **Eviction vs Expiration:** Expiration happens when the key's timer runs out. Eviction happens when RAM is full and Redis discards older keys (like LRU).
+
+### The 45-Second Interview Elevator Pitch
+> *"In high-traffic systems, I use the Cache-Aside pattern with Redis to protect the database from read overload. On reads, the app checks Redis first and refills from the database on a miss. On writes, I update the database first and delete the cache key post-commit to prevent stale refill races. To prevent cache stampedes when hot keys expire, I use single-flight promise coalescing in Node.js so only one database query runs while other concurrent requests wait for that result. Finally, I add random jitter to TTLs to avoid cache avalanches, and cache empty results with short TTLs to guard against cache penetration."*
+
+---
+
+## 9. Practice Problems
+
+### 9.1 Warm-Up: Flash Sale Product Pricing
+A product drops price from \$100 to \$70 at 12:00:00 PM.
+- **Problem:** If you cache the product with a 10-minute TTL, users will see the old \$100 price until 12:10:00 PM. How do you ensure users see \$70 immediately at 12:00:00 PM?
+- *Hint 1:* What happens if your admin tool actively deletes the cache key at 12:00:00 PM?
+- *Hint 2:* Why is active invalidation on mutation better than waiting for TTL expiration?
+
+### 9.2 Medium: Multilingual User Profile
+A developer caches user profiles using the key `user:${id}`. Users who switch their app from English to Spanish still see English text.
+- **Problem:** What is wrong with the cache key, and how do you fix it?
+- *Hint 1:* Does the cached data depend on more than just the user ID?
+- *Hint 2:* Key format: `user:${id}:locale:${locale}`.
+
+### 9.3 Advanced: Distributed Lock for Heavy Cache Rebuild
+A complex analytics report takes 8 seconds of database calculation to generate. Single-flight only works inside one single Node.js process, but you have 20 server instances behind a load balancer.
+- **Problem:** When the report key expires in Redis, how do you ensure only 1 out of the 20 Node.js servers runs the 8-second calculation?
+- *Hint 1:* Look up Redis distributed locks using `SET key value NX PX 10000`.
+- *Hint 2:* If server 1 gets the lock, what should the other 19 servers do while waiting?

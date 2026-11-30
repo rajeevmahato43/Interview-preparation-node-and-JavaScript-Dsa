@@ -19,26 +19,14 @@ By the end of this lecture, you should be able to:
 
 ---
 
-## Vocabulary Card
-
-| Term | Plain Definition | Everyday Analogy |
-| :--- | :--- | :--- |
-| **Job (ECMAScript)** | An engine-level abstraction representing a deferred computation unit scheduled to run once the current synchronous execution context stack empties. | A sticky note placed on your computer screen to handle immediately before walking away from your desk. |
-| **Microtask** | A high-priority deferred task (promise reactions, `queueMicrotask`) processed immediately following the current script and before any macrotask or I/O. | A fast-pass lane at an amusement park that is emptied completely before the main ride line moves forward. |
-| **Macrotask (Task)** | A discrete host-level task (timers, network I/O, UI events) scheduled in distinct event-loop phase queues. | A scheduled bus arrival; passengers board in planned cycles rather than on an instantaneous priority basis. |
-| **`process.nextTick`** | A Node.js-specific priority queue that executes before the standard ECMAScript microtask queue across synchronous boundaries. | An emergency intercom interrupt that takes precedence over even the fast-pass line. |
-| **Microtask Starvation** | A condition where recursive or continuous microtask scheduling prevents the event loop from ever advancing to timer, I/O, or close phases. | A bucket brigade passing endless buckets down the line, completely forgetting to stop and check if the fire alarm is ringing. |
-| **Event Loop Yielding** | Deliberately relinquishing the main thread using timers or `setImmediate` to allow pending I/O and network requests to process. | Pausing a long speech every 10 minutes to take audience questions and drink water. |
-
----
-
 ## Core Concepts
 
 ### 1. The Call Stack and Synchronous Execution
 
-JavaScript engines operate on a single main thread with a synchronous call stack. Every function invocation pushes a frame; returning pops it.
-- **Synchronous execution is non-preemptive:** A long-running `while(true)` or expensive computation blocks the stack entirely.
-- Deferred callbacks (whether microtasks or timers) **never interrupt running JavaScript**. They wait until the stack unwinds to zero.
+JavaScript runs on a **single main thread** using a synchronous call stack:
+- Every function call pushes a frame onto the stack; returning pops it.
+- Long-running loops block the stack completely, freezing all network traffic.
+- Deferred callbacks (microtasks and timers) **never interrupt** running code. They wait until the call stack unwinds to zero.
 
 ```javascript
 // Node.js code

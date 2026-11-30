@@ -6,16 +6,6 @@
 
 </nav>
 
-## Prerequisites
-
-Before studying this lecture, you should be comfortable with:
-- **Event Loop & Scheduling:** How timers and microtasks drain ([Day 02: Event Loop and Scheduling](day-02-event-loop-and-scheduling.md)).
-- **Process Lifecycle:** Signal handling and graceful teardown patterns ([Day 04: Process, Configuration, and Lifecycle](day-04-process-configuration-and-lifecycle.md)).
-- **JavaScript Closures:** How functions retain references to outer scope variables ([JavaScript Day 08: Closures, Execution Context, and this](../../Javascript/javascript-lectures/day-08-closures-execution-context-and-this.md)).
-
-*Upcoming Connections:*
-- [Day 08: Streams and Backpressure](day-08-streams-and-backpressure.md) demonstrates how Streams inherit from `EventEmitter` to signal `'data'`, `'drain'`, and `'end'` events.
-- [Day 09: Node HTTP Fundamentals](day-09-node-http-fundamentals.md) uses event-driven request and response lifecycle listeners.
 ---
 
 ## 1. What is an EventEmitter? The Synchronous Execution Contract
@@ -67,7 +57,7 @@ console.log("3. After emit() - Runs ONLY after listener completes!");
 
 ## 2. The Special `'error'` Event & `errorMonitor`
 
-> **`errorMonitor`**: A special symbol listener (`emitter.on(events.errorMonitor, fn)`) that observes `'error'` events for diagnostics without consuming or intercepting them.
+**`errorMonitor`:** A special symbol listener (`emitter.on(events.errorMonitor, fn)`) that observes `'error'` events for diagnostics without consuming or intercepting them.
 
 In Node.js, the event name `'error'` has special treatment baked directly into the C++ runtime.
 
@@ -128,7 +118,7 @@ emitter.emit("error", new Error("Socket timeout"));
 
 ## 3. Event Listener Memory Leaks & `MaxListenersExceededWarning`
 
-> **`MaxListenersExceededWarning`**: A memory-leak warning emitted when more than 10 listeners (by default) are registered to a single event on an emitter.
+**`MaxListenersExceededWarning`:** A memory-leak warning emitted when more than 10 listeners (by default) are registered to a single event on an emitter.
 
 By default, an `EventEmitter` prints a warning to `stderr` if you attach more than **10 listeners** for a single event:
 
@@ -292,8 +282,6 @@ executePeriodicTask();
 
 ## 6. Resource Cancellation via `AbortController`
 
-> **`AbortController`**: A standard Web API controller providing an `AbortSignal` to coordinate cooperative cancellation across asynchronous operations.
-
 An **`AbortController`** is a standardized Web API object that allows you to broadcast a cancellation signal to asynchronous operations, timers, and event listeners simultaneously.
 
 ### Canceling Timers, Streams, and Emitters Together
@@ -337,7 +325,7 @@ performTaskWithTimeout();
 
 ## 7. The Async Listener Trap & `captureRejections`
 
-> **`captureRejections`**: An `EventEmitter` option (`{ captureRejections: true }`) that automatically catches rejected Promises returned by `async` listeners.
+**`captureRejections`:** An `EventEmitter` option (`{ captureRejections: true }`) that automatically catches rejected Promises returned by `async` listeners.
 
 Many developers write `async` event listeners:
 
@@ -608,7 +596,7 @@ server.listen(3000, () => {
 
 ### 2. Predict the Output: `EventEmitter` Execution Order and Exceptions
 
-> **`EventEmitter`**: A core Node.js class in `node:events` providing an in-memory Publish-Subscribe (Observer) mechanism for synchronous event delivery.
+**`EventEmitter`:** A core Node.js class in `node:events` providing an in-memory Publish-Subscribe (Observer) mechanism for synchronous event delivery.
 **Question:** What will the following code output, and why? Explain what happens when Listener 2 throws an error:
 
 ```js

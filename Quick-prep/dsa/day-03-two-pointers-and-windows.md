@@ -1,164 +1,98 @@
-# Day 3: Recursion, Backtracking, Search, and Linked Lists
+# Day 3: Linked Lists, Stacks, Monotonic Stacks, and Queues
 
-Quick review of main-course lectures 21–30. Covers decision-tree search spaces, binary search variants, monotonic predicates, and pointer manipulation in linked lists.
+Fast recall notes for master units 11–15. Covers singly/doubly linked lists, sentinel dummy heads, reversals, Floyd cycle detection, stacks/RPN/MinStack, monotonic stacks, and circular queues.
 
-## Recursion, backtracking, and combinatorial search
+## Linked lists, reversals, and cycle detection
 
-**1. Backtracking template and decision trees**
+**1. Singly/doubly linked lists and the Dummy Head**
 
-Enumerate combinations by exploring choices down a branch, then backtracking (undoing state mutations) to preserve clean state for sibling branches.
+Nodes store `{ val, next }` (and `prev` in doubly linked lists, used for $O(1)$ removal in LRU caches). Create `const dummy = { next: head }` whenever the head node itself might be deleted or merged—return `dummy.next` cleanly without special `if (!head)` branches.
+
+**2. 3-pointer reversal and Remove Nth From End**
+
+- **In-place reversal ($O(n)$ time, $O(1)$ space):** Track `prev = null, curr = head`; save `next = curr.next`, point `curr.next = prev`, advance `prev = curr; curr = next`.
+- **Remove Nth from end:** Use a dummy head, advance `fast` by `n + 1` steps, then move `slow` and `fast` together until `fast === null`; unlink `slow.next = slow.next.next`.
+
+**3. Fast/slow midpoint and Floyd's cycle detection**
+
+- **Midpoint:** `slow` moves 1, `fast` moves 2; when `fast` reaches end, `slow` is at the middle (useful for Palindrome List: find mid $\to$ reverse second half $\to$ compare).
+- **Cycle start (Floyd):** After `slow === fast`, reset `slow = head` and advance **both** by 1 step; they meet at the cycle entry node ($2k - k = k$ modulo cycle length).
 
 ```js
-// Generic Backtracking Pattern:
-function backtrack(start, path, res) {
-  if (isSolution(path)) { res.push([...path]); return; }
-  for (let i = start; i < candidates.length; i++) {
-    if (isValid(candidates[i])) {
-      path.push(candidates[i]);       // Choose
-      backtrack(i + 1, path, res);    // Explore
-      path.pop();                     // Unchoose (backtrack)
-    }
+// ✅ Iterative 3-pointer reversal (O(1) space)
+function reverseList(head) {
+  let prev = null, curr = head;
+  while (curr) {
+    const next = curr.next;
+    curr.next = prev;
+    prev = curr;
+    curr = next;
   }
+  return prev;
 }
 ```
 
-**2. Subsets and power sets**
+**Full units:** [Singly and doubly linked lists](../../DSA/DSA_V2/day-11-singly-and-doubly-linked-lists.md) | [Reversals and cycle detection](../../DSA/DSA_V2/day-12-linked-list-reversals-and-cycle-detection.md)
 
-Generate all $2^n$ subsets. At index $i$, choose whether to include `nums[i]` or recurse by advancing the starting pointer.
+## Stacks and monotonic stacks
 
-```js
-function subsets(nums) {
-  const result = [];
-  function dfs(index, current) {
-    result.push([...current]);
-    for (let i = index; i < nums.length; i++) {
-      current.push(nums[i]);
-      dfs(i + 1, current);
-      current.pop();
-    }
-  }
-  dfs(0, []);
-  return result;
-}
-```
+**1. LIFO stacks, RPN, and Min Stack**
 
-**3. Permutations and combinations**
+Use an array with `push()` / `pop()` ($O(1)$).
+- **Valid Parentheses:** Push opening brackets; on closing bracket, check `stack.pop() === map[ch]`; verify `stack.length === 0` at the end.
+- **RPN:** Push numbers; on operator, pop `b = stack.pop()`, then `a = stack.pop()` (order matters for `-` and `/`), push `a op b`.
+- **Min Stack ($O(1)$ `getMin`):** Store `[val, currentMin]` pairs (or a second min stack) on each push.
 
-For combinations of size $K$, advance index `i + 1` to prevent reuse. For permutations ($n!$), scan all candidates and track visited indices using a `Set` or boolean array.
+**2. Monotonic stacks (`Next Greater` / `Histogram`)**
+
+Keep stack **indices** in strictly increasing or decreasing value order. When a new element breaks the monotonic order, pop smaller/larger indices and record the current element/index as their answer. Each index is pushed and popped at most once $\to$ $O(n)$ time.
 
 ```js
-function permute(nums) {
-  const res = [];
-  function dfs(curr, used) {
-    if (curr.length === nums.length) { res.push([...curr]); return; }
-    for (let i = 0; i < nums.length; i++) {
-      if (used.has(i)) continue;
-      used.add(i); curr.push(nums[i]);
-      dfs(curr, used);
-      curr.pop(); used.delete(i);
+// ✅ Next Greater Element: monotonic decreasing stack of indices
+function nextGreater(nums) {
+  const res = new Array(nums.length).fill(-1), stack = [];
+  for (let i = 0; i < nums.length; i++) {
+    while (stack.length && nums[i] > nums[stack[stack.length - 1]]) {
+      res[stack.pop()] = nums[i];
     }
+    stack.push(i);
   }
-  dfs([], new Set());
   return res;
 }
 ```
 
-**4. Grid backtracking and pruning**
+- **Circular array:** Loop `i` from `0` to `2 * n - 1` using `i % n`, only pushing indices during the first pass (`i < n`).
 
-Search paths on a 2D matrix (e.g., Word Search). Temporarily mutate `grid[r][c] = '#'` to mark visited without extra memory, then restore on return. Prune branches immediately when out of bounds or characters mismatch.
+**Full units:** [Stacks and expression parsing](../../DSA/DSA_V2/day-13-stacks-and-expression-parsing.md) | [Monotonic stack patterns](../../DSA/DSA_V2/day-14-monotonic-stack-patterns.md)
 
-[Recursion mechanics](../../DSA/dsa-lectures/day-21-recursion-mechanics-and-call-stack.md) | [Backtracking basics](../../DSA/dsa-lectures/day-22-backtracking-fundamentals.md) | [Subsets](../../DSA/dsa-lectures/day-23-subsets-and-power-sets.md) | [Combinations and permutations](../../DSA/dsa-lectures/day-24-combinations-and-permutations.md) | [Grid search and N-Queens](../../DSA/dsa-lectures/day-25-grid-backtracking-and-n-queens.md)
+## Queues, circular buffers, and deques
 
-## Binary search and linked lists
+**1. Why `arr.shift()` fails in JS**
 
-**1. Binary search canonical bounds**
+`arr.shift()` moves every remaining item left in $O(n)$ time—an $O(n)$ BFS using `shift()` degrades to **$O(n^2)$**!
 
-Requires a sorted array or monotonic condition. Calculate `mid = Math.floor(left + (right - left) / 2)` to eliminate half of the search range per iteration ($O(\log n)$).
+**2. $O(1)$ Queue designs**
 
-```js
-function binarySearch(arr, target) {
-  let left = 0, right = arr.length - 1;
-  while (left <= right) {
-    const mid = Math.floor(left + (right - left) / 2);
-    if (arr[mid] === target) return mid;
-    if (arr[mid] < target) left = mid + 1;
-    else right = mid - 1;
-  }
-  return -1;
-}
-```
+- **Head-index / Two-stack queue:** Advance a `head` pointer (`const item = q[head++]`, compact occasionally), or use an `inStack` + `outStack` (amortized $O(1)$ per op).
+- **Circular Buffer (Ring Buffer):** Fixed array of size `k` with `(tail + 1) % k` wrap-around and `count` tracking (`O(1)` enqueue/dequeue, zero GC churn).
+- **Deque:** Double-ended queue supporting $O(1)$ push/pop at both ends (needed for Sliding Window Maximum).
 
-**2. Rotated sorted array search**
+**Full unit:** [Queues, circular buffers, and design](../../DSA/DSA_V2/day-15-queues-circular-buffers-and-design.md)
 
-At least one half (`[left..mid]` or `[mid..right]`) is always strictly sorted. Identify the sorted half, determine if `target` falls inside its boundary, and discard the opposite half.
+## Quick summary
 
-```js
-function searchRotated(nums, target) {
-  let l = 0, r = nums.length - 1;
-  while (l <= r) {
-    const mid = Math.floor((l + r) / 2);
-    if (nums[mid] === target) return mid;
-    if (nums[l] <= nums[mid]) { // Left half sorted
-      if (nums[l] <= target && target < nums[mid]) r = mid - 1;
-      else l = mid + 1;
-    } else { // Right half sorted
-      if (nums[mid] < target && target <= nums[r]) l = mid + 1;
-      else r = mid - 1;
-    }
-  }
-  return -1;
-}
-```
-
-**3. Binary search on solution space**
-
-When the answer satisfies a monotonic feasibility function `canAchieve(k)` (e.g., `false, false, true, true`), binary-search across the possible numerical answer range `[min, max]`.
-
-```js
-function minCapacity(weights, days) {
-  let low = Math.max(...weights), high = weights.reduce((a, b) => a + b, 0);
-  while (low < high) {
-    const mid = Math.floor((low + high) / 2);
-    if (canShip(weights, days, mid)) high = mid; // try smaller capacity
-    else low = mid + 1;
-  }
-  return low;
-}
-```
-
-**4. Linked list in-place reversal**
-
-Iteratively reverse pointers using `prev`, `curr`, and `next` pointers in $O(n)$ time and $O(1)$ space. Always cache `curr.next` before overwriting.
-
-```js
-function reverseList(head) {
-  let prev = null, curr = head;
-  while (curr) {
-    const nextNode = curr.next; // 1. Save next
-    curr.next = prev;           // 2. Reverse pointer
-    prev = curr;                // 3. Step forward
-    curr = nextNode;
-  }
-  return prev; // new head
-}
-```
-
-**5. Linked list middle and cycle entry point**
-
-`fast` moves two steps, `slow` moves one. When `fast` reaches tail, `slow` is at the midpoint. For cycle entry: reset `slow = head` on collision; advance both by 1 step until they meet again at the entry node.
-
-[Binary search intervals](../../DSA/dsa-lectures/day-26-binary-search-bounds-and-intervals.md) | [Rotated search](../../DSA/dsa-lectures/day-27-binary-search-rotated-arrays-and-peaks.md) | [Solution space search](../../DSA/dsa-lectures/day-28-binary-search-on-solution-space.md) | [Linked lists](../../DSA/dsa-lectures/day-29-singly-and-doubly-linked-lists.md) | [List pointer patterns](../../DSA/dsa-lectures/day-30-linked-list-fast-slow-and-reversals.md)
+- **Linked Lists:** Use a `dummy` node before `head` when deleting/merging; 3-pointer reversal is $O(1)$ space; Floyd finds cycles and entry nodes.
+- **Stacks:** `push`/`pop` only; store `[val, min]` for $O(1)$ `MinStack`; use a monotonic stack of indices for next-greater / span / histogram problems in $O(n)$.
+- **Queues:** Never use `arr.shift()` in big loops or BFS; use a head pointer, two stacks, or a modular ring buffer (`(idx + 1) % cap`).
 
 ## Tricky points
 
-1. **Backtracking and state**
-   **1.1 Shallow copy mutation:** Pushing `path` directly (`res.push(path)`) stores references; by completion all entries become empty. Push a shallow snapshot `[...path]`.
-   **1.2 Unchoosing order:** Revert global or board mutations in reverse order before returning from recursive frames.
-
-2. **Binary search bounds**
-   **2.1 Loop condition match:** Pair `left <= right` with `right = mid - 1` and `left = mid + 1`. Using `right = mid` with `left <= right` causes infinite loops when `left === right`.
-   **2.2 Integer overflow:** In JavaScript, numbers are double-precision floats up to $2^{53} - 1$; use `Math.floor((left + right) / 2)` or `left + Math.floor((right - left) / 2)`.
-
-3. **Linked lists**
-   **3.1 Lost pointers:** Overwriting `curr.next` before preserving `curr.next` orphans the remainder of the linked list.
-   **3.2 Dummy head:** When operations can delete or modify the head node, anchor traversal with `const dummy = new ListNode(0); dummy.next = head;` and return `dummy.next`.
+1. **Linked lists**
+   - **1.1 Forgetting `fast && fast.next` check:** Checking only `fast.next` throws `TypeError` when `fast` is `null` on even-length lists.
+   - **1.2 Circular memory leak:** Leaving a cycle intact or keeping references to old nodes keeps the whole chain from GC.
+2. **Stacks**
+   - **2.1 RPN operand order:** Popping `a` then `b` computes `b - a` instead of `a - b`—always pop right operand `b` first.
+   - **2.2 Storing values instead of indices in monotonic stack:** Values cannot compute distance (`i - prevIdx`) for Daily Temperatures or Histogram widths.
+3. **Queues**
+   - **3.1 `arr.shift()` in BFS:** Turns a linear $O(V + E)$ graph BFS into $O(V^2)$ and stalls Node.
+   - **3.2 Ring buffer full vs empty:** Without a `count` variable or 1 reserved slot, `head === tail` looks identical for empty and full buffers.

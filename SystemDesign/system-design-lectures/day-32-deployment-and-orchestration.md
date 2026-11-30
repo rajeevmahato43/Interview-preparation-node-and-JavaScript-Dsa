@@ -9,22 +9,6 @@
 - Separate startup, readiness, and liveness checks by the action each one should trigger.
 - Plan traffic draining, rollback, and database-change behavior during a rollout.
 
-## Prerequisites
-
-- [Day 12: Load Balancing and Stateless Services](day-12-load-balancing-and-stateless-services.md)
-- [Day 29: Monoliths, Modular Monoliths, and Microservices](day-29-monoliths-and-service-boundaries.md)
-- [Day 30: Service Discovery, Gateways, and Internal Communication](day-30-service-communication-and-discovery.md)
-- [Day 31: Configuration, Feature Flags, and Schema Evolution](day-31-configuration-and-evolution.md)
-
-## Quick Vocabulary Card
-
-- **Artifact:** A built, versioned output such as an executable package or container image.
-- **Deployment:** Making a selected artifact available to serve work in an environment.
-- **Orchestrator:** A system that schedules and supervises application instances according to declared state.
-- **Readiness:** Whether an instance should receive new work now.
-- **Liveness:** Whether an instance should be restarted because it cannot make progress.
-- **Drain:** Stop assigning new work while allowing existing work to finish or be safely terminated.
-
 ## Core Concepts
 
 A deployment pipeline moves a tested change into production. Build an artifact once, identify it by version or digest, and promote the same artifact through environments while supplying environment-specific configuration separately. Rebuilding separately for production can create an artifact that was never tested. Immutable artifacts make it easier to identify exactly what is running and to compare a candidate with its predecessor. They do not guarantee that configuration, dependencies, or data are compatible.

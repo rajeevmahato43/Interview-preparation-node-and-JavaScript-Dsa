@@ -6,20 +6,13 @@
 
 </nav>
 
-## Prerequisites
-
-Before diving into MongoDB driver internals, review:
-- [Day 04: Process, Configuration, and Lifecycle](day-04-process-configuration-and-lifecycle.md) for OS process teardown and shutdown signals.
-- [Day 06: Buffers, Encodings, and Serialization](day-06-buffers-encodings-and-serialization.md) for raw binary allocation and byte serialization.
-- [Day 12: Testing, Diagnostics, Observability, and Shutdown](day-12-testing-diagnostics-observability-and-shutdown.md) for handle management and resource draining.
-- [Day 13: Express Application Structure](day-13-express-application-structure.md) for Repository and Composition Root patterns.
 ---
 
 ## Core Concepts
 
 ### 1. Driver Topology & Server Discovery and Monitoring (SDAM)
 
-> **SDAM**: Server Discovery and Monitoring; the driver's background protocol that continuously monitors replica set heartbeats and handles primary elections.
+**SDAM:** Server Discovery and Monitoring; the driver's background protocol that continuously monitors replica set heartbeats and handles primary elections.
 
 A `MongoClient` is an active cluster management engine rather than a passive database connection.
 
@@ -68,9 +61,7 @@ The driver's connection pool controls the throughput and memory footprint of dat
 
 ### 3. BSON Architecture and the Anatomy of an `ObjectId`
 
-> **`ObjectId`**: A 12-byte unique BSON identifier consisting of a 4-byte timestamp, 5-byte random process value, and a 3-byte incrementing counter.
-
-> **BSON**: Binary JSON; a length-prefixed, type-annotated binary serialization format used on the wire between Node.js and MongoDB.
+**`ObjectId`:** A 12-byte unique BSON identifier consisting of a 4-byte timestamp, 5-byte random process value, and a 3-byte incrementing counter.
 
 BSON was created for three primary reasons:
 1. **Lightweight**: Optimized binary format with low overhead.
@@ -151,7 +142,7 @@ MongoDB provides **Extended JSON (`mongodb.EJSON`)** to serialize and parse BSON
 
 ### 1. Robust `MongoClient` Lifecycle and Connection Manager
 
-> **`MongoClient`**: The root client managing background topology discovery, replica set monitoring, and connection pooling to a MongoDB cluster.
+**`MongoClient`:** The root client managing background topology discovery, replica set monitoring, and connection pooling to a MongoDB cluster.
 
 Managing client bootstrap, pool configuration, ping verification, and graceful shutdown.
 
@@ -617,7 +608,7 @@ Operational advantages:
 
 ### 3. Why does storing financial data using native JavaScript `Number` types cause balance discrepancies, and how does BSON `Decimal128` solve this?
 
-> **`Decimal128`**: A 128-bit decimal floating-point format supporting 34 decimal digits of precision for exact financial calculations.
+**`Decimal128`:** A 128-bit decimal floating-point format supporting 34 decimal digits of precision for exact financial calculations.
 
 Native JavaScript numbers are implemented according to the **IEEE 754 Binary Floating-Point standard** (Double Precision / 64-bit). In binary floating-point representations, base-10 fractional decimals like `0.1`, `0.2`, or `0.05` cannot be represented exactly; they are stored as repeating binary approximations:
 ```text

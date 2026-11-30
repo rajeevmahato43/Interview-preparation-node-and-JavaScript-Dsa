@@ -6,13 +6,6 @@
 
 </nav>
 
-## Prerequisites
-
-Before diving into async error handling, review:
-- [Day 02: Event Loop and Scheduling](day-02-event-loop-and-scheduling.md) for microtask queue drains and `unhandledRejection` lifecycle.
-- [Day 04: Process, Configuration, and Lifecycle](day-04-process-configuration-and-lifecycle.md) for `uncaughtException` and graceful process exit.
-- [Day 13: Express Application Structure](day-13-express-application-structure.md) for 4-layer architecture and error propagation.
-- [Day 14: Express Middleware and Request Flow](day-14-express-middleware-and-request-flow.md) for function arity (`fn.length === 4`) error routing.
 ---
 
 ## Core Concepts
@@ -57,10 +50,6 @@ Until your infrastructure runs Express 5 natively, all asynchronous route handle
 ---
 
 ### 2. Operational Errors vs Programmer Errors
-
-> **Programmer Error**: An unhandled software defect or bug in application code (e.g., `TypeError`, `ReferenceError`, calling methods on `undefined`).
-
-> **Operational Error**: A known, predictable runtime failure mode that does not indicate a software bug (e.g., validation failure, 404 not found, expired token, network timeout).
 
 A production backend must maintain a clear distinction between **Operational Errors** and **Programmer Errors**:
 
@@ -121,8 +110,6 @@ if (user.isLocked) throw new ForbiddenError('Account is suspended');
 
 ### 4. RFC 7807 Problem Details Standard
 
-> **RFC 7807 Problem Details**: A standardized JSON specification (`application/problem+json`) defining machine-readable error responses (`type`, `title`, `status`, `detail`, `instance`).
-
 RFC 7807 defines a standardized HTTP error payload schema (`application/problem+json`), providing a predictable contract for frontend and mobile API clients:
 
 ```json
@@ -148,8 +135,6 @@ RFC 7807 defines a standardized HTTP error payload schema (`application/problem+
 ---
 
 ### 5. Third-Party Driver Error Translation
-
-> **Driver Error Translation**: The process of mapping proprietary database errors (e.g. Postgres error code `23505`) into domain errors (`ConflictError`) at the persistence boundary.
 
 Database drivers and third-party SDKs throw proprietary error objects that should never leak beyond the repository boundary:
 
@@ -379,7 +364,7 @@ export function createErrorHandler(logger = console) {
 
 ### 1. Writing Responses After `res.headersSent` is True
 
-> **`res.headersSent`**: A native boolean property indicating whether HTTP response headers have already been committed to the underlying network socket.
+**`res.headersSent`:** A native boolean property indicating whether HTTP response headers have already been committed to the underlying network socket.
 
 If an error occurs while streaming a large response payload or after an explicit `res.flushHeaders()` call:
 

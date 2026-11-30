@@ -1,181 +1,90 @@
-# Day 5: PostgreSQL, Connection Pooling, Parameterized SQL, and Transactions
+# Day 5: PostgreSQL Pooling, Parameterized SQL, Performance, and MVCC
 
-Quick review of main-course lectures 27–32. Designed for rapid interview revision: `pg.Pool` connection lifecycle, SQL injection prevention, relational constraints, query execution plans (`EXPLAIN ANALYZE`), MVCC, and pessimistic locking (`FOR UPDATE`).
+Fast recall notes for main-course lectures 27–32. Covers `pg.Pool` lifecycle, parameterized SQL, relational constraints and error codes, joins/indexes/`EXPLAIN`, MVCC, isolation, locking, and Express integration.
 
-## Connection pooling and the `pg` client lifecycle
+## `pg.Pool` lifecycle and parameterized SQL
 
-**1. `pg.Pool` connection management**
+**1. `pg.Pool` vs `pg.Client`**
 
-A connection pool manages persistent TCP connections to PostgreSQL, avoiding expensive connection handshakes per query. Use `pool.query()` for standalone queries (it acquires and releases automatically). Use `pool.connect()` only when managing multi-statement transactions.
+One shared `pg.Pool` reuses TCP connections across requests (`max`, `idleTimeoutMillis`, `connectionTimeoutMillis`). Always attach `pool.on("error", ...)` for idle disconnects and call `await pool.end()` on `SIGTERM`.
+- **`pool.query()`:** Auto-checks out, runs one statement, and releases.
+- **`pool.connect()`:** Checks out one pinned client for multi-step transactions—**must** call `client.release()` inside `finally`.
 
-```js
-import pg from "pg";
-const { Pool } = pg;
+**2. Parameterized queries, `RETURNING`, JSONB, and batches**
 
-export const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-  max: 20,                   // Maximum clients in the pool
-  idleTimeoutMillis: 30000,  // Close idle clients after 30s
-  connectionTimeoutMillis: 2000 // Error if client checkout takes > 2s
-});
+Pass values with `$1, $2` so the query plan treats them strictly as data, never SQL grammar. Use `RETURNING id, created_at` to avoid a second `SELECT`. Parameters cannot substitute table/column names—allowlist dynamic sort columns or escape identifiers with `pg-format` (`%I`).
 
-// Always register error listener on idle clients
-pool.on("error", (err) => {
-  console.error("Unexpected error on idle PostgreSQL client:", err);
-});
-```
-
-**1.1 Client checkout and release contract**
-
-When acquiring a client manually via `pool.connect()`, always release it in a `finally` block. Failing to release a checked-out client leaks the socket, eventually exhausting the pool and causing the server to hang.
+- **JSONB & NULLs:** Query JSONB with `->>` / `@>` (index with GIN). Remember `col = NULL` is always unknown—use `IS NULL` / `IS NOT DISTINCT FROM`.
+- **Batch inserts:** Pass column arrays with `UNNEST($1::text[], $2::int[])` instead of looping 500 single `INSERT`s.
 
 ```js
-const client = await pool.connect();
-try {
-  const result = await client.query("SELECT NOW()");
-} finally {
-  client.release(); // Crucial: Returns client socket to pool
-}
+// ✅ Parameterized value ($1) + allowlisted sort column
+const SORT_COLS = new Set(["created_at", "price"]);
+const orderCol = SORT_COLS.has(req.query.sort) ? req.query.sort : "created_at";
+const { rows } = await pool.query(`SELECT id FROM orders WHERE user_id = $1 ORDER BY ${orderCol} DESC`, [userId]);
 ```
 
-[PostgreSQL pool lifecycle](../../Node/node-lectures/day-27-postgresql-and-pg-pool-lifecycle.md)
+**Full lecture:** [PostgreSQL pool lifecycle](../../Node/node-lectures/day-27-postgresql-and-pg-pool-lifecycle.md) | [Parameterized SQL CRUD](../../Node/node-lectures/day-28-parameterized-sql-crud.md)
 
-## Parameterized queries and SQL injection prevention
+## Relational correctness, joins, and query plans
 
-**1. Parameterized SQL queries**
+**1. Constraints, migrations, and SQLSTATE error codes**
 
-Always pass dynamic user values through parameterized placeholders (`$1`, `$2`). The PostgreSQL query planner compiles and binds parameters separately from the SQL grammar, rendering SQL injection impossible.
+Enforce invariants inside Postgres (`PRIMARY KEY`, `FOREIGN KEY ... ON DELETE RESTRICT | CASCADE`, `UNIQUE`, `CHECK`, `NOT NULL`). Store money in integer cents or `NUMERIC(12, 2)`, never floating-point `REAL`/`FLOAT`. Map known `err.code` values in repositories:
+- **`23505` (`unique_violation`):** Map to HTTP `409 Conflict`.
+- **`23503` (`foreign_key_violation`):** Map to HTTP `400` or `404`.
+- **`40P01` (`deadlock_detected`):** Safe to retry transaction.
 
-```js
-// Correct: Safe parameterized query
-const { rows } = await pool.query(
-  "SELECT id, email, role FROM users WHERE email = $1 AND is_active = $2",
-  [emailInput, true]
-);
+Zero-downtime migrations add nullable columns first, backfill in batches, then add `NOT NULL` (`NOT VALID` + `VALIDATE CONSTRAINT`).
 
-// Incorrect: Vulnerable to catastrophic SQL Injection!
-// const query = `SELECT * FROM users WHERE email = '${emailInput}'`;
-// Attacker input: "admin@corp.com' OR '1'='1" bypasses authentication entirely!
-```
+**2. SQL execution order, joins, CTEs, and `EXPLAIN (ANALYZE, BUFFERS)`**
 
-**1.1 Dynamic identifiers and query builders**
+Logical SQL order: `FROM/JOIN` $\to$ `WHERE` $\to$ `GROUP BY` $\to$ `HAVING` $\to$ `SELECT` $\to$ `DISTINCT` $\to$ `ORDER BY` $\to$ `LIMIT`. Avoid **N+1 queries** by fetching with `JOIN` or `WHERE id = ANY($1)`. Inspect slow plans with `EXPLAIN (ANALYZE, BUFFERS)`: look for `Seq Scan` on big tables, wrong row estimates, or high shared buffer reads.
 
-Parameters (`$1`) can only substitute **values**, not table or column identifiers. If table or column names are dynamic, sanitize and quote them using `pg-format` (`%I` format specifier).
+**Full lecture:** [Relational correctness](../../Node/node-lectures/day-29-relational-correctness-for-apis.md) | [SQL composition and performance](../../Node/node-lectures/day-30-sql-composition-and-performance-awareness.md)
 
-```js
-import format from "pg-format";
+## Transactions, MVCC, isolation, locks, and Express
 
-// Safe dynamic column sort
-const sql = format("SELECT * FROM products ORDER BY %I ASC LIMIT 10", sortByColumn);
-const { rows } = await pool.query(sql);
-```
+**1. Transactions on a pinned client**
 
-[Parameterized SQL CRUD](../../Node/node-lectures/day-28-parameterized-sql-crud.md) | [Relational correctness](../../Node/node-lectures/day-29-relational-correctness-for-apis.md)
+Never run `BEGIN`/`COMMIT` with `pool.query()`—each call may hit a different connection! Check out one `client = await pool.connect()`, wrap in `try { BEGIN ... COMMIT } catch { ROLLBACK; throw } finally { client.release() }` (a reusable `withTransaction(fn)` helper).
 
-## Schema constraints and query performance
+**2. MVCC and isolation levels**
 
-**1. Relational constraints as source of truth**
+Under **MVCC**, each `UPDATE` writes a new row version (old dead tuples are cleaned by `VACUUM`), so **readers never block writers and writers never block readers**.
 
-Enforce data integrity at the database layer using constraints: `PRIMARY KEY`, `FOREIGN KEY ... ON DELETE CASCADE | RESTRICT`, `UNIQUE`, and `CHECK`.
+| Isolation Level | Dirty Read | Non-Repeatable Read | Phantom Read / Serialization Anomaly |
+| --- | --- | --- | --- |
+| `READ COMMITTED` (Postgres default) | No | Possible (each statement gets fresh snapshot) | Possible |
+| `REPEATABLE READ` | No | No (transaction keeps start snapshot) | Write-skew possible; throws `40001` on write conflict |
+| `SERIALIZABLE` | No | No | No (retries needed on `40001`) |
+
+**3. Row locking and `statement_timeout`**
+
+Use `SELECT ... FOR UPDATE` inside a transaction to lock balances before deducting. Use **`FOR UPDATE SKIP LOCKED`** for Postgres-backed worker queues so multiple workers grab distinct unlocked jobs without waiting. Set `statement_timeout` (per pool or transaction) so runaway queries do not lock up pool connections.
 
 ```sql
-CREATE TABLE orders (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id UUID NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
-  total_amount NUMERIC(10, 2) NOT NULL CHECK (total_amount >= 0),
-  status VARCHAR(32) NOT NULL DEFAULT 'PENDING',
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
+-- ✅ Concurrent worker queue without lock contention
+SELECT id, payload FROM jobs WHERE status = 'PENDING' ORDER BY id FOR UPDATE SKIP LOCKED LIMIT 1;
 ```
 
-**2. Query execution analysis: `EXPLAIN ANALYZE`**
+**Full lecture:** [Transactions, MVCC, and locks](../../Node/node-lectures/day-31-postgresql-transactions-mvcc-and-locks.md) | [PostgreSQL in Express](../../Node/node-lectures/day-32-postgresql-in-express.md)
 
-Use `EXPLAIN (ANALYZE, BUFFERS)` to diagnose slow queries.
-- `Seq Scan`: Full table scan. Slow on large tables; indicates a missing index.
-- `Index Scan` / `Bitmap Index Scan`: Uses a B-tree index to locate rows rapidly.
+## Quick summary
 
-```sql
--- Create an index on foreign key for performant JOINs
-CREATE INDEX idx_orders_user_id ON orders(user_id);
-
--- Verify execution plan
-EXPLAIN ANALYZE SELECT * FROM orders WHERE user_id = 'c7a4b88e-6701-4475-8120-cf6a17b07542';
-```
-
-[SQL composition and performance](../../Node/node-lectures/day-30-sql-composition-and-performance-awareness.md)
-
-## Transactions, MVCC, and pessimistic locking
-
-**1. Transaction isolation and execution flow**
-
-Run transactions across a single checked-out client with explicit `BEGIN`, `COMMIT`, and `ROLLBACK` blocks.
-
-```js
-async function transferFunds(fromId, toId, amount) {
-  const client = await pool.connect();
-  try {
-    await client.query("BEGIN");
-
-    // Pessimistic lock: Prevents concurrent updates until transaction completes
-    const { rows: [sender] } = await client.query(
-      "SELECT balance FROM accounts WHERE id = $1 FOR UPDATE",
-      [fromId]
-    );
-
-    if (sender.balance < amount) throw new Error("Insufficient funds");
-
-    await client.query("UPDATE accounts SET balance = balance - $1 WHERE id = $2", [amount, fromId]);
-    await client.query("UPDATE accounts SET balance = balance + $1 WHERE id = $2", [amount, toId]);
-
-    await client.query("COMMIT");
-  } catch (err) {
-    await client.query("ROLLBACK");
-    throw err;
-  } finally {
-    client.release();
-  }
-}
-```
-
-**2. MVCC (Multi-Version Concurrency Control) and row locks**
-
-Under MVCC, readers never block writers, and writers never block readers. When an `UPDATE` occurs, Postgres writes a new tuple version and flags the old tuple as dead (later reclaimed by `VACUUM`). Use `FOR UPDATE` to lock specific rows during critical read-modify-write balances, or `FOR UPDATE SKIP LOCKED` for high-throughput concurrency job queues.
-
-```js
-// Lock-free queue consumer: grabs the first unlocked task and skips locked ones
-const { rows } = await client.query(`
-  SELECT id, payload FROM jobs
-  WHERE status = 'PENDING'
-  ORDER BY id
-  FOR UPDATE SKIP LOCKED
-  LIMIT 1
-`);
-```
-
-[Transactions and MVCC](../../Node/node-lectures/day-31-postgresql-transactions-mvcc-and-locks.md) | [PostgreSQL in Express](../../Node/node-lectures/day-32-postgresql-in-express.md)
+- **Pool & SQL:** Use `pool.query` for single queries, `pool.connect` + `finally { client.release() }` for transactions; parameterize all values with `$1`.
+- **Integrity & Speed:** Enforce `UNIQUE`/`FK`/`CHECK` in Postgres; map `23505` to `409`; check `EXPLAIN (ANALYZE, BUFFERS)` for `Seq Scan` and index foreign keys manually.
+- **MVCC & Locks:** Readers do not block writers; use `FOR UPDATE` for critical balances, `FOR UPDATE SKIP LOCKED` for queues, and `statement_timeout` to cap slow queries.
 
 ## Tricky points
 
-1. **Connection pooling**
-
-**1.1 Leaking clients on error paths**
-If `client.release()` is omitted or placed inside the `try` block before an error occurs, the checked-out client is never returned to the pool. Over time, all connections lock, freezing every subsequent database call across the server.
-
-**1.2 Mixing `pool.query()` with `BEGIN`**
-Calling `await pool.query("BEGIN")` executes on an arbitrary client from the pool; subsequent calls may run on completely different clients, breaking transaction boundaries and leaving open transactions lingering in Postgres.
-
-2. **Queries and constraints**
-
-**2.1 Missing indexes on foreign keys**
-Unlike primary keys, PostgreSQL does not automatically create indexes on foreign key columns. Deleting or updating rows on the referenced parent table requires an expensive full table `Seq Scan` on the child table.
-
-**2.2 Blind numeric float coercion**
-Storing financial balances in `FLOAT` or JavaScript `Number` causes floating-point rounding errors (e.g., `0.1 + 0.2 !== 0.3`). Always use `NUMERIC(12, 2)` or integer cents.
-
-3. **Concurrency and locks**
-
-**3.1 Deadlocks from inconsistent locking order**
-If Transaction A locks Account 1 and attempts to lock Account 2, while Transaction B locks Account 2 and attempts to lock Account 1, Postgres detects a deadlock and aborts one transaction with error code `40P01`. Always sort resource IDs before acquiring locks.
-
-**3.2 Table bloat from long-running transactions**
-A lingering open transaction prevents `VACUUM` from cleaning dead tuple versions across the entire database, causing disk bloat and degrading query performance across unrelated tables.
+1. **Pooling and SQL**
+   - **1.1 `pool.query("BEGIN")` bug:** Runs `BEGIN`, `INSERT`, and `COMMIT` on different pool connections, breaking atomicity and leaking open transactions.
+   - **1.2 Missing `client.release()` on error:** Leaks a connection on every exception until the entire API freezes waiting for pool slots.
+   - **1.3 Wrapping indexed columns in functions:** `WHERE LOWER(email) = $1` skips a plain B-tree index on `email`—create an expression index on `LOWER(email)`.
+2. **Schema and plans**
+   - **2.1 Unindexed foreign keys:** Postgres creates indexes for `PRIMARY KEY` and `UNIQUE`, **not** `FOREIGN KEY`—deleting a parent row causes a full `Seq Scan` on child tables.
+   - **2.2 `col = NULL` returns 0 rows:** In SQL, `NULL = NULL` is `UNKNOWN`, not `TRUE`—always write `IS NULL` or `IS NOT DISTINCT FROM`.
+3. **MVCC and locks**
+   - **3.1 Deadlock (`40P01`):** Tx A locks row 1 then row 2 while Tx B locks row 2 then row 1—always sort IDs before `FOR UPDATE`.
+   - **3.2 Long idle-in-transaction:** An uncommitted transaction stops `VACUUM` from reclaiming dead tuples, causing table bloat across the database.

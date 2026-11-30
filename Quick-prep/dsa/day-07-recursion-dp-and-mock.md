@@ -1,81 +1,77 @@
-# Day 7: Mixed Patterns and Senior Interview Practice
+# Day 7: Dynamic Programming, Advanced Patterns, and Interview Execution
 
-Quick review of main-course lectures 56–60. Focuses on constraint-to-complexity mapping, senior live interview communication, production Node.js event-loop considerations, and systematic unsticking frameworks.
+Fast recall notes for master units 29–30. Covers 1D/2D Dynamic Programming, greedy intervals, Tries, Union-Find, cooperative Node.js chunking, and the 4-step pattern-selection protocol.
 
-## Pattern selection and constraint mapping
+## Dynamic programming (1D and 2D)
 
-**1. Input size to complexity threshold**
+**1. When DP applies and Memoization vs Tabulation**
 
-Evaluate $N$ from problem constraints to dictate optimal algorithm class immediately:
+Look for **overlapping subproblems** + **optimal substructure** ("count ways", "min/max cost", "can reach").
+- **Top-down (Memoization):** Recursion + cache (`Map`/`Array`). Easy to write; pays call-stack cost.
+- **Bottom-up (Tabulation):** Iterative table fill from base cases; avoids stack overflow and allows **space compression** (e.g., Fibonacci / House Robber need only `prev1, prev2` in $O(1)$ space).
 
-```text
-N <= 10..20:      O(2^N) or O(N!) - Backtracking, permutations, subsets
-N <= 500..1000:   O(N^2) or O(N^3) - 2D DP, Floyd-Warshall, matrix traversals
-N <= 10^5..10^6:  O(N) or O(N log N) - Two pointers, sorting, heaps, hash maps, binary search
-N >= 10^9:        O(log N) or O(1) - Binary search on answer, mathematical formulas
-```
+**2. Core DP templates**
 
-**2. Pattern decision matrix**
+| Problem | State & Transition | Space optimization |
+| --- | --- | --- |
+| House Robber (`LC 198`) | `dp[i] = Math.max(dp[i-1], dp[i-2] + nums[i])` | Two vars $O(1)$ |
+| Coin Change (`LC 322`) | `dp[a] = Math.min(dp[a], 1 + dp[a - coin])` | 1D array $O(\text{amount})$ |
+| LIS (`LC 300`) | `dp[i] = max(dp[j] + 1)` for `j < i, nums[j] < nums[i]` | $O(n^2)$ DP or $O(n \log n)$ patience+binary search |
+| 0/1 Knapsack | `dp[w] = Math.max(dp[w], val + dp[w - wt])` (**loop `w` backwards!**) | 1D array $O(W)$ |
+| Grid Paths / LCS (`2D`) | `dp[r][c]` from `(r-1, c)` and `(r, c-1)` (or `r-1, c-1`) | Single rolling row $O(C)$ |
 
-- **Sorted array:** Two pointers, binary search, sliding window.
-- **Top / Bottom K items or streaming data:** Heap / Priority Queue.
-- **Shortest path:** BFS (unweighted), Dijkstra (non-negative weights).
-- **Substrings / Subarrays:** Sliding window, prefix sums + hash map.
-- **Parentheses / Matching / Next greater:** Monotonic Stack.
-- **Dependency ordering / Prerequisites:** Topological Sort (Kahn's algorithm).
-- **Disjoint groups / Dynamic connectivity:** Disjoint Set Union (DSU).
-- **Optimal choices with overlapping states:** Dynamic Programming.
+**Full unit:** [Dynamic programming 1D and 2D](../../DSA/DSA_V2/day-29-dynamic-programming-1d-and-2d.md)
 
-**3. Live interview 7-step communication protocol**
+## Greedy intervals, Tries, Union-Find, and Node.js DSA
 
-1. *Clarify:* Confirm input bounds, duplicates, mutation rules, empty states.
-2. *Brute Force:* State baseline approach and identify its $O(n^2)$ bottleneck.
-3. *Optimal Invariant:* State chosen data structure and core invariant before typing.
-4. *Dry Run:* Step through a small representative trace on paper/comments.
-5. *Code:* Write clean, modular JavaScript with explicit naming.
-6. *Analyze:* State exact time and auxiliary space complexities separately.
-7. *Edge Test:* Trace empty array, single element, negative numbers, extreme duplicates.
+**1. Greedy & Merge Intervals**
 
-[Mixed pattern strategy](../../DSA/dsa-lectures/day-56-mixed-pattern-strategy-and-constraints.md) | [High-frequency problems](../../DSA/dsa-lectures/day-57-high-frequency-senior-interview-problems.md) | [Live interview execution](../../DSA/dsa-lectures/day-59-live-interview-framework-and-unsticking.md)
+Greedy makes the locally best step when proven safe (Jump Game tracks `maxReach`; Gas Station resets start whenever tank `< 0` if total gas $\ge$ total cost). For **Merge Intervals**, sort by start time `[0]`, then merge whenever `curr[0] <= last[1]`; for **max non-overlapping intervals**, sort by **end time** `[1]`.
 
-## Production Node.js DSA and runtime considerations
+**2. Trie (Prefix Tree)**
 
-**1. Event loop protection and CPU chunking**
+Each node holds `{ children: Map/Object, isEnd: false }`. Insert and prefix search (`startsWith`) take $O(L)$ where $L$ is word length—ideal for autocomplete and word dictionaries.
 
-Heavy synchronous algorithms block the Node.js event loop, halting incoming HTTP requests. Yield control periodically using `setImmediate()` to permit I/O processing.
+**3. Union-Find (Disjoint Set Union)**
+
+Tracks dynamic connected components and undirected cycle detection (e.g., Redundant Connection) in ~$O(\alpha(n)) \approx O(1)$ amortized using **path compression** (`parent[x] = find(parent[x])`) + **union by rank/size**.
 
 ```js
-async function processLargeDataset(items, batchSize = 1000) {
-  for (let i = 0; i < items.length; i += batchSize) {
-    const chunk = items.slice(i, i + batchSize);
-    processChunk(chunk);
-    await new Promise(resolve => setImmediate(resolve)); // Yield to event loop
-  }
+// ✅ Path-compressed find
+function find(parent, x) {
+  if (parent[x] !== x) parent[x] = find(parent, parent[x]);
+  return parent[x];
 }
 ```
 
-**2. Memory footprints: V8 object overhead vs typed arrays**
+**4. Production Node.js DSA: Cooperative chunking**
 
-JavaScript arrays of objects create high pointer and hidden-class memory overhead in V8. For large numerical datasets, use `Int32Array` or `Float64Array` to avoid garbage collection pressure.
+Running a multi-million-step sync loop blocks HTTP health checks and all sockets on Node's single thread. Break heavy CPU batches into small slices and yield to the event loop with `setImmediate` (or offload to `worker_threads`).
 
-```js
-// Typed array: flat, contiguous, zero V8 object header overhead
-const vector = new Int32Array(1_000_000); // exactly 4MB memory
-```
+**Full unit:** [Advanced patterns, Node.js DSA, and capstone](../../DSA/DSA_V2/day-30-advanced-patterns-nodejs-dsa-and-interview-capstone.md)
 
-**3. Streaming vs buffering**
+## Pattern selection and 4-step interview execution
 
-Avoid buffering multi-gigabyte datasets in memory with `arr.push()`; process streams chunk-by-chunk using Node.js `stream.Transform`.
+1. **Clarify:** Check empty/single inputs, duplicates, negatives, sorted order, and $N$ ($N \le 10^5 \implies O(n)$ or $O(n \log n)$).
+2. **Brute force first:** Name the naive $O(n^2)$/$O(2^n)$ baseline and point out the repeated work.
+3. **Pattern + invariant:** Pick the cure (Two Pointers, Sliding Window, Hash Map, Monotonic Stack, Binary Search, BFS/DFS, Heap, DP) and state why it stays correct.
+4. **Code & dry run:** Write clean JS with descriptive names and trace edge cases (`[]`, `[x]`, duplicates, negatives).
 
-[DSA in production Node.js](../../DSA/dsa-lectures/day-58-dsa-in-production-nodejs-backends.md) | [Comprehensive master review](../../DSA/dsa-lectures/day-60-comprehensive-dsa-master-cheat-sheet.md)
+## Quick summary
+
+- **DP:** Write the recurrence first, then tabulate; loop weight **backwards** in 1D 0/1 Knapsack so items are not reused.
+- **Greedy & Intervals:** Merge intervals by sorting start; schedule non-overlapping by sorting end.
+- **Tries & DSU:** Trie searches prefixes in $O(L)$; Union-Find merges/checks components in ~$O(1)$ with path compression.
+- **Node Reality:** Yield large sync loops via `setImmediate` or Worker Threads so the event loop stays responsive.
 
 ## Tricky points
 
-1. **Senior interview communication**
-   **1.1 Premature coding:** Typing code before agreeing on complexity and invariants often leads to restarts under time pressure; validate logic with the interviewer first.
-   **1.2 Unsticking trap:** When stuck on an optimization, do not guess randomly; reduce input size to $N = 3$, list all state transitions, and ask which repeated computation can be cached or skipped.
-
-2. **Node.js runtime traps**
-   **2.1 Call stack limits:** V8 default call stack depth is $\approx 10^4$ frames; recursive DFS exceeding this throws `RangeError: Maximum call stack size exceeded`. Convert deep traversals to iterative stacks.
-   **2.2 Integer precision:** Integers larger than $2^{53} - 1$ (`Number.MAX_SAFE_INTEGER`) lose precision silently; use `BigInt` (e.g. `123n`) for 64-bit IDs.
-   **2.3 Unbounded Map memory leaks:** Storing cache entries in a raw `Map` without TTL or LRU eviction causes slow heap exhaustion and process crash in production services.
+1. **Dynamic programming**
+   - **1.1 Forward loop in 1D 0/1 Knapsack:** Looping `w` forward reuses the same item multiple times (Unbounded Knapsack); loop **backwards** from `W` down to `wt` for 0/1 Knapsack.
+   - **1.2 Wrong DP initialization:** Initializing Coin Change with `0` instead of `Infinity` makes `Math.min` pick `0` everywhere.
+2. **Intervals, Tries, and Union-Find**
+   - **2.1 Unsorted intervals:** Merging intervals without sorting by start time first misses overlaps.
+   - **2.2 Union-Find missing path compression:** Without `parent[x] = find(parent[x])` and rank/size, trees skew to $O(n)$ per query.
+   - **2.3 Trie `search` vs `startsWith`:** Returning `true` at node end without checking `node.isEnd` falsely matches prefixes as full words.
+3. **Execution and Node.js**
+   - **3.1 Sync CPU starvation:** Never run massive DP/graph jobs synchronously on a Node request thread without chunking or worker offloading.

@@ -25,6 +25,7 @@ The workspace is organized into progressive, day-wise learning tracks with compr
 | **Track 2: Node.js Backend & Architecture** | Node runtime, libuv, Express APIs, MongoDB, PostgreSQL, queues, caching, and system design | 42 Days | [node-roadmap.md](Node/node-roadmap.md) | [Node/node-lectures/](Node/node-lectures/) |
 | **Track 3: Data Structures & Algorithms** | Algorithmic patterns, Big O, linear and non-linear structures, dynamic programming, and backend use cases | 30 Days (4 Weeks) | [javascript-dsa-roadmap.md](DSA/javascript-dsa-roadmap.md) | [DSA/dsa-lectures/](DSA/dsa-lectures/) |
 | **Track 4: System Design** | Requirements, estimation, data, distributed systems, reliability, operations, and interview case studies | 42 Days | [system-design-roadmap.md](SystemDesign/system-design-roadmap.md) | [system-design-lectures/](SystemDesign/system-design-lectures/) |
+| **Track 5: React.js Mastery** | React UI fundamentals, state, hooks, application architecture, testing, performance, and production rendering | 28 Days | [react-roadmap.md](React/react-roadmap.md) | [react-lectures/](React/react-lectures/) |
 | **Quick interview prep** | Six independent, high-yield one-week interview sprints | 7 Days per track | [Quick-prep index](Quick-prep/README.md) | [Quick-prep lectures](Quick-prep/) |
 
 ---
@@ -84,7 +85,19 @@ The workspace is organized into progressive, day-wise learning tracks with compr
 👉 **View full roadmap:** [SystemDesign/system-design-roadmap.md](SystemDesign/system-design-roadmap.md)  
 📁 **Lectures:** [SystemDesign/system-design-lectures/](SystemDesign/system-design-lectures/)
 
-### 5. Quick Interview Prep (7 Days per Track)
+### 5. React.js (28 Days)
+*Focus: React from first principles through production-ready application design, with separate attention to React core, browser behavior, and framework choices.*
+
+- **Days 01–06: Browser UI Foundations** — React's render model, JSX, components, props, lists, events, and state snapshots.
+- **Days 07–12: State and Hooks** — Immutable updates, state ownership, reducers, context, hook rules, refs, and Effects for external synchronization.
+- **Days 13–18: Application Features** — Async data, forms, accessibility, routing, component boundaries, and styling systems.
+- **Days 19–24: Quality and Rendering** — Component testing, error/loading states, performance, server rendering, hydration, and React frameworks.
+- **Days 25–28: Production and Mastery** — Security boundaries, TypeScript, deployment/diagnostics, and a complete feature capstone.
+
+👉 **View full roadmap:** [React/react-roadmap.md](React/react-roadmap.md)
+📁 **Lectures:** [React/react-lectures/](React/react-lectures/)
+
+### 6. Quick Interview Prep (7 Days per Track)
 *Focus: A compact interview sprint for candidates who have prior exposure and need the most important concepts and traps without repeating a full course.*
 
 - **JavaScript, Node.js, DSA, and System Design:** advanced interview refresh tracks.
@@ -156,6 +169,9 @@ Follow the natural dependency order across all three tracks:
 ├── Javascript/
 │   ├── javascript-roadmap.md  # 28-Day pure JavaScript roadmap
 │   └── javascript-lectures/   # Day 01 to Day 28 Markdown lectures
+├── React/
+│   ├── react-roadmap.md       # 28-Day React.js mastery roadmap
+│   └── react-lectures/        # Day 01 to Day 28 React lectures
 ├── Node/
 │   ├── node-roadmap.md        # 42-Day Node.js backend roadmap
 │   └── node-lectures/         # Day 01 to Day 42 Markdown lectures

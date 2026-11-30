@@ -9,22 +9,6 @@
 - Design regional routing, data ownership, replication, failover, and failback as one operating model.
 - Identify conflict, residency, and split-brain concerns created by writes in multiple regions.
 
-## Prerequisites
-
-- [Day 15: Replication and Read Scaling](day-15-replication-and-read-scaling.md)
-- [Day 18: Consistency Models and CAP Trade-offs](day-18-consistency-models-and-cap.md)
-- [Day 20: Data Lifecycle, Backup, and Recovery](day-20-data-lifecycle-backup-and-recovery.md)
-
-## Quick Vocabulary Card
-
-- **Availability zone:** A provider-defined deployment area intended to be isolated from some failures within a region; exact independence is provider-specific.
-- **Region:** A geographic deployment area with its own infrastructure and failure boundaries.
-- **Active-passive:** One region serves authoritative traffic while another is prepared to take over, usually with some failover process.
-- **Active-active:** Multiple regions serve traffic concurrently; writes may be local, routed to owners, or reconciled across regions.
-- **Failover:** Moving traffic or authority away from a failed region.
-- **Failback:** Returning service to a recovered preferred region or topology after a disruption.
-- **Data residency:** Requirements that constrain where particular data may be stored or processed.
-
 ## Core Concepts
 
 Multi-region design can reduce user latency or improve regional recovery, but adds replication, routing, consistency, security, and operational cost. A second region is not recovery-ready unless it can serve traffic, access data and secrets, run dependencies, and validate state. Start from a latency, recovery, residency, or risk requirement; zones and tested backups may be sufficient without global writes.

@@ -9,22 +9,6 @@
 - Compare range and hash placement, including skew and hot-partition risks.
 - Explain scatter-gather queries, rebalancing, and why resharding is an ongoing operational concern.
 
-## Prerequisites
-
-- [Day 04: Estimation and Back-of-the-Envelope Math](../system-design-roadmap.md#day-04-estimation-and-back-of-the-envelope-math)
-- [Day 09: Data Modeling and Storage Choices](../system-design-roadmap.md#day-09-data-modeling-and-storage-choices)
-- [Day 10: Indexes, Query Patterns, and Data Access](../system-design-roadmap.md#day-10-indexes-query-patterns-and-data-access)
-
-## Quick Vocabulary Card
-
-- **Partitioning:** Dividing data into smaller pieces using a defined rule.
-- **Vertical partitioning:** Separating columns, tables, or responsibilities, often to isolate access or storage needs.
-- **Horizontal partitioning:** Dividing rows into subsets that share a schema.
-- **Sharding:** Horizontal partitioning across independently addressable database nodes or clusters.
-- **Shard key:** Attribute or key used to assign records to partitions.
-- **Hot partition:** A partition receiving disproportionate traffic or work relative to its peers.
-- **Scatter-gather:** Sending a query to multiple partitions and combining their responses.
-
 ## Core Concepts
 
 Partitioning is a way to manage data volume, throughput, or ownership after access patterns and a single-node design have been understood. It is not a default performance setting: it adds routing, uneven-load risk, cross-partition query cost, and migration complexity. Before sharding, estimate the actual bottleneck and consider vertical scaling, indexes, query changes, caching, archival, or read replicas. A good design has a reason the current storage boundary cannot meet.

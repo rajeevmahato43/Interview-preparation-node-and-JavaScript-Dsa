@@ -11,21 +11,6 @@ By the end of this lesson, you can:
 - Distinguish availability, latency, throughput, durability, consistency, privacy, and maintainability.
 - Identify conflicts and ask stakeholders to rank requirements rather than hiding trade-offs.
 
-## Prerequisites
-
-- [Day 01: What System Design Is](day-01-system-design-foundations.md)
-- [Day 02: A Repeatable Design Interview Method](day-02-design-interview-method.md)
-
-## Quick Vocabulary Card
-
-- **Service-level indicator (SLI):** A measurement of a service property, such as successful requests or latency.
-- **Service-level objective (SLO):** A target value or range for an indicator over a stated window.
-- **Availability:** Whether a defined operation is usable when requested, under a stated measurement rule.
-- **Durability:** Whether acknowledged data remains preserved against defined failures.
-- **Consistency:** What values or ordering users can observe across operations and replicas.
-- **Constraint:** A fixed boundary that acceptable designs must respect.
-- **Preference:** A desirable property that can be traded against higher-priority needs.
-
 ## Core Concepts
 
 Requirements are inputs to design, not paperwork to finish before “real engineering.” They decide what correctness means, what failures matter, and which trade-offs are acceptable. The [Google Cloud Architecture Framework](https://cloud.google.com/architecture/framework) groups concerns such as reliability, security, and cost; use such frameworks as prompts for discussion, not as a substitute for product-specific priorities.

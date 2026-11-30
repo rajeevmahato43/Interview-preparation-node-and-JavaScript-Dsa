@@ -1,138 +1,114 @@
-# Day 7: Security, Service Boundaries, Concurrency, and Senior Synthesis
+# Day 7: Security, Boundaries, Concurrency, and Synthesis
 
-Quick review of main-course lectures 25–28. Designed for rapid interview revision: Prototype Pollution defense, ReDoS catastrophic backtracking, Server-Side Request Forgery (SSRF), boundary serialization traps, asynchronous race conditions, and senior architectural trade-offs.
+Fast recall notes for main-course lectures 25–28. Covers JS security hazards, service boundaries and serialization, bounded async concurrency, and end-to-end senior synthesis.
 
-## Security vulnerabilities and defense
+## Security-relevant JavaScript behavior
 
-**1. Prototype Pollution defense**
+**1. Prototype pollution and unsafe property paths**
 
-Prototype pollution occurs when unvalidated nested user objects overwrite properties on `Object.prototype`, affecting all objects across the runtime. Always block forbidden keys (`__proto__`, `constructor`, `prototype`) or use `Object.create(null)`.
+Writing untrusted nested keys (`target[key] = val`) lets attackers set `__proto__`, `constructor`, or `prototype`, adding properties to `Object.prototype` across the whole process. Defend by checking `Object.hasOwn`, rejecting `__proto__`/`constructor`/`prototype`, or storing dynamic data in `Map` or `Object.create(null)`.
 
 ```js
-// Secure deep merge defense
-function safeMerge(target, source) {
-  for (const [key, value] of Object.entries(source)) {
-    if (key === "__proto__" || key === "constructor" || key === "prototype") {
-      continue; // Block pollution vectors
-    }
-    if (value && typeof value === "object" && !Array.isArray(value)) {
-      target[key] = safeMerge(target[key] || {}, value);
-    } else {
-      target[key] = value;
-    }
+const BLOCKED = new Set(["__proto__", "constructor", "prototype"]);
+function safeMerge(target, src) {
+  for (const [k, v] of Object.entries(src)) {
+    if (BLOCKED.has(k)) continue; // ✅ Blocks prototype pollution
+    target[k] = v && typeof v === "object" && !Array.isArray(v)
+      ? safeMerge(Object.hasOwn(target, k) ? target[k] : {}, v)
+      : v;
   }
   return target;
 }
 ```
 
-**2. Regular Expression Denial of Service (ReDoS)**
+**2. Code evaluation, ReDoS, and untrusted input**
 
-Regex patterns with overlapping greedy quantifiers (e.g., `/^(a+)+$/`) trigger exponential backtracking ($O(2^n)$) when evaluated against non-matching inputs, freezing the single-threaded JavaScript runtime. Always enforce input length limits and avoid nested repetition.
+- **2.1 Code evaluation:** Never pass user input to `eval()`, `new Function()`, or dynamic `import(userPath)`; `node:vm` is not a security sandbox either.
+- **2.2 ReDoS:** Nested greedy quantifiers (`/^(a+)+$/`) stall the single thread on crafted strings. Enforce max string length and avoid nested repetition.
+- **2.3 Serialization and error leaks:** Enforce payload size limits before `JSON.parse`. Never expose internal stack traces, SQL, or tokens in external error responses or logs.
 
-```js
-// Vulnerable to ReDoS: catastrophic backtracking on "aaaaaaaaaaaaaaaax"
-const badRegex = /^(a+)+$/;
+**3. Dependency and network boundaries**
 
-// Safe: linear time regex with bounded length validation
-const safeRegex = /^a+$/;
-```
+Treat third-party packages and user-supplied URLs as untrusted boundaries (SSRF: block private/metadata IPs like `169.254.169.254`; use `crypto.timingSafeEqual` for secret comparison).
 
-**3. Server-Side Request Forgery (SSRF) prevention**
+**Full lecture:** [Security-relevant JavaScript](../../Javascript/javascript-lectures/day-25-security-relevant-javascript.md)
 
-When fetching user-specified URLs from a backend service, attackers can target internal private networks (e.g., AWS metadata at `169.254.169.254` or internal microservices at `10.0.0.0/8`). Validate hostnames and block private RFC 1918 IP ranges before issuing requests.
+## Designing JavaScript boundaries in services
 
-[Security and injection](../../Javascript/javascript-lectures/day-25-security-relevant-javascript.md)
+**1. Pure core and side-effect edges**
 
-## Service boundaries, contracts, and serialization
+Keep business rules in a **pure core** (takes plain validated data, returns decisions/results) and push database, clock, and network calls to a thin **imperative shell**. Inject dependencies as function arguments (`{ now, repo }`) for clean testing and clear dependency direction.
 
-**1. Boundary validation and safe serialization**
+**2. Input normalization, domain objects, and error contracts**
 
-Never allow untyped payloads to enter service layers. Define strict contracts using validation schemas. Beware of JavaScript serialization boundaries:
-- **`BigInt`:** Throws `TypeError` in `JSON.stringify`.
-- **Large Integers (Snowflake IDs):** Numbers larger than `Number.MAX_SAFE_INTEGER` ($9,007,199,254,740,991$) silently lose precision; represent them as strings across boundaries.
-- **`Date` objects:** Serialized to ISO strings; deserialization requires explicit string-to-Date transformation.
+- **2.1 Normalize once at the edge:** Parse, trim, and validate unknown inputs at the service boundary so inner functions never guess types.
+- **2.2 Error contracts:** Return or throw consistent domain errors with error codes and `{ cause }` chains instead of leaking raw driver exceptions.
+- **2.3 Ownership of mutable state:** Return defensive copies or frozen snapshots across module boundaries so callers cannot silently mutate internal caches.
 
-```js
-// Snowflake ID safety: preserve 64-bit IDs as strings
-const payload = {
-  orderId: "178293849182391823", // String avoids floating-point precision loss
-  amountCents: 2500
-};
-```
+**3. Boundary serialization rules**
 
-[Service boundaries](../../Javascript/javascript-lectures/day-26-javascript-boundaries-for-services.md)
+- **`BigInt`:** Throws `TypeError` in `JSON.stringify`—convert explicitly to string.
+- **64-bit IDs (Snowflake/Postgres):** Exceed `Number.MAX_SAFE_INTEGER` and round silently as JSON numbers—transmit as strings.
+- **`Date`:** Serializes to ISO-8601 strings; parse back explicitly on the receiving boundary.
 
-## Concurrency patterns and async race conditions
+**Full lecture:** [Designing JavaScript boundaries](../../Javascript/javascript-lectures/day-26-javascript-boundaries-for-services.md)
 
-**1. Asynchronous race conditions in single-threaded JavaScript**
+## Concurrency and resource-safe async code
 
-Even though JavaScript executes on a single main thread, asynchronous operations interleave execution at `await` boundaries. If two asynchronous operations perform read-modify-write sequences on shared state, they can overwrite each other (lost update race condition).
+**1. Sequential vs concurrent vs bounded concurrency**
+
+`for...of` with `await` runs one by one (slow); unbounded `Promise.all` over 10,000 items spikes memory and sockets. Use **bounded concurrency** (a worker pool of size $K$) to cap parallel load.
 
 ```js
-let accountBalance = 100;
-
-// Vulnerable to race condition:
-async function deductBalance(amount) {
-  const current = accountBalance; // 1. Read
-  await fakeDelay();              // Interleaved async tick!
-  accountBalance = current - amount; // 2. Overwrite based on stale read
+// ✅ Bounded worker pool (runs at most `limit` tasks at once)
+async function runPool(items, limit, worker) {
+  const queue = [...items];
+  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (queue.length) await worker(queue.shift());
+  });
+  await Promise.all(workers);
 }
-
-// Two concurrent calls of deductBalance(80) will result in accountBalance = 20 rather than -60!
 ```
 
-**2. Mitigating race conditions: Mutexes and atomic pipelines**
+**2. Shared mutable state and race conditions**
 
-Coordinate concurrent operations through an async lock (Mutex) or serialize operations through an in-memory queue.
+Single-threaded JS still has **lost-update race conditions** whenever state is read before an `await` and written after it. Serialize critical updates through a promise mutex/queue or use atomic store operations.
 
-```js
-class AsyncMutex {
-  private queue = Promise.resolve();
+**3. Idempotency, cancellation, timeouts, and retries**
 
-  dispatch(task) {
-    const next = this.queue.then(() => task());
-    this.queue = next.catch(() => {});
-    return next;
-  }
-}
+- **3.1 Cancellation & timeout ownership:** The caller sets the deadline (`AbortSignal.timeout(ms)`) and passes `signal` down; inner steps check `signal.throwIfAborted()` and clean up in `finally`.
+- **3.2 Idempotency & retry hazards:** Never blindly retry non-idempotent work (like payments) without an idempotency key; always add exponential backoff + jitter and a max retry cap.
+- **3.3 Promise lifecycle:** Never leave fire-and-forget promises floating without `.catch()` or `await`.
 
-const mutex = new AsyncMutex();
-await Promise.all([
-  mutex.dispatch(() => deductBalance(80)),
-  mutex.dispatch(() => deductBalance(80))
-]);
-```
+**Full lecture:** [Concurrency and resource-safe async](../../Javascript/javascript-lectures/day-27-concurrency-and-resource-safe-async.md)
 
-[Concurrency patterns](../../Javascript/javascript-lectures/day-27-concurrency-and-resource-safe-async.md)
+## Senior interview integration
 
-## Senior interview architecture and synthesis
+**1. End-to-end recall checklist**
 
-**1. Senior engineering interview communication**
+- **Output tracing:** Check hoisting/TDZ $\to$ sync call stack $\to$ `this` binding (`new` > explicit > implicit > default, arrow lexical) $\to$ microtasks $\to$ host timers/I/O.
+- **Language vs host:** Separate ECMAScript guarantees (`Promise` job order, `Map`, `WeakRef`) from Node/browser host behavior (`setTimeout`, `nextTick`, `fs`, `fetch`).
+- **Data structures:** `Map`/`Set` for dynamic keys, $O(1)$ lookup, and safety from prototype keys; `Array` for ordered index access; `Object.create(null)` for prototype-free maps.
+- **Trade-offs:** State assumptions upfront (input size $N$, memory vs CPU, sync vs async latency, failure/cancellation behavior, and alternatives).
 
-In senior interviews, your goal is to demonstrate technical depth, architectural reasoning, and calm trade-off analysis:
-1. **Clarify Constraints Upfront:** Ask about data volume, read/write ratios, latency SLAs, and consistency requirements.
-2. **Lead with Trade-offs:** Every architectural decision has a drawback (e.g., "Choosing Redis caching speeds reads to <2ms, but introduces cache invalidation complexity and potential stale reads").
-3. **Address Failure Modes First:** Proactively discuss how the system behaves under network partitions, memory pressure, or external service outages.
-4. **Defend Decisions with Data:** Discuss metrics, p99 latency, garbage collection impact, and operational monitoring.
+**Full lecture:** [Senior JavaScript interview integration](../../Javascript/javascript-lectures/day-28-senior-javascript-interview-integration.md)
 
-[Senior interview synthesis](../../Javascript/javascript-lectures/day-28-senior-javascript-interview-integration.md)
+## Quick summary
+
+- **Security:** Block `__proto__`/`constructor`/`prototype`; never `eval` untrusted strings; bound regex/JSON inputs; hide secrets from logs and errors.
+- **Boundaries:** Pure core + injected side effects; validate at the edge; pass 64-bit IDs/`BigInt` as strings; protect internal mutable objects.
+- **Concurrency:** Cap parallelism with a bounded pool; guard read-`await`-write with a mutex; propagate `AbortSignal` and cleanup in `finally`; retry only idempotent work.
+- **Synthesis:** Separate JS spec rules from host behavior, verify data structure complexity, and trace sync $\to$ microtask $\to$ host task order.
 
 ## Tricky points
 
 1. **Security**
-
-**1.1 Prototype pollution via `JSON.parse` object merging**
-Merging deeply parsed JSON into existing system configurations without filtering `__proto__` can modify default methods on all objects, enabling Remote Code Execution (RCE) in libraries that execute dynamic shell commands.
-
-**1.2 ReDoS locking the main thread completely**
-A single catastrophic regular expression match triggered by a malicious HTTP query freezes the entire Node.js event loop, preventing all concurrent users from receiving responses until the process is restarted.
-
-2. **Serialization and boundary data**
-
-**2.1 Snowflake ID precision truncation**
-Allowing a numeric 64-bit ID from Twitter, Discord, or PostgreSQL (`162391029381029381`) to be parsed as a standard JavaScript `Number` silently rounds the last few digits to `162391029381029380`, corrupting records and foreign keys.
-
-3. **Concurrency and async state**
-
-**2.2 False sense of safety from single-threaded model**
-Developers frequently assume that single-threaded execution guarantees thread safety; however, any asynchronous operation involving `await` yields the thread, allowing interleaved mutations to corrupt in-flight business calculations.
+   - **1.1 Merging JSON into `{}`:** `JSON.parse('{"__proto__":{"admin":true}}')` creates a real own `"__proto__"` data property that pollutes `Object.prototype` when copied via unsafe recursive merge.
+   - **1.2 `typeof x === "number"` passes `NaN`:** Checking `typeof price === "number"` accepts `NaN` and `Infinity`; validate with `Number.isFinite(price)`.
+2. **Boundaries and serialization**
+   - **2.1 Silent 64-bit ID corruption:** Parsing `"178293849182391823"` into a JS `Number` silently rounds low digits to `178293849182391840`.
+   - **2.2 Shared boundary object mutation:** Returning an internal config or cache object directly lets callers mutate shared state across requests.
+3. **Concurrency and async safety**
+   - **3.1 Single-thread race myth:** Reading `balance` before `await` and writing `balance - amount` after `await` causes lost updates when two async calls overlap.
+   - **3.2 Retry storms:** Retrying failed requests immediately without backoff, jitter, or idempotency keys multiplies load on a struggling downstream service.
+   - **3.3 Orphaned promises:** Launching background async work without tracking or catching rejections can crash the process or leak resources after timeout.

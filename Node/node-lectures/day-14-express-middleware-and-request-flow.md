@@ -6,19 +6,13 @@
 
 </nav>
 
-## Prerequisites
-
-Before diving into middleware mechanics, review:
-- [Day 02: Event Loop and Scheduling](day-02-event-loop-and-scheduling.md) for async microtask scheduling and unhandled promise rejections.
-- [Day 09: Node HTTP Fundamentals](day-09-node-http-fundamentals.md) for `ERR_HTTP_HEADERS_SENT` and HTTP streaming headers.
-- [Day 13: Express Application Structure](day-13-express-application-structure.md) for 4-layer architecture and application factories.
 ---
 
 ## Core Concepts
 
 ### 1. Internal Pipeline Architecture & The Function Arity Rule
 
-> **Function Arity (`fn.length`)**: The number of formal arguments declared in a function signature, inspected by Express via `fn.length` at runtime.
+**Function Arity (`fn.length`):** The number of formal arguments declared in a function signature, inspected by Express via `fn.length` at runtime.
 
 An Express application processes HTTP requests through an ordered linked-array pipeline called `app._router.stack`.
 
@@ -72,15 +66,15 @@ if (err) {
 }
 ```
 
-> **CRITICAL RULE**: Error-handling middleware **must** declare all four parameters `(err, req, res, next)`. If you omit `next` and declare `(err, req, res)`, `fn.length` is 3; Express will treat it as regular middleware, fail to invoke it during errors, and pass the standard `req` as `err`.
+**CRITICAL RULE:** Error-handling middleware **must** declare all four parameters `(err, req, res, next)`. If you omit `next` and declare `(err, req, res)`, `fn.length` is 3; Express will treat it as regular middleware, fail to invoke it during errors, and pass the standard `req` as `err`.
 
 ---
 
 ### 2. Control Flow Signals: `next()` vs `next(err)` vs `next('route')` vs `next('router')`
 
-> **`next('router')`**: A control signal that aborts execution of the current `express.Router()` instance completely and returns control to the parent router stack.
+**`next('router')`:** A control signal that aborts execution of the current `express.Router()` instance completely and returns control to the parent router stack.
 
-> **`next('route')`**: A special signal that skips all remaining middleware functions in the *current* route stack and jumps to the next route matching the path.
+**`next('route')`:** A special signal that skips all remaining middleware functions in the *current* route stack and jumps to the next route matching the path.
 
 The `next()` callback accepts specific arguments that instruct the Express router iterator how to traverse the pipeline:
 
@@ -122,7 +116,7 @@ The order of `app.use()` calls defines the exact execution sequence of your appl
 
 In **Express 4.x**, the router is purely synchronous. If an `async` middleware function throws an error or rejects a Promise:
 
-> **Middleware Function**: A function with signature `(req, res, next)` that has access to the request, response, and the pipeline iterator.
+**Middleware Function:** A function with signature `(req, res, next)` that has access to the request, response, and the pipeline iterator.
 
 ```js
 // ❌ EXPRESS 4 HAZARD: Unhandled Promise Rejection!
@@ -155,7 +149,7 @@ app.get('/users', asyncHandler(async (req, res, next) => {
 
 ### 5. Short-Circuiting and Mutating Request Context
 
-> **Short-Circuiting**: Terminating request processing early by writing an HTTP response without invoking the `next()` callback.
+**Short-Circuiting:** Terminating request processing early by writing an HTTP response without invoking the `next()` callback.
 
 Middleware functions enrich the request context by attaching verified metadata.
 
@@ -671,7 +665,7 @@ return next();
 
 ### 3. Why do unhandled Promise rejections in Express 4 async middleware fail to reach error middleware, and how does `asyncHandler` resolve this?
 
-> **`asyncHandler`**: A higher-order wrapper that wraps an async middleware function and chains `.catch(next)` to intercept rejected promises.
+**`asyncHandler`:** A higher-order wrapper that wraps an async middleware function and chains `.catch(next)` to intercept rejected promises.
 
 Express 4 was designed prior to the widespread adoption of native JavaScript Promises and `async/await`. Its internal routing engine is purely synchronous: it invokes `layer.handle_request(req, res, next)` inside a synchronous `try/catch` block.
 

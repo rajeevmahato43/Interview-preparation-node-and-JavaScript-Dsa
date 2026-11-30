@@ -8,16 +8,7 @@
 
 ---
 
-## Prerequisites
-
-- Familiarity with JavaScript values, functions, async execution, Promises, and microtasks ([JS Day 03: Values, Types, and Literals](../../Javascript/javascript-lectures/day-03-values-types-and-literals.md), [JS Day 08: Closures, Execution Context, and this](../../Javascript/javascript-lectures/day-08-closures-execution-context-and-this.md), [JS Day 18: Promises and Composition](../../Javascript/javascript-lectures/day-18-promises-and-composition.md), [JS Day 19: Async/Await, Errors, and Cleanup](../../Javascript/javascript-lectures/day-19-async-await-errors-and-cleanup.md), and [JS Day 20: Jobs, Microtasks, and Scheduling](../../Javascript/javascript-lectures/day-20-jobs-microtasks-and-scheduling.md)).  
-- *Upcoming Connections:* [Day 02](day-02-event-loop-and-scheduling.md) details libuv event loop phases and microtask queues; [Day 08](day-08-streams-and-backpressure.md) covers non-blocking streaming data; [Day 11](day-11-worker-threads-and-child-processes.md) provides deep architectural patterns for worker threads and child processes.
-
----
-
 ## 1. Node.js
-
-> **Node.js**: An open-source, cross-platform JavaScript runtime environment built on Chrome's V8 engine that executes JavaScript outside the browser.
 
 **Node.js is a runtime environment that executes JavaScript code outside a browser**, giving your code direct access to the underlying operating system, filesystem, network interfaces, and system processes.
 
@@ -82,13 +73,11 @@ try {
 
 ## 2. Core Architecture: V8, Node.js APIs, and libuv
 
-> **libuv**: A multi-platform C support library that provides Node.js with an event loop, asynchronous I/O abstractions, and an internal worker thread pool.
-
 Node.js combines Chrome's V8 engine with a C++ abstraction library called libuv, gluing them together with Node's internal C++ bindings and built-in JavaScript modules.
 
 ### V8 Engine
 
-> **V8 Engine**: Google’s open-source high-performance JavaScript engine that parses source code, allocates the JS heap, and executes machine code.
+**V8 Engine:** Google’s open-source high-performance JavaScript engine that parses source code, allocates the JS heap, and executes machine code.
 V8 is responsible for executing JavaScript. It parses source text, builds Abstract Syntax Trees (AST), compiles code to machine instructions via Just-In-Time (JIT) compilation, allocates memory on the JavaScript heap, and manages garbage collection.  
 *V8 has no concept of an HTTP request, a filesystem path, or a TCP socket.* When your code calls `fs.readFile()` or `http.createServer()`, V8 simply executes the JavaScript wrapper that delegates to Node's internal C++ bindings.
 
@@ -182,9 +171,7 @@ for (let i = 0; i < 3; i++) {
 
 ## 4. Concurrency vs. Parallelism
 
-> **Parallelism**: The simultaneous physical execution of multiple computations at the exact same instant on separate CPU cores or hardware threads.
-
-> **Concurrency**: The ability of a system to manage multiple tasks in overlapping periods by interleaving their execution.
+**Parallelism:** The simultaneous physical execution of multiple computations at the exact same instant on separate CPU cores or hardware threads.
 
 Understanding the distinction between concurrency and parallelism is fundamental for backend architecture:
 
@@ -345,7 +332,8 @@ server.listen(3000);
 4. **Client 2 is frozen waiting.** Even though `/fast` requires only 1ms of work, its callback cannot be dispatched because the single JavaScript thread is trapped inside Client 1's while loop.
 5. Once Client 1's loop finishes at 500ms, the event loop finally turns to Client 2. Client 2 receives its response after 490ms of queueing delay!
 
-> **Interview Insight:** A single poorly designed route or unparsed regex on a busy Node server can degrade the p99 latency of all other endpoints across the entire application.
+> [!NOTE]
+> A single poorly designed route or unparsed regex on a busy Node server can degrade the p99 latency of all other endpoints across the entire application.
 
 ---
 
@@ -391,7 +379,7 @@ When designing or debugging any backend operation in Node.js, senior engineers t
 
 ## 8. Offloading CPU-Heavy Work: Worker Threads & Processes
 
-> **Worker Threads**: A Node.js module (`node:worker_threads`) enabling parallel JavaScript execution across multiple threads within the same OS process.
+**Worker Threads:** A Node.js module (`node:worker_threads`) enabling parallel JavaScript execution across multiple threads within the same OS process.
 
 When your application *must* perform CPU-heavy calculations (e.g., image thumbnail generation, PDF rendering, machine learning inference, cryptographic hashing, or massive JSON transformations), you must move that work off the main JavaScript thread.
 

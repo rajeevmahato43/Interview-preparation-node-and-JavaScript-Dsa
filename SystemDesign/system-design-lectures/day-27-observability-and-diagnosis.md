@@ -9,21 +9,6 @@
 - Apply RED and USE signals and design alerts around user impact.
 - Control cardinality, sampling, retention, and sensitive data exposure.
 
-## Prerequisites
-
-- [Day 05: Latency, Throughput, and Tail Behavior](day-05-latency-throughput-and-queues.md)
-- [Day 06: Networking and Request Lifecycle](day-06-networking-and-request-lifecycle.md)
-- [Day 12: Load Balancing and Stateless Services](day-12-load-balancing-and-stateless-services.md)
-
-## Quick Vocabulary Card
-
-- **Metric:** A numeric measurement aggregated over time, often used for trends and alerting.
-- **Log:** A timestamped event record with context useful for investigating a specific occurrence.
-- **Trace:** A linked representation of work across operations or services, often composed of spans.
-- **Cardinality:** The number of distinct values or combinations represented by a metric label set.
-- **RED:** Request rate, errors, and duration for a service.
-- **USE:** Utilization, saturation, and errors for a resource.
-
 ## Core Concepts
 
 Observability is the ability to infer system behavior from emitted signals. No one signal explains every incident: metrics show aggregate symptoms, logs record events, and traces connect spans along a path. The roadmap’s [Day 27 entry](../system-design-roadmap.md#day-27-observability-and-incident-diagnosis) links Google's [Monitoring Distributed Systems](https://sre.google/sre-book/monitoring-distributed-systems/) and [OpenTelemetry documentation](https://opentelemetry.io/docs/), which describe concepts and instrumentation conventions; exported data quality and backend behavior depend on implementation and configuration.

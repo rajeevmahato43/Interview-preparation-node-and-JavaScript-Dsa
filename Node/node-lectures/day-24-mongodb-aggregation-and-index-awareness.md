@@ -6,19 +6,11 @@
 
 </nav>
 
-## Prerequisites
-
-Before diving into aggregation and index design, review:
-- [Day 08: Streams and Backpressure](day-08-streams-and-backpressure.md) for pipeline chunking and stream backpressure.
-- [Day 21: MongoDB Driver Lifecycle and BSON](day-21-mongodb-driver-lifecycle-and-bson.md) for BSON types and `ObjectId` comparison.
-- [Day 22: MongoDB CRUD from Node](day-22-mongodb-crud-from-node.md) for query operators and `FindCursor` mechanics.
 ---
 
 ## Core Concepts
 
 ### 1. The Aggregation Pipeline Architecture
-
-> **Aggregation Pipeline**: A sequence of functional data transformation stages where the output documents of one stage feed into the input of the next stage.
 
 The MongoDB Aggregation Framework processes documents through an ordered multi-stage data processing pipeline:
 
@@ -49,8 +41,6 @@ Client Output Stream
 ---
 
 ### 2. Compound Index Design and the ESR Rule
-
-> **ESR Rule**: Equality, Sort, Range; the universal indexing heuristic dictating the exact order of keys in a compound index.
 
 When designing compound indexes to support complex queries involving filters and sorting, the **ESR Rule (Equality, Sort, Range)** defines the optimal key order:
 
@@ -326,8 +316,6 @@ export class AuthLookupService {
 
 ### 1. In-Memory Sort Exceeding 33MB RAM Limit
 
-> **In-Memory Sort (`SORT`)**: An execution stage where MongoDB sorts documents in RAM rather than using pre-sorted B-Tree index order.
-
 If a query requests a sort that is not supported by an index (e.g. `COLLSCAN` followed by `SORT`), MongoDB attempts to sort the result set in server RAM.
 - **The Failure**: MongoDB enforces a hard cap of **33MB of RAM** for in-memory sorts on find queries. If the matching documents exceed 33MB, the query crashes immediately with:
   `Executor error during find command: Sort exceeded memory limit of 33554432 bytes`.
@@ -589,8 +577,6 @@ The **ESR Rule** is the foundational guideline for compound index construction i
 - Following ESR ensures MongoDB traverses the index in exact pre-sorted order, eliminating in-memory sorting completely.
 
 ### 2. How do you identify whether a query is performing a Covered Query using `explain('executionStats')`, and why are they exceptionally fast?
-
-> **Covered Query**: A query where all filtered, sorted, and projected fields exist within the index itself, allowing MongoDB to bypass document reads (`totalDocsExamined: 0`).
 
 In `explain('executionStats')`, a query is a **Covered Query** if:
 1. `totalDocsExamined` is exactly **`0`**.

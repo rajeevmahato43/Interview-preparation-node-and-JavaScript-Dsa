@@ -6,13 +6,6 @@
 
 </nav>
 
-## Prerequisites
-
-Before diving into diagnostics and shutdown architecture, review:
-- [Day 02: Event Loop and Scheduling](day-02-event-loop-and-scheduling.md) for event-loop latency and microtask queue mechanics.
-- [Day 04: Process, Configuration, and Lifecycle](day-04-process-configuration-and-lifecycle.md) for OS signals (`SIGTERM`, `SIGINT`), exit codes, and process teardown.
-- [Day 07: Events, Timers, and Resource Ownership](day-07-events-timers-and-resource-ownership.md) for active handle leaks and unref timers.
-- [Day 09: Node HTTP Fundamentals](day-09-node-http-fundamentals.md) for `server.close()` and `server.closeIdleConnections()`.
 ---
 
 ## Core Concepts
@@ -103,7 +96,7 @@ Production observability combines structured logging, distributed context, and a
 
 ### 5. High-Availability Health Checks: Liveness vs Readiness
 
-> **Liveness vs Readiness**: Liveness determines if the container process is alive and should not be killed; Readiness determines if the instance should receive inbound traffic.
+**Liveness vs Readiness:** Liveness determines if the container process is alive and should not be killed; Readiness determines if the instance should receive inbound traffic.
 
 In containerized environments (Kubernetes, ECS), misconfigured health check probes frequently cause catastrophic cluster-wide outages.
 
@@ -241,7 +234,7 @@ describe('User API Integration Tests', () => {
 
 Instrumenting event-loop delay histograms and exporting percentiles to detect main thread stalls.
 
-> **Event-Loop Delay**: The extra latency between when a timer or I/O callback was scheduled to run and when the event loop actually executes it.
+**Event-Loop Delay:** The extra latency between when a timer or I/O callback was scheduled to run and when the event loop actually executes it.
 
 ```js
 // Node.js code
@@ -769,7 +762,7 @@ By comparing the two metrics, you can immediately identify the root cause of an 
 
 A Node.js process exits when its libuv event loop has **zero active handles and zero active requests**. If a test suite passes every assertion but fails to terminate, at least one asynchronous resource is holding an active handle open on the event loop.
 
-> **Active Handle**: An open libuv reference (TCP socket, server listener, active timer, child process pipe) that keeps the Node.js event loop alive.
+**Active Handle:** An open libuv reference (TCP socket, server listener, active timer, child process pipe) that keeps the Node.js event loop alive.
 
 Common culprits include:
 1. **Dangling Intervals**: A `setInterval()` called in an imported utility or metric reporter that was never cleared with `clearInterval()` or detached with `.unref()`.

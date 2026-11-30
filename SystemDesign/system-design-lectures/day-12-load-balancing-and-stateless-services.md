@@ -9,19 +9,6 @@
 - Explain why shared/external state makes horizontal scaling and replacement easier.
 - Design health checks, connection draining, and session behavior with their limitations in view.
 
-## Prerequisites
-
-- [Day 06: Networking and Request Lifecycle](day-06-networking-and-request-lifecycle.md)
-- [Day 07: Architecture Diagrams and Design Artifacts](day-07-diagrams-and-architecture-communication.md)
-
-## Quick Vocabulary Card
-
-- **Load balancer:** A component that selects a destination for incoming traffic according to routing and health policy.
-- **Reverse proxy:** A server that accepts a client's request and forwards it to an upstream service, often terminating or managing connections.
-- **Health check:** A probe used to decide whether a target should receive traffic or be restarted; its exact purpose depends on the check type.
-- **Connection draining:** Allowing existing work to finish while preventing new work from being sent to an instance being removed.
-- **Sticky session:** A routing policy that tries to send one client's requests to the same instance.
-
 ## Core Concepts
 
 Multiple service instances add capacity only when requests can reach healthy instances and state does not trap a user on one machine. A load balancer commonly sits between clients and a pool of targets. It can distribute new connections or requests, terminate TLS, apply routing rules, and report target health; the exact capabilities depend on its layer and product. The roadmap’s [Day 12 entry](../system-design-roadmap.md#day-12-load-balancing-and-stateless-services) references the [AWS Well-Architected Reliability pillar](https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/welcome.html), whose patterns should be applied with the chosen environment's behavior verified.

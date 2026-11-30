@@ -21,31 +21,11 @@ By the end of this lecture, you should be able to:
 - Avoid syntax errors when combining `??` with `&&` or `||` using explicit grouping parentheses.
 - Normalize untrusted API request payloads defensively without mutating source data or leaking prototype properties.
 
-**Prerequisites:** [Day 04 – Coercion, Equality, and Operators](day-04-coercion-equality-and-operators.md) (truthiness vs. nullishness) and [Day 09 – Objects and Property Access](day-09-objects-and-property-access.md) (property lookup, shallow copies).  
-*Upcoming Connections:* [Day 14](day-14-iterables-iterators-generators-and-symbols.md) explores the Iterable protocol powering array destructuring and spread; [Day 16](day-16-symbols-reflection-and-proxies.md) covers metaprogramming and reflection.
-
----
-
-## Quick Vocabulary Card
-
-| Term | Definition |
-| :--- | :--- |
-| **Destructuring Assignment** | A JavaScript syntax expression that unpacks values from arrays or properties from objects into distinct local variables. |
-| **Positional Matching** | The array destructuring mechanism where variables are assigned values strictly based on their index order. |
-| **Destructuring Swap** | An assignment pattern (`[a, b] = [b, a]`) that swaps values or array elements by creating an array literal on the right and unpacking it on the left without a temporary variable. |
-| **Primitive Destructuring** | The extraction of data from primitive values via iterable traversal (strings) or temporary wrapper object auto-boxing (numbers, booleans). |
-| **Property Renaming** | The object destructuring syntax (`{ oldKey: newVar }`) that extracts a property and binds it to a different local variable name. |
-| **Rest Syntax (`...rest`)** | A pattern that collects all remaining, unmatched properties or array elements into a new data structure. |
-| **Spread Syntax (`...spread`)** | A syntax that expands an iterable or object's enumerable own properties into a new array, object literal, or function argument list. |
-| **Optional Chaining (`?.`)** | An operator that short-circuits evaluation to `undefined` if the reference being dereferenced is nullish (`null` or `undefined`). |
-| **Nullish Coalescing (`??`)** | A logical operator that returns its right-hand operand only when its left-hand operand is `null` or `undefined`. |
-| **Logical Assignment** | Short-circuiting assignment operators (`??=`, `||=`, `&&=`) combining logical checks with variable reassignment. |
-
----
-
 ## 1. Destructuring Arrays, Objects, and Primitives
 
-**Destructuring** is a declarative syntax pattern that unpacks elements from arrays, properties from objects, or values from coerced primitives into distinct local variables.
+**Destructuring** is a clean syntax for unpacking values from arrays or properties from objects directly into distinct local variables:
+- Array destructuring matches by **positional index**: `const [first, second] = array;`
+- Object destructuring matches by **property key**: `const { name, age } = object;`
 
 ### Array Destructuring: Positional Matching and Iterables
 

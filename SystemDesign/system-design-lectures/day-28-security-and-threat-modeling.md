@@ -9,22 +9,6 @@
 - Apply least privilege, input/resource limits, and rate limiting across distributed instances.
 - Include secrets, encryption, auditability, and incident response in the design.
 
-## Prerequisites
-
-- [Day 03: Functional Requirements, Quality Attributes, and Constraints](day-03-requirements-and-quality-attributes.md)
-- [Day 06: Networking and Request Lifecycle](day-06-networking-and-request-lifecycle.md)
-- [Day 08: API and Interface Design](day-08-api-and-interface-design.md)
-- [Day 12: Load Balancing and Stateless Services](day-12-load-balancing-and-stateless-services.md)
-
-## Quick Vocabulary Card
-
-- **Threat modeling:** A structured way to identify assets, trust boundaries, threats, and mitigations.
-- **Authentication:** Establishing which user or service is making a request.
-- **Authorization:** Deciding whether that identity may perform a particular action on a resource.
-- **Least privilege:** Giving an identity only the permissions and duration it needs.
-- **Rate limit:** A policy that bounds request volume or cost for a defined identity and time scope.
-- **Trust boundary:** A point where identity, control, or data-handling assumptions change.
-
 ## Core Concepts
 
 Security belongs in architecture because boundaries determine who can issue actions, reach data, and consume resources. Begin with assets and flows: what must be protected, who uses it, which components handle it, and where trust changes. The roadmap’s [Day 28 entry](../system-design-roadmap.md#day-28-security-and-abuse-resistance) links the [OWASP Cheat Sheet Series](https://cheatsheetseries.owasp.org/) and [OWASP API Security Project](https://owasp.org/www-project-api-security/); use their guidance with the application's threat model and applicable standards.

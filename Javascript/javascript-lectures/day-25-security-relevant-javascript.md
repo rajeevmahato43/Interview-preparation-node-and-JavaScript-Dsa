@@ -18,25 +18,13 @@ By the end of this lecture, you should be able to:
 - Mitigate input parsing vulnerabilities: numeric coercion bypasses (`NaN`), unbounded `JSON.parse` CPU exhaustion, and ReDoS.
 - Prevent sensitive data leakage in HTTP response payloads, error stack traces, and centralized logs.
 
----
-
-## Vocabulary Card
-
-| Term | Plain Definition | Everyday Analogy |
-| :--- | :--- | :--- |
-| **Trust Boundary** | The perimeter separating trusted internal system components from untrusted external inputs (HTTP payloads, query strings, headers, third-party APIs). | The border passport checkpoint where all incoming travelers must declare contents and present credentials before entering the country. |
-| **Prototype Pollution** | A vulnerability where an attacker injects properties into `Object.prototype`, causing the injected properties to appear automatically on all JavaScript objects throughout the runtime. | Poisoning the central municipal water reservoir; every home tap in the entire city suddenly dispenses tainted water. |
-| **Timing Attack** | A side-channel attack where an attacker infers secret values by measuring microscopic variations in how long an algorithm takes to compare strings. | A safe cracker listening with a stethoscope to the click intervals of a dial to guess individual combination tumblers. |
-| **ReDoS** | Regular Expression Denial of Service: locking the single-threaded event loop by triggering catastrophic backtracking with adversarial input strings. | Giving an automated sorting robot an endless mirror reflection loop that spins its robotic arm until its motor burns out. |
-| **Allowlist (Whitelist)** | An explicit security policy that accepts only known-safe inputs and rejects everything else by default. | A VIP guest list at a private club; if your name is not on the paper list, you are denied entry regardless of what you say. |
-
----
-
 ## Core Concepts
 
 ### 1. Prototype Pollution: The Universal Exploit Path
 
-Because JavaScript objects inherit properties from `Object.prototype`, mutating `__proto__`, `constructor.prototype`, or prototype chains during recursive object merging corrupts every existing and future object in the Node.js process:
+Because ordinary JavaScript objects inherit properties from `Object.prototype`, modifying `__proto__` or `constructor.prototype` during recursive object merges corrupts every object in the Node.js process:
+- When an attacker injects `{"__proto__": {"isAdmin": true}}`, plain objects across the runtime suddenly have `user.isAdmin === true`!
+- Defenses: Use `Object.create(null)` for dictionaries, use native `Map`, or run `Object.freeze(Object.prototype)` at server startup.
 
 ```javascript
 // Node.js code

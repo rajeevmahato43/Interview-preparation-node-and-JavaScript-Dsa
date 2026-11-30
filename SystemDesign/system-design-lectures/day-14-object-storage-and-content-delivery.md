@@ -9,20 +9,6 @@
 - Use short-lived signed access without confusing possession of a URL with identity or revocation.
 - Apply CDN caching rules that respect privacy, freshness, and object versioning.
 
-## Prerequisites
-
-- [Day 06: Networking and Request Lifecycle](day-06-networking-and-request-lifecycle.md)
-- [Day 08: API and Interface Design](day-08-api-and-interface-design.md)
-- [Day 11: Caching Fundamentals](day-11-caching-fundamentals.md)
-
-## Quick Vocabulary Card
-
-- **Object storage:** A service that stores and retrieves whole objects addressed by keys, often suited to large binary data.
-- **Metadata:** Queryable facts about an object, such as owner, size, media type, visibility, and lifecycle status.
-- **Signed URL:** A time-limited capability URL granting a specific operation on a resource under defined conditions.
-- **CDN:** A content delivery network that caches or serves content from locations closer to clients.
-- **Lifecycle policy:** Rules for retention, transition, archival, or deletion of objects over time.
-
 ## Core Concepts
 
 Large files usually have different access and scaling needs from transactional records. Store the bytes as objects and keep ownership, authorization, status, and searchable fields in a database. The database row does not prove that the object exists, and the object key does not automatically provide the product's authorization model. The roadmap’s [Day 14 entry](../system-design-roadmap.md#day-14-object-storage-cdn-and-content-delivery) links the [AWS Performance Efficiency pillar](https://docs.aws.amazon.com/wellarchitected/latest/performance-efficiency-pillar/welcome.html) and [HTTP Caching, RFC 9111](https://www.rfc-editor.org/rfc/rfc9111); actual object and CDN semantics depend on the provider and configuration.

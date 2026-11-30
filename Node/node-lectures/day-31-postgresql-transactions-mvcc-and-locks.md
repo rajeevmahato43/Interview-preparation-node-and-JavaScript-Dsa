@@ -6,11 +6,6 @@
 
 </nav>
 
-## Prerequisites
-
-- [Day 27: PostgreSQL and `pg` Pool Lifecycle](day-27-postgresql-and-pg-pool-lifecycle.md) — Pool checkouts, client leaks, and error handling.
-- [Day 30: SQL Composition and Performance Awareness](day-30-sql-composition-and-performance-awareness.md) — Query execution, Cost-Based Optimizer, and access paths.
-- [Day 25: MongoDB Atomicity, Transactions, and Retries](day-25-mongodb-atomicity-transactions-and-retries.md) — Distributed transactions and retry loops.
 ---
 
 ## Core Concepts
@@ -87,8 +82,6 @@ export async function withTransaction(pool, callback) {
 
 ### 2. MVCC Mechanics: `xmin`, `xmax`, and Table Bloat
 
-> **MVCC (Multi-Version Concurrency Control)**: A concurrency mechanism where updates create new tuple versions while retaining older versions marked with transaction IDs (`xmin`, `xmax`).
-
 PostgreSQL implements concurrency using Multi-Version Concurrency Control (MVCC). Instead of locking tables or rows during read operations, PostgreSQL preserves historical row versions (tuples) in the table heap:
 
 Every row tuple contains internal header fields:
@@ -143,7 +136,7 @@ BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ;
 
 ### 4. Row-Level Locks: `FOR UPDATE` vs `FOR NO KEY UPDATE`
 
-> **`FOR UPDATE`**: An explicit row-level lock blocking concurrent updates, deletes, or locking reads on the selected rows until transaction termination.
+**`FOR UPDATE`:** An explicit row-level lock blocking concurrent updates, deletes, or locking reads on the selected rows until transaction termination.
 
 When executing a read-modify-write workflow in the default `Read Committed` isolation level, you must acquire an explicit row-level lock during the read phase to prevent concurrent processes from modifying the row:
 
@@ -246,8 +239,6 @@ export async function transferFundsDeterministic(client, fromId, toId, amount) {
 ## Detailed Explanations and Traces
 
 ### Advisory Locks: Distributed Locks via PostgreSQL
-
-> **Advisory Lock**: An application-defined concurrency lock managed by the PostgreSQL lock manager: `pg_advisory_xact_lock(key)`.
 
 In Node.js architectures, developers frequently add Redis to implement distributed locks (e.g., Redlock) for background synchronization. However, PostgreSQL possesses a built-in, distributed lock manager: **PostgreSQL Advisory Locks**.
 

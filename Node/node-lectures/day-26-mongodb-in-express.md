@@ -6,13 +6,6 @@
 
 </nav>
 
-## Prerequisites
-
-Before diving into Express + MongoDB integration, review:
-- [Day 13: Express Application Structure](day-13-express-application-structure.md) for 4-layer backend architecture and App Factories.
-- [Day 17: Async Express and Centralized Errors](day-17-async-express-and-centralized-errors.md) for RFC 7807 problem details and driver error translation.
-- [Day 21: MongoDB Driver Lifecycle and BSON](day-21-mongodb-driver-lifecycle-and-bson.md) for `MongoClient` pooling and BSON `ObjectId` mechanics.
-- [Day 25: MongoDB Atomicity, Transactions, and Retries](day-25-mongodb-atomicity-transactions-and-retries.md) for transactions and session management.
 ---
 
 ## Core Concepts
@@ -50,7 +43,7 @@ In a production Express + MongoDB application, dependencies flow strictly inward
 
 ### 2. Guarding Connection Pools with `maxTimeMS` Deadlines
 
-> **`maxTimeMS`**: A MongoDB query option instructing the database server to abort query execution if processing exceeds a specified time budget.
+**`maxTimeMS`:** A MongoDB query option instructing the database server to abort query execution if processing exceeds a specified time budget.
 
 A critical stability pattern when using MongoDB in web applications is enforcing database-side query deadlines:
 
@@ -286,7 +279,7 @@ export function createArticleRouter({ articleRepo }) {
 
 ### 3. Production Composition Root and Server Bootstrap
 
-> **Composition Root**: The single location in the application where the `MongoClient` is initialized and injected into repositories, services, and controllers.
+**Composition Root:** The single location in the application where the `MongoClient` is initialized and injected into repositories, services, and controllers.
 
 Initializing MongoDB pooling, wiring routes, handling health checks, and orchestrating graceful shutdown.
 

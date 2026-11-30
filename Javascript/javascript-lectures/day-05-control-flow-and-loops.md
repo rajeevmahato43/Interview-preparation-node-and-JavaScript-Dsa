@@ -21,27 +21,9 @@ By the end of this lecture you should be able to:
 - Connect loop efficiency to algorithmic complexity ($O(n)$ with `Set` vs. $O(n^2)$ nested checks).
 - Prevent Node.js event-loop starvation when processing large datasets synchronously.
 
-**Prerequisites:** [Day 04 – Coercion, Equality, and Operators](day-04-coercion-equality-and-operators.md) (truthiness, falsy vs. nullish values, strict equality).
+## 1. Branching with `if/else` and `switch`
 
----
-
-## Quick Vocabulary Card
-
-| Term | Definition |
-| :--- | :--- |
-| **Control Flow** | The order in which individual statements and instructions are executed in a program. |
-| **Branching** | Directing execution along different paths based on whether a condition evaluates to true or false. |
-| **Fall-Through** | The behavior in a `switch` statement where execution cascades into subsequent `case` blocks unless interrupted by `break` or `return`. |
-| **Iteration** | Repeating a block of code for each element in a collection or until a condition is met. |
-| **Iterable Protocol** | An ECMAScript standard that allows objects to define their iteration behavior by implementing the `[Symbol.iterator]` method. |
-| **Enumerable Property** | An object property whose internal `enumerable` flag is `true`, making it visible to `for...in` and `Object.keys()`. |
-| **Event Loop Starvation** | When a long-running synchronous JavaScript operation monopolizes the thread, preventing timers, I/O callbacks, and HTTP requests from executing. |
-
----
-
-## 1. Branching: `if/else` and `switch`
-
-Branching directs execution along different code paths based on conditions.
+Branching chooses which path of code to run based on whether a condition is `true` or `false`.
 
 ### `if/else` Statements
 

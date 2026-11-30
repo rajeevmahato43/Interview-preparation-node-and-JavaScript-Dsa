@@ -9,21 +9,6 @@
 - Trace delivery attempts, acknowledgments, retries, and duplicate effects.
 - Design bounded consumers, dead-letter handling, and an explicit ordering scope.
 
-## Prerequisites
-
-- [Day 05: Latency, Throughput, and Tail Behavior](day-05-latency-throughput-and-queues.md)
-- [Day 08: API and Interface Design](day-08-api-and-interface-design.md)
-- [Day 09: Data Modeling and Storage Choices](day-09-data-modeling-and-storage-choices.md)
-
-## Quick Vocabulary Card
-
-- **Producer:** A component that publishes a message or event for later processing.
-- **Consumer:** A component that receives and processes work.
-- **Acknowledgment:** A signal to the broker that a delivery has been handled to the configured stage.
-- **At-least-once delivery:** A delivery model that can redeliver until acknowledged, so a consumer must tolerate duplicates.
-- **Dead-letter queue (DLQ):** A separate holding path for messages that exhausted or failed ordinary processing policy.
-- **Backpressure:** A way to slow or bound production/consumption when downstream capacity is insufficient.
-
 ## Core Concepts
 
 Asynchronous processing lets a request accept durable work and return before that work is complete. It can absorb bursts and isolate slow dependencies, but it changes the user-visible contract: acceptance is not completion. The API should return an operation identifier or status and explain how the caller can observe later success or failure. The roadmap’s [Day 13 entry](../system-design-roadmap.md#day-13-asynchronous-processing-and-message-queues) links [Apache Kafka documentation](https://kafka.apache.org/documentation/) and the [AWS Reliability pillar](https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/welcome.html). Queue retention, acknowledgment, ordering, and consumer semantics vary by technology and configuration.

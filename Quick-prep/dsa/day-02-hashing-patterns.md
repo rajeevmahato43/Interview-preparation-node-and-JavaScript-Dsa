@@ -1,169 +1,84 @@
-# Day 2: Two Pointers, Windows, Prefix Sums, and Linear Structures
+# Day 2: Two Pointers, Sliding Windows, and Prefix Sums
 
-Quick review of main-course lectures 11–20. Focuses on linear scan patterns, monotonic structures, and custom queues/stacks with concise JavaScript implementations.
+Fast recall notes for master units 6–10. Covers opposing two pointers, in-place fast/slow partitioning, fixed and variable sliding windows, and prefix sums with hash maps.
 
-## Pointers, windows, and range queries
+## Two pointers: Opposing and fast/slow
 
-**1. Opposing two pointers**
+**1. Opposing pointers (`left = 0`, `right = n - 1`)**
 
-Initialize pointers at opposite ends of a sorted array; move `left++` or `right--` based on comparison with target. Discards entire rows of invalid pairs in $O(n)$ time.
+Used on **sorted** arrays (pair sum, 3Sum) or greedy area/height scans (Container With Most Water). Compare the pair against the target to discard an entire row/column of impossible pairs in $O(1)$ per step, finishing in $O(n)$ time and $O(1)$ space.
+
+- **3Sum ($O(n^2)$):** Sort first, fix `i`, run opposing pointers on `[i + 1, n - 1]`, and skip duplicate values at `i`, `left`, and `right`.
+
+**2. Fast/slow pointers and 3-way partitioning**
+
+- **Read/Write pointers (`slow`, `fast`):** `fast` scans every element; when valid, copy `nums[fast]` to `nums[slow++]` (Remove Duplicates, Move Zeroes in $O(n)$ time, $O(1)$ space).
+- **Dutch National Flag (3-way partition):** Maintain `low`, `mid`, `high` for `< pivot`, `== pivot`, `> pivot`. When swapping `nums[mid]` with `nums[high]`, decrement `high` **without** incrementing `mid` (the swapped-in element is unexamined!).
 
 ```js
-function twoSumSorted(arr, target) {
-  let left = 0, right = arr.length - 1;
-  while (left < right) {
-    const sum = arr[left] + arr[right];
-    if (sum === target) return [left, right];
-    if (sum < target) left++; else right--;
-  }
-  return [];
+// ✅ 3-way partition (0s, 1s, 2s): do NOT advance `mid` when swapping from `high`
+let low = 0, mid = 0, high = nums.length - 1;
+while (mid <= high) {
+  if (nums[mid] === 0) [nums[low++], nums[mid++]] = [nums[mid], nums[low]];
+  else if (nums[mid] === 1) mid++;
+  else [nums[mid], nums[high--]] = [nums[high], nums[mid]];
 }
 ```
 
-**2. Fast and slow pointers (Floyd's cycle detection)**
+**Full units:** [Opposing two pointers](../../DSA/DSA_V2/day-06-two-pointers-opposing-and-symmetrical.md) | [Fast/slow and partitioning](../../DSA/DSA_V2/day-07-two-pointers-fast-slow-and-partitioning.md)
 
-Advance `slow` by 1 step and `fast` by 2 steps. In a cycle, the distance between them decreases by 1 each step, guaranteeing collision in $O(n)$ time with $O(1)$ space.
+## Sliding window: Fixed and variable size
+
+**1. Fixed-size window ($K$)**
+
+Add the entering element `nums[i]` and subtract the leaving element `nums[i - k]` once `i >= k` ($O(n)$ instead of $O(n \cdot k)$). Watch float drift on rolling averages—recompute or keep integer sums when exactness matters.
+
+**2. Variable-size window (`left`, `right`)**
+
+Expand `right` to include items; while the window invariant breaks (or stays satisfied when minimizing length), shrink `left++` and update state. Each index enters and leaves at most once $\to$ $O(n)$ amortized ($2N$ steps).
+
+- **Hot loop tip:** For ASCII strings, a `new Int32Array(128)` is much faster than a `Map`.
+- **Two-sum trap:** Variable sliding window **only works** for monotonic constraints (non-negative numbers for sum $\ge K$, or counts/distinct chars). With negative numbers, shrinking `left` can *increase* the sum—use Prefix Sum + `Map` instead.
 
 ```js
-function hasCycle(head) {
-  let slow = head, fast = head;
-  while (fast && fast.next) {
-    slow = slow.next;
-    fast = fast.next.next;
-    if (slow === fast) return true;
-  }
-  return false;
+// ✅ Variable window: shrink `left` while duplicate exists
+const seen = new Set();
+let left = 0, best = 0;
+for (let right = 0; right < s.length; right++) {
+  while (seen.has(s[right])) seen.delete(s[left++]);
+  seen.add(s[right]);
+  best = Math.max(best, right - left + 1);
 }
 ```
 
-**3. Fixed-size sliding window**
+**Full units:** [Fixed sliding window](../../DSA/DSA_V2/day-08-sliding-window-fixed-size.md) | [Variable sliding window](../../DSA/DSA_V2/day-09-sliding-window-variable-size.md)
 
-Calculate sum of the first $K$ items; slide the window by adding the incoming element at $i$ and subtracting the outgoing element at $i - K$. Avoids recomputing overlaps ($O(n)$).
+## Prefix sum and subarray totals
 
-```js
-function maxSubarraySum(nums, k) {
-  let sum = 0, max = -Infinity;
-  for (let i = 0; i < nums.length; i++) {
-    sum += nums[i];
-    if (i >= k) sum -= nums[i - k];
-    if (i >= k - 1) max = Math.max(max, sum);
-  }
-  return max;
-}
-```
+**1. 1D and 2D prefix sums**
 
-**4. Variable-size sliding window**
+Store `prefix[0] = 0`, `prefix[i + 1] = prefix[i] + nums[i]` so `sum(L..R) = prefix[R + 1] - prefix[L]` in $O(1)$. For 2D matrices, use inclusion-exclusion (`P[r2+1][c2+1] - P[r1][c2+1] - P[r2+1][c1] + P[r1][c1]`).
 
-Expand `right` to include elements; shrink `left` while a condition (e.g., uniqueness, budget) is violated. Invariant: each index enters and exits the window at most once ($O(n)$ amortized).
+**2. Prefix Sum + HashMap (`Subarray Sum Equals K`)**
 
-```js
-function lengthOfLongestSubstring(s) {
-  const seen = new Set();
-  let left = 0, maxLen = 0;
-  for (let right = 0; right < s.length; right++) {
-    while (seen.has(s[right])) seen.delete(s[left++]);
-    seen.add(s[right]);
-    maxLen = Math.max(maxLen, right - left + 1);
-  }
-  return maxLen;
-}
-```
+Works even with **negative numbers and zeros**. Track `sum += x`; any prior prefix equal to `sum - k` marks a valid subarray ending here (`count += map.get(sum - k) ?? 0`). Always seed `map.set(0, 1)` for subarrays starting at index `0`.
 
-**5. Prefix sums and subarray sum equals K**
+**Full unit:** [Prefix sum and subarray totals](../../DSA/DSA_V2/day-10-prefix-sum-and-subarray-totals.md)
 
-Precompute running totals: `rangeSum(L, R) = prefix[R + 1] - prefix[L]`. With negative numbers, maintain a map of seen prefix sums and their frequencies.
+## Quick summary
 
-```js
-function subarraySumEqualsK(nums, k) {
-  const map = new Map([[0, 1]]);
-  let count = 0, sum = 0;
-  for (const x of nums) {
-    sum += x;
-    count += map.get(sum - k) ?? 0;
-    map.set(sum, (map.get(sum) ?? 0) + 1);
-  }
-  return count;
-}
-```
-
-[Opposing pointers](../../DSA/dsa-lectures/day-11-two-pointers-opposing.md) | [Fast and slow pointers](../../DSA/dsa-lectures/day-12-two-pointers-fast-and-slow.md) | [Fixed sliding window](../../DSA/dsa-lectures/day-13-sliding-window-fixed-size.md) | [Variable sliding window](../../DSA/dsa-lectures/day-14-sliding-window-variable-size.md) | [Prefix sums](../../DSA/dsa-lectures/day-15-prefix-sum-and-range-queries.md)
-
-## Stacks, queues, and monotonic structures
-
-**1. Stack fundamentals and bracket matching**
-
-LIFO structure. Match opening brackets by pushing; on encountering a closing bracket, verify that `stack.pop()` corresponds to the expected pair.
-
-```js
-function isValid(s) {
-  const stack = [], map = { ")": "(", "}": "{", "]": "[" };
-  for (const ch of s) {
-    if (!map[ch]) stack.push(ch);
-    else if (stack.pop() !== map[ch]) return false;
-  }
-  return stack.length === 0;
-}
-```
-
-**2. Monotonic stack (Next Greater Element)**
-
-Maintains elements in strictly decreasing order. Pop when the current item exceeds the top of the stack, recording current as the next greater element for the popped index. Each index is pushed and popped at most once ($O(n)$ time).
-
-```js
-function nextGreaterElements(nums) {
-  const res = new Array(nums.length).fill(-1);
-  const stack = []; // stores indices
-  for (let i = 0; i < nums.length; i++) {
-    while (stack.length && nums[i] > nums[stack[stack.length - 1]]) {
-      res[stack.pop()] = nums[i];
-    }
-    stack.push(i);
-  }
-  return res;
-}
-```
-
-**3. Queue, circular buffer, and deque**
-
-FIFO structure. JavaScript's `Array.prototype.shift()` is $O(n)$; high-throughput queues maintain a head index pointer or circular ring buffer with capacity $C$ to achieve true $O(1)$ dequeue.
-
-```js
-class FastQueue {
-  constructor() { this.items = []; this.head = 0; }
-  enqueue(val) { this.items.push(val); }
-  dequeue() { return this.head < this.items.length ? this.items[this.head++] : undefined; }
-  size() { return this.items.length - this.head; }
-}
-```
-
-**4. Design patterns: MinStack and Queue via two stacks**
-
-To maintain $O(1)$ operations with special constraints, pair primary storage with helper storage or amortize expensive transfers across operations.
-
-```js
-class MinStack {
-  constructor() { this.stack = []; this.minStack = []; }
-  push(val) {
-    this.stack.push(val);
-    const min = this.minStack.length === 0 ? val : Math.min(val, this.minStack[this.minStack.length - 1]);
-    this.minStack.push(min);
-  }
-  pop() { this.minStack.pop(); return this.stack.pop(); }
-  top() { return this.stack[this.stack.length - 1]; }
-  getMin() { return this.minStack[this.minStack.length - 1]; }
-}
-```
-
-[Stack fundamentals](../../DSA/dsa-lectures/day-16-stack-fundamentals-and-lifo.md) | [Parentheses and expressions](../../DSA/dsa-lectures/day-17-valid-parentheses-and-expressions.md) | [Monotonic stack](../../DSA/dsa-lectures/day-18-monotonic-stack-patterns.md) | [Queues and deques](../../DSA/dsa-lectures/day-19-queue-circular-queue-and-deque.md) | [Stack and queue design](../../DSA/dsa-lectures/day-20-stack-and-queue-design-patterns.md)
+- **Two Pointers:** Sorted pair/triplet $\to$ opposing pointers; in-place compaction/3-way sort $\to$ `slow`/`fast` or `low`/`mid`/`high`.
+- **Sliding Window:** Fixed $K$ $\to$ `+ enter - leave`; dynamic range with non-negative/count constraint $\to$ expand `right`, shrink `left`.
+- **Prefix Sum:** Static range sums $\to$ `prefix[R+1] - prefix[L]`; exact subarray sum $K$ with negatives $\to$ `prefixSum` + `Map([[0, 1]])`.
 
 ## Tricky points
 
-1. **Two pointers and sliding windows**
-   **1.1 Sorted prerequisite:** Opposing pointers require monotonic sorting; applying them directly on unsorted arrays yields false negatives.
-   **1.2 Negative numbers in windows:** Variable sliding windows for target sums fail when numbers can be negative (window sum does not increase monotonically with expansion); use prefix sum with hash map instead.
-   **1.3 Substring boundaries:** Length of substring between `left` and `right` inclusive is `right - left + 1`, not `right - left`.
-
-2. **Stacks and queues**
-   **2.1 `shift()` latency:** Calling `arr.shift()` in a BFS loop degrades total complexity to $O(n^2)$; use an index pointer or linked queue.
-   **2.2 Monotonic stack duplicates:** Choosing between strict inequality (`>`) and non-strict (`>=`) determines whether equal elements trigger pops or stay on stack.
-   **2.3 Amortized queue transfer:** In a two-stack queue, transfer from inbox to outbox *only* when the outbox is completely empty, preserving FIFO order.
+1. **Two pointers**
+   - **1.1 3Sum missing duplicate skips:** Forgetting `while (nums[left] === nums[left - 1]) left++` after finding a match outputs duplicate triplets.
+   - **1.2 Dutch flag `mid++` on `2` swap:** Advancing `mid` after swapping with `high` skips checking the unknown value brought from `high`.
+2. **Sliding windows**
+   - **2.1 Negative numbers break sliding window:** Shrinking `left` is not monotonic if elements can be negative—switch to Prefix Sum + `Map`.
+   - **2.2 Off-by-one window length:** Window `[left..right]` has length `right - left + 1`, and fixed window becomes valid at `i >= k - 1`.
+3. **Prefix sums**
+   - **3.1 Missing `Map([[0, 1]])` seed:** Subarrays starting at index `0` whose total equals `k` are missed without an initial `0` prefix count of `1`.
+   - **3.2 Updating map before checking `sum - k`:** Checking after `map.set(sum, ...)` breaks when `k === 0` (counts the current empty subarray).

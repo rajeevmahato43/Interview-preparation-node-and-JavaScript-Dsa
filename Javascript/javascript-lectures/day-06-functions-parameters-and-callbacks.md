@@ -23,38 +23,12 @@ By the end of this lecture, you should be able to:
 - Understand synchronous vs. asynchronous error boundaries and why `try/catch` cannot trap asynchronous callback exceptions.
 - Implement resilient Node.js error-first callback patterns (`callback(err, data)`) that guarantee exactly-once invocation.
 
-**Prerequisites:** [Day 02 – Variables, Scope, and Hoisting](day-02-variables-scope-and-hoisting.md) (lexical scope, hoisting, TDZ) and [Day 05 – Control Flow and Loops](day-05-control-flow-and-loops.md) (control transfer, truthiness vs. nullish checks).  
-*Upcoming Connections:* [Day 07](day-07-errors-and-exception-flow.md) explores error handling and stack traces; [Day 08](day-08-closures-execution-context-and-this.md) details closures and execution context; [Days 18–19](day-18-promises-and-composition.md) advance callbacks into Promises and `async/await`.
-
----
-
-## Quick Vocabulary Card
-
-| Term | Definition |
-| :--- | :--- |
-| **First-Class Function** | A language property where functions are treated as regular values—they can be stored in variables, passed as arguments, and returned from other functions. |
-| **Function Declaration** | A statement that defines a named function and registers it throughout its scope before any code runs (hoisted). |
-| **Function Expression** | A function created inside an expression (often assigned to a variable) that evaluates only when execution reaches that line. |
-| **Arrow Function** | A compact function syntax introduced in ES2015 that binds `this` and `arguments` lexically from its enclosing scope and cannot act as a constructor. |
-| **Arity** | The formal number of parameters declared in a function definition (accessible via `fn.length`). |
-| **Default Parameter** | A fallback expression evaluated at call time only when an argument is missing or explicitly passed as `undefined`. |
-| **Rest Parameter (`...rest`)** | A syntax that aggregates all remaining unbound arguments into a true JavaScript `Array`. |
-| **The `arguments` Object** | A legacy array-like object available inside non-arrow functions containing all arguments passed by the caller. |
-| **Higher-Order Function (HOF)** | A function that accepts another function as an argument, returns a function, or does both. |
-| **Callback** | A function passed as an argument to another function, intended to be executed synchronously or at a later time. |
-| **Pure Function** | A function whose return value depends exclusively on its arguments and causes no observable side effects. |
-| **Side Effect** | Any state mutation outside a function’s local scope, such as modifying global variables, mutating parameters, disk I/O, network requests, or console logging. |
-
----
-
 ## 1. Functions as First-Class Values
 
-In JavaScript, **functions are first-class citizens**. This means a function is an object value (specifically, a callable object of type `"function"`) that can be used anywhere any other value (like a number, string, or object) can be used.
-
-JavaScript allows you to:
-1. Assign functions to variables, object properties, and array elements.
-2. Pass functions as arguments to other functions.
-3. Return functions from other functions.
+In JavaScript, **functions are first-class values**. This means you can treat a function just like a number, string, or object:
+1. Store a function in a variable.
+2. Pass a function as an argument into another function.
+3. Return a function from another function.
 
 ### Referencing vs. Invoking
 
@@ -320,6 +294,42 @@ configureServer("localhost", 8080); // Configuring: http://localhost:8080
 
 // ⚠️ Passing extra arguments: extra values are ignored by declared parameters
 configureServer("localhost", 5000, "http", "extra-arg-1", "extra-arg-2");
+```
+
+### The `fn.length` Arity Traps
+
+In interviews, questions often test how `fn.length` counts parameters when defaults and rest parameters appear:
+1. **Stops at the first default:** `fn.length` only counts parameters *before* the first parameter that has a default value.
+2. **Rest parameters are excluded:** Rest parameters (`...rest`) do NOT count toward `fn.length`.
+
+```js
+// Node.js code
+function test1(a, b, c) {}
+console.log(test1.length); // 3 (all 3 are standard positional parameters)
+
+function test2(a, b = 1, c) {}
+console.log(test2.length); // 1! (stops counting at 'b' because 'b' has a default value!)
+
+function test3(a, ...rest) {}
+console.log(test3.length); // 1! (rest parameter '...rest' is excluded)
+```
+
+### Checking Invocations with `new.target`
+
+The `new.target` meta-property detects whether a function was invoked with the `new` operator (as a constructor) or as a regular function call:
+
+```js
+// Node.js code
+function DatabaseConnection(connectionString) {
+  // ✅ Enforce instantiation with 'new'
+  if (!new.target) {
+    throw new TypeError("DatabaseConnection must be called with 'new'");
+  }
+  this.connectionString = connectionString;
+}
+
+// const bad = DatabaseConnection("postgres://localhost"); // ❌ TypeError!
+const good = new DatabaseConnection("postgres://localhost"); // ✅ Works!
 ```
 
 ---

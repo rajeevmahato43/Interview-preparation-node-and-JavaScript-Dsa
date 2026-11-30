@@ -1,152 +1,86 @@
-# Day 1: Foundations, Arrays, Hashing, and Sorting
+# Day 1: Complexity, Arrays, Strings, Sorting, and Hash Patterns
 
-Quick review of main-course lectures 1–10. Each topic provides an interview-ready summary, invariants, and compact JavaScript examples. Follow the deep links for full implementations.
+Fast recall notes for master units 1–5. Covers Big-O and constraint decoding, array/string memory in V8, elementary sorts + Kadane/Boyer-Moore, `Map`/`Set`, and the 4 core hash patterns.
 
-## Problem solving, Big-O, and linear memory
+## Complexity, constraints, and V8 memory
 
-**1. Clarification and interview constraints**
+**1. Big-O and the $10^7$ constraint rule**
 
-Define input types, size bounds ($N \le 10^5$), duplicate handling, element ranges, mutation permissions, and edge cases (empty, single element) before proposing an algorithm.
+Drop constants and lower terms; track **Time** and **Auxiliary Space** (including recursion stack) separately. A single thread handles ~$10^7$–$10^8$ simple steps per second:
 
-**2. Asymptotic complexity**
+| Input size $N$ | Target complexity | Typical patterns |
+| --- | --- | --- |
+| $N \le 15$ | $O(2^n)$ or $O(n!)$ | Backtracking, subsets, permutations |
+| $N \le 2{,}000$ | $O(n^2)$ | Nested pairs, 2D DP |
+| $N \le 10^5$ | $O(n \log n)$ or $O(n)$ | Sort, heap, two pointers, sliding window, hash map |
+| $N \ge 10^9$ | $O(\log n)$ or $O(1)$ | Binary search, math, bit ops |
 
-Measure time growth and auxiliary space separately. Ignore constants; distinguish worst-case from amortized or expected complexity.
+> **Node rule:** Synchronous $O(n^2)$ loops on $N = 10^5$ freeze the single Node.js event loop for seconds.
 
-```text
-O(1) < O(log n) < O(n) < O(n log n) < O(n^2) < O(2^n) < O(n!)
-N <= 10^4 -> O(n^2) acceptable; N = 10^5..10^6 -> O(n) or O(n log n) required
-```
+**2. Arrays, strings, and V8 internals**
 
-**3. Arrays and indexed lookups**
+- **2.1 Arrays:** `arr[i]` and `push`/`pop` are $O(1)$ (amortized); `shift`/`unshift`/`splice` shift elements in $O(n)$. Keep arrays `PACKED` (`SMI` ints or `DOUBLE` floats)—avoid `delete arr[i]` or sparse holes (`HOLEY_ELEMENTS`).
+- **2.2 Strings:** Immutable UTF-16 code units. Building with `+=` in tricky loops can allocate extra substrings—accumulate parts in an array and `.join("")`. Emoji surrogate pairs have `.length === 2`; use `for...of` or `codePointAt` for full code points.
 
-Contiguous memory layout enables $O(1)$ random access by index; element insertions and deletions at arbitrary positions require $O(n)$ element shifting.
+**Full units:** [Big-O and complexity](../../DSA/DSA_V2/day-01-big-o-complexity-and-problem-solving.md) | [Arrays, strings, and memory](../../DSA/DSA_V2/day-02-arrays-strings-and-primitive-memory.md)
 
-```js
-const arr = [10, 20, 30];
-arr[1];          // O(1) read -> 20
-arr.push(40);    // O(1) amortized append
-arr.unshift(5);  // O(n) shift: moves every item right
-```
+## Elementary sorting and core array algorithms
 
-**4. Strings and immutability**
+**1. Elementary sorts vs JS `.sort()`**
 
-JavaScript strings are immutable UTF-16 sequences. Concatenation inside a loop creates temporary strings, causing $O(n^2)$ time; accumulate in an array and `.join("")` for $O(n)$.
+- **Bubble / Selection:** $O(n^2)$ scans (Bubble exits early if no swaps occur).
+- **Insertion Sort:** $O(n)$ on nearly sorted data, $O(n^2)$ worst case; used for tiny subarrays inside hybrid sorts.
+- **JS `Array.prototype.sort()`:** Runs stable **TimSort** ($O(n \log n)$). Without a comparator, it sorts as UTF-16 strings (`[10, 2].sort()` $\to$ `[10, 2]`). Always pass `(a, b) => a - b` for numbers, or use `arr.toSorted(...)` (ES2023) to avoid mutating input.
 
-```js
-// Correct: O(n) string construction
-const parts = [];
-for (let i = 0; i < 5; i++) parts.push(i);
-const result = parts.join("-"); // "0-1-2-3-4"
-```
+**2. Two classic $O(n)$, $O(1)$-space array invariants**
 
-**5. Call stack and recursion foundations**
+- **Kadane's Algorithm (Max Subarray):** At each `x`, keep `curr = Math.max(x, curr + x)` (drop a negative prefix, start fresh at `x`).
+- **Boyer-Moore Voting (Majority > $N/2$):** Track `candidate` and `count`; increment on match, decrement on mismatch, switch candidate when `count === 0`.
 
-Every function call pushes a frame storing arguments and local bindings onto the call stack. A base case prevents stack overflow; recursion depth determines auxiliary space ($O(d)$).
+**Full unit:** [Searching and sorting algorithms](../../DSA/DSA_V2/day-03-searching-and-sorting-algorithms.md)
 
-```js
-function factorial(n) {
-  if (n <= 1) return 1; // base case
-  return n * factorial(n - 1); // call stack grows to O(n) depth
-}
-```
+## Hash tables, `Map`, `Set`, and the 4 hash patterns
 
-[Big-O and problem solving](../../DSA/dsa-lectures/day-01-big-o-and-problem-solving.md) | [Arrays and collections](../../DSA/dsa-lectures/day-02-arrays-objects-sets-maps.md) | [Strings](../../DSA/dsa-lectures/day-03-strings-and-text-patterns.md) | [Recursion basics](../../DSA/dsa-lectures/day-04-recursion-and-call-stack.md)
+**1. `Map` and `Set` vs `{}`**
 
-## Hashing, frequencies, and sorting foundations
+`Map` and `Set` give expected $O(1)$ lookup/insert/delete, keep insertion order, allow any key type, and avoid `{}` prototype collisions (`obj["toString"]` exists unless using `Object.create(null)`). ES2025 `Set` also adds `.intersection()`, `.union()`, `.difference()`.
 
-**1. Hash tables: `Map` and `Set`**
+**2. The 4 hash patterns**
 
-Provide expected $O(1)$ insertion, deletion, and lookup via hash codes; `Map` accepts any key type (preserving identity), while plain `{}` coerces keys to strings.
+- **2.1 Whiteboard Tally (Frequency Counter):** Count items in a `Map` (or `Int32Array(26)` for lowercase ASCII letters) for anagrams and top counts. Group anagrams using a delimited count key (e.g., `"1#0#2..."`) in $O(n \cdot k)$ instead of sorting each word in $O(n \cdot k \log k)$.
+- **2.2 Rearview Mirror (Complements / Two Sum):** Probe `seen.has(target - x)` **before** calling `seen.set(x, i)` so an element never pairs with itself.
+- **2.3 Bouncer's Clipboard (Deduplication):** Check `seen.has(x)` to exit early on duplicates in $O(n)$.
+- **2.4 Sliding Clipboard (Duplicates within distance $K$):** Keep a `Set` of the last $K$ elements; delete `nums[i - k]` once `i >= k`.
+- **2.5 Intersections:** Use `Set` for unique intersection, or a frequency `Map` (decrementing counts) for multiset intersection.
 
 ```js
-const counts = new Map();
-counts.set(10, (counts.get(10) ?? 0) + 1);
-counts.has(10); // true (expected O(1))
-```
-
-**2. Two Sum and complement lookup**
-
-Scan array once while probing a hash map for `target - current`. Invariant: check the map before inserting the current value to prevent self-pairing.
-
-```js
+// ✅ Single-pass Two Sum: probe complement BEFORE inserting current index
 function twoSum(nums, target) {
-  const seen = new Map(); // value -> index
+  const seen = new Map();
   for (let i = 0; i < nums.length; i++) {
-    const complement = target - nums[i];
-    if (seen.has(complement)) return [seen.get(complement), i];
+    if (seen.has(target - nums[i])) return [seen.get(target - nums[i]), i];
     seen.set(nums[i], i);
   }
   return [];
 }
 ```
 
-**3. Frequency counters and anagram grouping**
+**Full units:** [Objects, Maps, Sets, and hash tables](../../DSA/DSA_V2/day-04-objects-maps-sets-and-hash-tables.md) | [Hash patterns](../../DSA/DSA_V2/day-05-hash-patterns-frequency-counting-and-duplicates.md)
 
-Group items by canonical signature. For anagrams, use sorted characters ($O(k \log k)$) or a 26-element character count vector ($O(k)$) as the hash key.
+## Quick summary
 
-```js
-function groupAnagrams(words) {
-  const groups = new Map();
-  for (const w of words) {
-    const key = w.split("").sort().join("");
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(w);
-  }
-  return Array.from(groups.values());
-}
-```
-
-**4. Duplicate detection and set intersections**
-
-Use a `Set` to track visited values for $O(n)$ duplicate checks. For two arrays, populate a set with the smaller array and filter the larger for $O(m + n)$ time and $O(\min(m, n))$ space.
-
-```js
-const hasDuplicates = (arr) => new Set(arr).size !== arr.length;
-const intersect = (a, b) => {
-  const setA = new Set(a);
-  return b.filter(x => setA.has(x));
-};
-```
-
-**5. Sorting fundamentals: Merge Sort vs Quick Sort**
-
-JavaScript's `Array.prototype.sort()` sorts lexicographically by default unless passed a comparator `(a, b) => a - b`. Merge sort guarantees stable $O(n \log n)$ time with $O(n)$ space; Quick sort runs $O(n \log n)$ expected time in-place ($O(\log n)$ call stack) but degrades to $O(n^2)$ if pivots are poorly chosen.
-
-```js
-// Correct numeric sort
-[10, 5, 40, 25].sort((a, b) => a - b); // [5, 10, 25, 40]
-
-// Merge sort core pattern
-function merge(left, right) {
-  const res = [];
-  let i = 0, j = 0;
-  while (i < left.length && j < right.length) {
-    res.push(left[i] <= right[j] ? left[i++] : right[j++]);
-  }
-  return res.concat(left.slice(i)).concat(right.slice(j));
-}
-```
-
-[Sorting and searching basics](../../DSA/dsa-lectures/day-05-sorting-and-searching-basics.md) | [Frequency counting](../../DSA/dsa-lectures/day-06-frequency-counting-and-hash-tables.md) | [Two Sum](../../DSA/dsa-lectures/day-07-two-sum-and-hash-complements.md) | [Group anagrams](../../DSA/dsa-lectures/day-08-group-anagrams-and-frequency-vectors.md) | [Duplicates and intersections](../../DSA/dsa-lectures/day-09-duplicate-detection-and-intersections.md) | [Merge and Quick Sort](../../DSA/dsa-lectures/day-10-merge-sort-and-quick-sort.md)
+- **Bounds:** $N \le 10^5$ rules out $O(n^2)$; target $O(n)$ or $O(n \log n)$.
+- **JS Collections:** Pass `(a, b) => a - b` to `.sort()`; prefer `Map`/`Set` over `{}`; avoid `arr.shift()`.
+- **Single-pass tricks:** Kadane drops negative running sums; Boyer-Moore cancels pairs; Two Sum checks `target - x` before inserting `x`.
 
 ## Tricky points
 
-1. **Complexity and space**
-
-   **1.1 Output storage:** Returning a new array of size $N$ is required output, not auxiliary space; distinguish auxiliary working memory from output return storage.
-
-   **1.2 Recursion stack:** Recursive algorithms consume $O(d)$ auxiliary stack memory even if no arrays or objects are allocated.
-
-2. **JavaScript collections**
-
-   **2.1 Numeric sorting:** `[10, 2, 5].sort()` produces `[10, 2, 5]` because strings are compared; always pass `(a, b) => a - b`.
-
-   **2.2 In-place mutation:** `.sort()` and `.reverse()` mutate the array in place; use `.slice().sort(...)` or `.toSorted(...)` if immutability is required.
-
-   **2.3 Object keys:** Plain object keys coerce numbers to strings (`{ 1: "a" }` has key `"1"`), whereas `Map` preserves numeric and object reference identity.
-
-3. **Hashing invariants**
-
-   **3.1 Lookup before insert:** In complement-searching (Two Sum), inserting before checking causes an element to match with itself if `target === 2 * val`.
-   
-   **3.2 Hash collisions:** Object/Map operations run expected $O(1)$, but worst-case degraded hash chains can reach $O(n)$ if keys collide maliciously.
+1. **Complexity and memory**
+   - **1.1 Ignoring recursion space:** An $O(n)$ loop-free recursive function still uses $O(n)$ auxiliary stack space.
+   - **1.2 `array.includes()` inside a loop:** Looks like 1 line, but runs $O(n)$ per iteration ($O(n^2)$ total)—swap to a `Set`.
+2. **Sorting and strings**
+   - **2.1 Missing numeric comparator:** `[10, 2, -5].sort()` returns `[-5, 10, 2]` because strings compare character-by-character.
+   - **2.2 Ambiguous frequency keys:** Joining counts without a delimiter (`[1, 11]` vs `[11, 1]`) both form `"111"`—always add `"#"`.
+3. **Hashing**
+   - **3.1 Two-pass self-pairing bug:** Inserting all numbers into a `Map` first and forgetting `map.get(target - x) !== i` lets `3 + 3 = 6` match the same index twice.
+   - **3.2 Plain `{}` prototype keys:** Counting word `"constructor"` on `{}` hits `Object.prototype.constructor` (a function) instead of `undefined`.

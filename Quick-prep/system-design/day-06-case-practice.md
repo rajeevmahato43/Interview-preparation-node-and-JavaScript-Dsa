@@ -1,84 +1,61 @@
-# Day 6: High-Frequency System Design Case Studies
+# Day 6: Case Studies — URL Shortener, Rate Limiter, Notifications, Social Feed
 
-Quick review of main-course lectures 36–39. Covers deep-dive architectural trade-offs, schemas, algorithms, and failure handling for URL Shorteners, Distributed Rate Limiters, Multi-Channel Notification Engines, and Social Timeline Feeds.
+Fast recall notes for main-course lectures 36–39. Summarizes core decisions, data paths, bottlenecks, and trade-offs for four classic backend designs.
 
-## URL shortener and distributed rate limiter
+## URL shortener and rate limiter
 
-**1. URL Shortener (TinyURL architecture)**
+**1. URL Shortener**
 
-- *Short Key Generation:* 7 characters of Base62 (`[0-9a-zA-Z]`) yields $62^7 \approx 3.5 \text{ trillion}$ unique URLs.
-- *Collision Prevention:* Avoid hashing long URLs with MD5/SHA256 (causes collision retries). Use a dedicated **Key Generation Service (KGS)** that pre-generates random 7-character strings in a database and loads batches into memory.
-- *Redirect Types:*
-  - *HTTP 301 Moved Permanently:* Browser caches redirect locally; reduces server load but bypasses click analytics.
-  - *HTTP 302 Found / 307 Temporary:* Browser queries server on every click; enables real-time click telemetry and geographic tracking.
-- *Read Path Caching:* 80/20 rule: cache top 20% hot links in Redis with LRU eviction for sub-millisecond redirect latency.
+- **Key generation:** 7-char Base62 (`[0-9a-zA-Z]`) gives $62^7 \approx 3.5\text{T}$ links. Avoid MD5/SHA truncation (collisions); use an auto-increment/Snowflake counter encoded in Base62 or a pre-generated **Key Generation Service (KGS)** batching unused keys into app RAM.
+- **Read path (read-heavy ~100:1):** Check Redis cache (hot 20% links) $\to$ fallback to DB (`short_code` primary/unique index).
+- **301 vs 302 redirect:** `301` (Permanent) lets browsers cache locally (saves server hits, loses analytics); `302`/`307` (Temporary) hits your server every click (tracks analytics/geo).
+- **Abuse & expiration:** Rate-limit creation, scan target URLs for malware/phishing, and clean expired links via TTL + async cleanup.
 
-```text
-[User GET /xyz789] ---> [Load Balancer] ---> [Web Server]
-                                                  |
-                         +------------------------+------------------------+
-                         | (Cache Hit: 302 Found)                           | (Cache Miss)
-                         v                                                 v
-                   [Redis Cache]                                     [PostgreSQL DB]
-```
+**2. Distributed Rate Limiter**
 
-**2. Distributed Rate Limiter (Redis Lua sliding window counter)**
+| Algorithm | Burst handling | Memory | Best for |
+| --- | --- | --- | --- |
+| Token Bucket | Allows burst up to capacity $B$ | Low (count + timestamp) | Standard APIs |
+| Leaky Bucket | Smooth fixed output rate | Queue size | Protecting downstream DBs |
+| Fixed Window | 2x spike across minute boundary | Very low (1 counter) | Simple coarse limits |
+| Sliding Window Log / Counter | Smooth & accurate across boundary | High (`ZSET`) / Low (2 buckets) | Strict per-user/IP quotas |
 
-Enforce quotas (e.g. 100 req/min per user) across a distributed cluster. Use Redis Sorted Sets (`ZSET`) or atomic sliding window counters executed via Lua script to prevent race conditions:
+- **Atomicity & failure mode:** Run read-check-increment atomically in Redis (Lua script or `INCR` + `EXPIRE`), never separate `GET` + `SET`. Choose **fail-open** (allow traffic if Redis dies—protect UX) vs **fail-closed** (block—protect security/billing).
 
-```lua
--- Redis Lua Script: Sliding Window Counter
-local key = KEYS[1]
-local now = tonumber(ARGV[1])
-local window = tonumber(ARGV[2])
-local limit = tonumber(ARGV[3])
-local clearBefore = now - window
+**Full cases:** [URL shortener](../../SystemDesign/system-design-lectures/day-36-case-study-url-shortener.md) | [Rate limiter](../../SystemDesign/system-design-lectures/day-37-case-study-rate-limiter.md)
 
-redis.call('ZREMRANGEBYSCORE', key, 0, clearBefore)
-local currentRequests = redis.call('ZCARD', key)
-if currentRequests < limit then
-    redis.call('ZADD', key, now, now)
-    redis.call('EXPIRE', key, window)
-    return 1 -- Allowed
-else
-    return 0 -- Throttled (HTTP 429)
-end
-```
+## Notification service and social feed
 
-[URL shortener case study](../../SystemDesign/system-design-lectures/day-36-case-study-url-shortener.md) | [Rate limiter case study](../../SystemDesign/system-design-lectures/day-37-case-study-rate-limiter.md)
+**1. Notification Service**
 
-## Notification engine and social timeline feeds
+- **Priority queues:** Separate critical OTPs/alerts from bulk marketing emails so promotions never delay login codes.
+- **Flow:** API validates user preferences/opt-outs $\to$ stores notification record (`PENDING`) $\to$ pushes to priority queue $\to$ workers render templates, respect provider rate limits, and call APNs/FCM/Twilio/SendGrid.
+- **Reliability:** Deduplicate with `notification_id` so retries do not double-text; add circuit breakers + secondary vendor fallback + DLQ for failed deliveries.
 
-**1. Multi-channel notification engine**
+**2. Social Timeline Feed**
 
-- *Ingestion & Prioritization:* API receives notification requests; separates into high-priority queues (OTP, transaction alerts via SMS) and low-priority queues (marketing newsletters via Email).
-- *Worker Fleet & Vendor Fallback:* Dedicated workers pull from queues, format templates, check user opt-out preferences, and call third-party gateways (APNs, FCM, Twilio, SendGrid). If Twilio fails or rate-limits, circuit breaker fails over to secondary SMS vendor (MessageBird).
-- *Deduplication:* Store `notification_id` with state in DB (`PENDING`, `SENT`, `FAILED`) to prevent sending duplicate SMS charges on network retry.
-
-**2. Social timeline feed: Fanout-on-write vs Fanout-on-read**
-
-- *Fanout-on-Write (Push Model):* When author posts, worker fetches author's follower list and writes post ID into every follower's Redis timeline list.
-  - *Pros:* Home feed read is $O(1)$ (`LRANGE timeline:user_id 0 19`).
-  - *Cons:* Huge write amplification if author has 50M followers (50 million Redis writes!).
-- *Fanout-on-Read (Pull Model):* On feed request, system queries recent posts from all followed users and merge-sorts them in memory.
-  - *Pros:* Zero write fan-out overhead.
-  - *Cons:* Feed generation is slow and CPU-heavy ($O(F \log F)$ where $F$ is followed accounts).
-- *Hybrid Model (Celebrity Solution):* Use Fanout-on-Write for normal users ($< 25,000$ followers). For high-profile accounts (celebrities), skip write fanout; pull celebrity posts dynamically at read time and merge into user's cached timeline.
+- **Fan-out-on-write (Push):** Post writes push post IDs into every follower's Redis timeline list. Fast $O(1)$ feed reads (`LRANGE`), but celebrity posts (50M followers) trigger 50M writes and lag.
+- **Fan-out-on-read (Pull):** Query recent posts from followed accounts at read time and merge-sort. Zero write amplification, slow reads when following thousands.
+- **Hybrid (Best balance):** Push for regular users ($< 10\text{k–}25\text{k}$ followers); skip push for celebrities and merge their cached recent posts at read time. Use cursor pagination on feed timestamps/IDs.
 
 ```text
-[Normal User Posts] ---> [Push Worker] ---> Injects into each follower's [Redis Timeline]
-[Celebrity Posts]   ---> Saves to [Author Post DB] only
-[User Reads Feed]   ---> Reads [Redis Timeline] + Pulls [Celebrity Posts] -> Merges & Returns
+Normal post  -> [Push Worker] -> Follower Redis timelines
+Celebrity    -> Author cache only -> Merged on read with user's Redis timeline
 ```
 
-[Notification service case study](../../SystemDesign/system-design-lectures/day-38-case-study-notification-service.md) | [Social feed case study](../../SystemDesign/system-design-lectures/day-39-case-study-social-feed.md)
+**Full cases:** [Notification service](../../SystemDesign/system-design-lectures/day-38-case-study-notification-service.md) | [Social feed](../../SystemDesign/system-design-lectures/day-39-case-study-social-feed.md)
+
+## Quick summary
+
+- **URL Shortener:** KGS or Base62 counter avoids hash collisions; cache top links in Redis; pick `301` (caching) vs `302` (analytics).
+- **Rate Limiter:** Atomic Redis Lua/counters stop race conditions; choose Token Bucket or Sliding Window; decide fail-open vs fail-closed explicitly.
+- **Notifications & Feed:** Split priority queues + vendor fallback + idempotent IDs; use hybrid push/pull fan-out to prevent celebrity write storms.
 
 ## Tricky points
 
-1. **URL shortening and rate limiting**
-   **1.1 Hash truncation collisions:** Taking first 7 chars of `MD5(url)` leads to birthday paradox collisions within thousands of entries; pre-allocated sequential IDs encoded in Base62 eliminate collisions completely.
-   **1.2 Distributed rate limit race conditions:** Doing `GET counter` followed by `SET counter + 1` in application code produces race conditions under concurrent requests; operations must be atomic in Redis via Lua scripts or `INCR` + `EXPIRE`.
-
-2. **Feeds and notifications**
-   **2.1 The Celebrity write stampede:** Pushing a tweet from a user with 80M followers to 80M Redis queues exhausts memory and creates massive message lag for millions of regular users.
-   **2.2 Third-party vendor outages:** External SMS and email providers experience outages; a notification architecture without dead-letter queues (DLQ) and secondary provider fallbacks will drop critical user OTPs.
+1. **URL shortener and rate limiter**
+   - **1.1 Predictable sequential short URLs:** Exposing raw `Base62(1, 2, 3)` lets scrapers enumerate every link—add obfuscation/Feistel mapping or pre-generated random KGS keys.
+   - **1.2 Non-atomic Redis `GET` then `SET`:** Concurrent bursts read the same count and bypass the limit unless updated atomically in Lua or `INCR`.
+2. **Notifications and feeds**
+   - **2.1 Marketing blast blocking OTPs:** Putting all notification types in one shared FIFO queue delays 2FA codes by minutes during newsletters.
+   - **2.2 Unbounded celebrity push:** Pushing a single celebrity post to tens of millions of follower lists starves queue workers and blows up Redis RAM.

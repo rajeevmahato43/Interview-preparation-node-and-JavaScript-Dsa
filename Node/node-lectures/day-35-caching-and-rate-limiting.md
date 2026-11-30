@@ -6,11 +6,6 @@
 
 </nav>
 
-## Prerequisites
-
-- [Day 18: API Contracts, Pagination, and Idempotency](day-18-api-contracts-pagination-and-idempotency.md) — HTTP header specifications and response contracts.
-- [Day 20: Express Security and HTTP Testing](day-20-express-security-and-http-testing.md) — Defense-in-depth, IP spoofing, and middleware order.
-- [Day 33: Layered Backend Architecture](day-33-layered-backend-architecture.md) — Infrastructure abstractions and repository boundaries.
 ---
 
 ## Core Concepts
@@ -475,9 +470,7 @@ export function createSlidingWindowRateLimiter({ redis, limit = 100, windowSecon
 
 ### 1. What is a Cache Stampede (or Thundering Herd), and what are the architectural trade-offs between Single-Flight Coalescing and Probabilistic Early Recomputation (XFetch)?
 
-> **Single-Flight Coalescing**: An in-memory concurrency pattern where duplicate concurrent requests for an identical missing key share a single in-flight Promise.
-
-> **Cache Stampede (Thundering Herd)**: A failure mode where the expiration of a hot cache key causes thousands of concurrent requests to miss simultaneously and overwhelm the primary database.
+**Single-Flight Coalescing:** An in-memory concurrency pattern where duplicate concurrent requests for an identical missing key share a single in-flight Promise.
 
 A **Cache Stampede** occurs when a heavily accessed cache key (such as the homepage catalog or trending articles) expires under high concurrent traffic. When thousands of requests arrive in the same millisecond and observe a cache miss, all of them bypass the cache and query the underlying database simultaneously. This sudden wave of identical complex queries causes CPU spikes, exhausts the connection pool, and can crash the primary database.
 
@@ -511,8 +504,6 @@ Regardless of network order, the cache key remains deleted. The very next read r
 ---
 
 ### 3. What is the boundary burst vulnerability of the Fixed Window rate limiter, and how does the Sliding Window Counter resolve it?
-
-> **Sliding Window Counter**: A rate limiting algorithm that calculates an estimated request count by blending the previous window's count with the current window's count based on elapsed time.
 
 A **Fixed Window Counter** tracks request counts within fixed calendar buckets (e.g., 12:00:00 to 12:00:59 with a limit of 100 requests).
 The boundary burst vulnerability occurs when a client concentrates traffic around the window boundary:

@@ -21,28 +21,9 @@ By the end of this lecture you should be able to:
 - Use `Symbol` for unique, non-colliding object property keys.
 - Prevent data loss and serialization crashes when passing data across Node.js service boundaries.
 
-**Prerequisites:** [Day 02 – Variables, Scope, and Hoisting](day-02-variables-scope-and-hoisting.md) (variable bindings, declaration keywords, mutability vs. rebinding).
+## 1. Values vs Variables
 
----
-
-## Quick Vocabulary Card
-
-| Term | Definition |
-| :--- | :--- |
-| **Value** | A concrete piece of data stored in memory (e.g., `42`, `"active"`, `{ id: 1 }`). |
-| **Type** | A category that defines what kind of data a value is and what operations you can perform on it. |
-| **Binding** | A named identifier (variable) that points to a specific memory slot holding a value. |
-| **Primitive** | A single, immutable value stored directly on the stack that has no methods or mutable properties. |
-| **Object Identity** | The unique memory address of an object on the heap; two objects are equal only if they share the exact same address. |
-| **Literal** | Source code syntax that directly describes and creates a fixed value (e.g., `42`, `"hello"`, `[]`, `{}`). |
-| **Safe Integer** | An integer between `-(2^53 - 1)` and `2^53 - 1` that JavaScript numbers can represent without rounding errors. |
-| **Immutability** | The guarantee that a value's internal data cannot be modified after it is created. |
-
----
-
-## 1. A Value Is Data; a Binding Is a Name
-
-A **value** is the actual piece of data in memory (such as `80`, `"hello"`, or `{ user: "Asha" }`). A **binding** is a variable name that points to that value.
+A **value** is the actual piece of data in memory (like `80`, `"hello"`, or `{ name: "Asha" }`). A **variable** is just the name tag pointing to that value.
 
 ### Primitives Are Copied by Value
 

@@ -9,22 +9,6 @@
 - Design an update path that tolerates indexing delay, retries, duplicates, and reindexing.
 - Set user-facing behavior for stale search results, filters, sorting, and pagination.
 
-## Prerequisites
-
-- [Day 09: Data Modeling and Storage Choices](../system-design-roadmap.md#day-09-data-modeling-and-storage-choices)
-- [Day 10: Indexes, Query Patterns, and Data Access](../system-design-roadmap.md#day-10-indexes-query-patterns-and-data-access)
-- [Day 11: Caching Fundamentals](../system-design-roadmap.md#day-11-caching-fundamentals)
-- [Day 13: Asynchronous Processing and Message Queues](../system-design-roadmap.md#day-13-asynchronous-processing-and-message-queues)
-
-## Quick Vocabulary Card
-
-- **Search index:** A data structure optimized to find documents matching text or field queries.
-- **Inverted index:** A mapping from terms to documents containing those terms, often with positions or other metadata.
-- **Read model:** A representation shaped for a query or read workload, potentially derived from authoritative records.
-- **Indexing lag:** Delay from a source update to the corresponding searchable representation.
-- **Relevance ranking:** An ordering score that estimates which matches are most useful for a query; it is a product and model choice, not a universal truth.
-- **Reindexing:** Rebuilding or refreshing an index from source data or a durable change history.
-
 ## Core Concepts
 
 Search combines text matching, filters, ranking, facets, autocomplete, and pagination. Database indexes support many exact, range, and ordered queries; full-text search may need tokenization, term lookup, and relevance scoring. Choose a separate search engine only when query needs, scale, latency, and operating capacity justify it.

@@ -9,24 +9,6 @@
 
 Run a complete design interview for a ticket-booking service while keeping inventory correct under concurrent requests. You will connect requirements, estimates, APIs, data ownership, holds, payment, idempotency, recovery, and operational evidence. The focus is not a prescribed architecture; it is defending a design whose invariants survive retries and races.
 
-## Prerequisites
-
-- [Day 02: A Repeatable Design Interview Method](day-02-design-interview-method.md)
-- [Day 04: Estimation and Back-of-the-Envelope Math](day-04-capacity-estimation.md)
-- [Day 17: Transactions and Data Integrity](day-17-transactions-and-data-integrity.md)
-- [Day 23: Idempotency, Deduplication, and Exactly-Once Claims](day-23-idempotency-and-message-delivery.md)
-- [Day 24: Ordering, Coordination, and Distributed Locks](day-24-ordering-and-coordination.md)
-- [Day 26: Sagas and Distributed Workflows](day-26-sagas-and-workflows.md)
-- [Day 33: SLOs, SLIs, Error Budgets, and Reliability](day-33-slos-and-error-budgets.md)
-
-## Quick Vocabulary Card
-
-- **Invariant:** A condition that must remain true for every valid committed state, including under concurrency.
-- **Hold:** A time-limited reservation that temporarily prevents another buyer from acquiring the same inventory.
-- **Idempotency key:** A client-supplied identifier that makes retries return one logical result instead of repeating an effect.
-- **Compensation:** A new action that counteracts a completed step; it is not necessarily a literal rollback.
-- **Reconciliation:** A process that compares records across systems and resolves cases left uncertain by failures.
-
 ## Core Concepts
 
 ### Interview frame and assumptions

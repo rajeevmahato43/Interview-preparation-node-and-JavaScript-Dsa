@@ -20,27 +20,14 @@ By the end of this lecture, you should be able to:
 
 ---
 
-## Vocabulary Card
-
-| Term | Plain Definition | Everyday Analogy |
-| :--- | :--- | :--- |
-| **Bounded Concurrency** | An execution design that limits the number of simultaneously active asynchronous operations to a maximum threshold $N$. | A highway toll plaza with exactly 4 open lanes; cars line up in queue and pass through 4 at a time to prevent gridlock. |
-| **Cooperative Cancellation** | A cancellation pattern where an asynchronous task actively observes an `AbortSignal` token and voluntarily stops its own execution. | A contractor who checks their mobile phone periodically for a "stop work" order from the client before buying materials. |
-| **Composite Signal (`AbortSignal.any`)** | A single `AbortSignal` that triggers whenever *any* one of multiple parent signals aborts (e.g. user cancellation OR request timeout). | A smoke alarm wired to trigger if either heat sensors in the kitchen OR smoke detectors in the hallway go off. |
-| **Idempotency** | The property of an operation whereby performing it multiple times produces the identical side effects as performing it exactly once. | An elevator button; pressing "Floor 5" ten times produces the exact same destination as pressing it once. |
-| **Exponential Backoff with Jitter** | An algorithm that progressively doubles delay times between retry attempts, introducing randomized variance to prevent synchronized server hammering. | Trapped bees trying to escape a bottle at randomized, spaced intervals rather than slamming into the glass all at the exact same second. |
-| **Thundering Herd** | A failure mode where hundreds of concurrent requests wake up or retry at the exact same millisecond, instantly crashing the recovering database. | A crowd rushing through a single narrow subway turnstile simultaneously when the train pulls in. |
-
----
-
-## Core Concepts
-
 ### 1. The Concurrency vs. Resource Exhaustion Dilemma
 
-Node.js allows kicking off thousands of Promises concurrently via `Promise.all(tasks.map(fn))`. However, unbounded concurrency triggers:
-- OS Socket exhaustion (`EMFILE: too many open files`).
-- Database connection pool starvation (timeouts waiting for available pool clients).
-- Extreme V8 garbage collection pauses caused by allocating thousands of pending closures simultaneously.
+Running thousands of promises all at once with `Promise.all()` can crash your app. It causes:
+- Socket limits (`EMFILE: too many open files`).
+- Database pool starvation (all connections busy, new queries timeout).
+- Heavy memory spikes and garbage collection pauses.
+
+**Bounded concurrency** limits the number of tasks running at the same time to a safe maximum (like 5 or 10 at once).
 
 ```javascript
 // Node.js code

@@ -9,21 +9,6 @@
 - Use bulkheads and admission controls to protect capacity for important work.
 - Choose graceful degradation or load shedding without hiding persistent failures.
 
-## Prerequisites
-
-- [Day 05: Latency, Throughput, and Tail Behavior](day-05-latency-throughput-and-queues.md)
-- [Day 12: Load Balancing and Stateless Services](day-12-load-balancing-and-stateless-services.md)
-- [Day 22: Timeouts, Deadlines, and Retries](day-22-timeouts-retries-and-deadlines.md)
-
-## Quick Vocabulary Card
-
-- **Circuit breaker:** A policy that temporarily blocks calls to a failing dependency after a defined failure signal.
-- **Closed:** Calls flow normally while outcomes are observed.
-- **Open:** Calls are rejected or degraded without contacting the dependency.
-- **Half-open:** A limited probe set is allowed to test recovery.
-- **Bulkhead:** Isolation that caps how much capacity one workload or dependency can consume.
-- **Load shedding:** Deliberately rejecting lower-priority work to keep critical work within capacity.
-
 ## Core Concepts
 
 Resilience patterns limit the damage a failing or overloaded dependency can cause. They do not make the dependency healthy; they control local behavior while failure is detected and recovery is tested. The roadmap’s [Day 25 entry](../system-design-roadmap.md#day-25-circuit-breakers-bulkheads-and-load-shedding) references Google's SRE guidance on [addressing cascading failures](https://sre.google/sre-book/addressing-cascading-failures/).

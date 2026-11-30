@@ -10,23 +10,6 @@
 
 Design a persistent one-to-one and small-group messaging service. You will separate durable message acceptance from live socket delivery, scope ordering to a conversation, support offline synchronization, and avoid promising end-to-end exactly-once delivery when networks and devices can disconnect.
 
-## Prerequisites
-
-- [Day 06: Networking and Request Lifecycle](day-06-networking-and-request-lifecycle.md)
-- [Day 13: Asynchronous Processing and Message Queues](day-13-queues-and-asynchronous-processing.md)
-- [Day 15: Replication and Read Scaling](day-15-replication-and-read-scaling.md)
-- [Day 18: Consistency Models and CAP](day-18-consistency-models-and-cap.md)
-- [Day 23: Idempotency, Deduplication, and Exactly-Once Claims](day-23-idempotency-and-message-delivery.md)
-- [Day 24: Ordering, Coordination, and Distributed Locks](day-24-ordering-and-coordination.md)
-
-## Quick Vocabulary Card
-
-- **Persistent connection:** A long-lived client/server channel, commonly WebSocket, used for interactive delivery.
-- **Conversation sequence:** A monotonically assigned order within one conversation; it does not imply a global order across all chats.
-- **Acknowledgment:** A signal for a specific stage, such as server persistence, recipient device receipt, or user read.
-- **Reconnect cursor:** The last sequence a client has processed, used to fetch missed messages.
-- **Presence:** Ephemeral best-effort state such as online or last-seen, distinct from durable message history.
-
 ## Core Concepts
 
 ### Define a narrow guarantee

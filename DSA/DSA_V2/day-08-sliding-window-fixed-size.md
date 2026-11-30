@@ -10,13 +10,13 @@
 
 ## 1. Fixed Sliding Window
 
-A **fixed window** is a group of `k` neighboring values or letters. The group always stays the same size as it moves.
+A **fixed window** is a group of `k` neighboring values or letters. The group always stays the exact same size as it moves across the array.
 
-Do not add all `k` values again after each move. Keep the current result. Subtract the value leaving on the left, then add the new value on the right:
+Instead of recalculating all `k` values from scratch after each move, keep the running total. Subtract the value that leaves on the left, and add the value that enters on the right:
 
-`new total = old total - value leaving + value entering`
+$$\text{New Total} = \text{Old Total} - \text{Value Leaving} + \text{Value Entering}$$
 
-Imagine a frame that shows three poles as a train passes them. When the train moves, one pole leaves the frame and one enters. The other two stay in view. Update the total using only the pole that left and the one that entered.
+Imagine looking through a rectangular frame that shows three train cars at a time. As the train moves forward by one car, exactly one car leaves your view on the left, and one new car enters on the right. The middle two cars never leave your view. You only need to adjust your count for the one car that left and the one car that entered.
 
 ```text
 Array: [ 2, 1, 5, 1, 3, 2 ], Window Size k = 3
@@ -25,19 +25,20 @@ Window 0: [ 2,  1,  5 ]  1,   3,   2   -> Sum = 2 + 1 + 5 = 8
            -2       +1
 Window 1:   2  [ 1,  5,  1 ]  3,   2   -> New sum = 8 - 2 + 1 = 7
                -1       +3
-Window 2:   2,  1  [ 5,  1,  3 ]  2   -> New sum = 7 - 1 + 3 = 9  (max sum)
+Window 2:   2,  1  [ 5,  1,  3 ]  2   -> New sum = 7 - 1 + 3 = 9  (maximum sum)
                    -5       +2
 Window 3:   2,  1,  5  [ 1,  3,  2 ]   -> New sum = 9 - 5 + 2 = 6
 ```
 
 ```javascript
+// Node.js code
 "use strict";
 
-// Find the largest sum among groups of length k.
+// ✅ CORRECT: Fixed sliding window (O(n) time, O(1) extra space)
 function maxSubarraySum(arr, k) {
   if (!Array.isArray(arr) || arr.length < k || k <= 0) return 0;
 
-  // Add the first group.
+  // Step 1: Sum the first window of size k
   let windowSum = 0;
   for (let i = 0; i < k; i++) {
     windowSum += arr[i];
@@ -45,9 +46,9 @@ function maxSubarraySum(arr, k) {
 
   let maxSum = windowSum;
 
-  // Move the group across the remaining values.
+  // Step 2: Slide the window across the rest of the array
   for (let i = k; i < arr.length; i++) {
-    // Remove the value that leaves and add the value that enters.
+    // Subtract the element leaving, add the element entering
     windowSum += arr[i] - arr[i - k];
     if (windowSum > maxSum) {
       maxSum = windowSum;
@@ -57,14 +58,34 @@ function maxSubarraySum(arr, k) {
   return maxSum;
 }
 
-console.log(maxSubarraySum([2, 1, 5, 1, 3, 2], 3)); // 9
+// ❌ ANTI-PATTERN: Slicing and summing every window from scratch (O(n * k) time)
+function naiveMaxSubarraySum(arr, k) {
+  if (!Array.isArray(arr) || arr.length < k || k <= 0) return 0;
+  let maxSum = -Infinity;
+
+  for (let i = 0; i <= arr.length - k; i++) {
+    // Slices k items and adds them all on every single move
+    const currentSum = arr.slice(i, i + k).reduce((sum, val) => sum + val, 0);
+    if (currentSum > maxSum) {
+      maxSum = currentSum;
+    }
+  }
+
+  return maxSum;
+}
+
+console.log(maxSubarraySum([2, 1, 5, 1, 3, 2], 3));      // 9
+console.log(naiveMaxSubarraySum([2, 1, 5, 1, 3, 2], 3)); // 9
 ```
 
 ---
 
 ### 1.1 How the Window Moves
 
-A fixed window always contains exactly `k` items. First, add the first `k` items. For each move after that, remove one item and add one item.
+Every fixed sliding window operates in two distinct phases:
+
+1. **Build Phase (indexes `0` to `k - 1`):** Fill the initial window. No elements leave yet.
+2. **Slide Phase (indexes `k` to `n - 1`):** On every step, exactly one element leaves at index `i - k`, and exactly one element enters at index `i`.
 
 ```text
 ┌────────────────────────────────────────────────────────────────────────┐
@@ -73,76 +94,135 @@ A fixed window always contains exactly `k` items. First, add the first `k` items
 │ Index Range         │ Leaves           │ Enters          │ Action      │
 ├─────────────────────┼──────────────────┼─────────────────┼─────────────┤
 │ 0 to k - 1          │ None             │ arr[i]          │ Build       │
-│ k to n - 1          │ arr[i - k]       │ arr[i]          │ Move window │
+│ k to n - 1          │ arr[i - k]       │ arr[i]          │ Slide & sum │
 └─────────────────────┴──────────────────┴─────────────────┴─────────────┘
 ```
 
+---
+
+### 1.2 The Index Math Behind i - k
+
+Why is the leaving item always at `arr[i - k]`?
+
+When your loop index `i` points to the new entering item:
+- The current window has length `k` and ends at index `i`.
+- The items currently inside the window span from index `i - k + 1` up to `i`.
+- The element that was *just kicked out* sat immediately before the new window start:
+  $$\text{leaving index} = (i - k + 1) - 1 = i - k$$
+
+Walk through an example with `arr = [2, 1, 5, 1, 3, 2]` and `k = 3`:
+
+- At $i = 3$ (value `1` enters): Leaving index is $3 - 3 = 0$ (value `2` leaves). Window is `[1, 5, 1]`.
+- At $i = 4$ (value `3` enters): Leaving index is $4 - 3 = 1$ (value `1` leaves). Window is `[5, 1, 3]`.
+- At $i = 5$ (value `2` enters): Leaving index is $5 - 3 = 2$ (value `5` leaves). Window is `[1, 3, 2]`.
+
 > [!NOTE]
-> With `n = 100,000` values and `k = 30,000`, which method does less work: adding every window again, or updating the total as it moves?
+> If window size is `k = 4` and your loop pointer reaches index `i = 7`, which array index just left the window?
 >
-> *Answer:* Updating the total does less work. Re-adding each window can take about 2.1 billion additions. Building the first total and then moving the window takes about 170,000 additions and subtractions.
+> *Answer:* Index $7 - 4 = 3$. The window now covers indices $4, 5, 6, 7$.
 
 ---
 
-### 1.2 Reuse the Previous Total
+### 1.3 Reuse the Previous Total
 
 | Strategy | Work per window | Total time | Extra space |
 | :--- | :---: | :---: | :---: |
 | Add every window again | `O(k)` | `O(n * k)` | `O(1)` if no copy is made |
 | Copy and add every window | `O(k)` | `O(n * k)` | `O(k)` temporary space |
-| Fixed sliding window | `O(1)` after the first window | `O(n)` | `O(1)` |
+| Fixed sliding window | `O(1)` after first window | `O(n)` | `O(1)` |
 
-For averages, keep the window sum and divide by `k` when you return the answer. This avoids doing a division on every move.
+For averages, keep the running window sum and divide by `k` only when returning the final result. This avoids repeated division on every slide.
 
 ---
 
-### 1.3 Operations Reference Table
+### 1.4 Operations Reference Table
 
 | Operation | What it does | Time | Extra space | Example |
 | :--- | :--- | :---: | :---: | :--- |
-| Build first window | Add its first `k` values | `O(k)` | `O(1)` | `sum += arr[i]` |
-| Move the window | Remove one value and add one | `O(1)` | `O(1)` | `sum += arr[i] - arr[i - k]` |
-| Save the best result | Keep the largest or smallest total | `O(1)` | `O(1)` | `maxSum = Math.max(maxSum, sum)` |
-| Update letter counts | Add or remove one letter count | `O(1)` | `O(1)` | `counts[inCode]++` |
-| Compare letter counts | Check all 26 lowercase letters | `O(1)` | `O(1)` | `arraysEqual(pCount, sCount)` |
+| Build first window | Sum the first `k` values | `O(k)` | `O(1)` | `sum += arr[i]` |
+| Slide the window | Remove one value and add one | `O(1)` | `O(1)` | `sum += arr[i] - arr[i - k]` |
+| Save best result | Keep largest or smallest total | `O(1)` | `O(1)` | `maxSum = Math.max(maxSum, sum)` |
+| Update letter counts | Increment or decrement a count | `O(1)` | `O(1)` | `counts[code - 97]++` |
+| Compare letter counts | Check all 26 lowercase counts | `O(1)` | `O(1)` | `arraysEqual(pCount, sCount)` |
 
 ---
 
 ## 2. Pattern Overview
 
 ### 2.1 Pattern Family
-* **Rolling total or average:** Keep the total for the current group. Remove what leaves and add what enters.
-* **Letter counts:** Keep a count for each letter in the current group. Use this to find anagrams.
-* **Rolling hash:** Turn each group of letters into a number for quick comparison. Different groups can have the same number, so check matches before using them.
-* **Window maximum:** Use a deque (a list where items can be added or removed at either end). Keep useful indexes in decreasing value order. The first index points to the largest value.
 
-For `[1, 3, -1, -3, 5]` with `k = 3`, the first window has maximum `3`. Keep the indexes of `3` and `-1` in the deque. When `5` enters, remove the smaller values before it: they cannot be the maximum while `5` is still in the window. Also remove an index when its value has left the window.
+Fixed sliding window problems fall into four distinct variations:
 
-### 2.2 Pattern Recognition Table
+1. **Rolling Total or Average:**
+   - Keep a numeric sum for the current window.
+   - Subtract the leaving item and add the entering item.
+   - *Example:* Finding the highest average temperature over any consecutive 7 days.
 
-| Problem words | What it asks | Method |
+2. **Letter Frequency Matching (Anagrams & Permutations):**
+   - Keep character counts for a target word of length `k`.
+   - Slide a window of length `k` over the text, updating entering and leaving counts.
+   - *Example:* Checking if any 3-letter chunk has the same letters as `"cat"` (`"act"`, `"tac"`).
+
+3. **Unique Character Constraints:**
+   - Validate whether all `k` elements in the current window satisfy a uniqueness rule.
+   - *Example:* Counting substrings of size 3 where all three characters are distinct.
+
+4. **Window Extremes (Monotonic Deque):**
+   - Track the rolling maximum or minimum inside a window of size `k`.
+   - Maintain indices in decreasing value order so the front of the deque always holds the current maximum.
+   - *Example:* Finding the peak memory usage during any rolling 10-minute window.
+
+### 2.2 Character Frequency Arrays
+
+When working with string windows, beginners often reach for `new Map()` or an object `{}`. In a tight loop, creating and deleting map keys generates extra memory allocation and hash overhead.
+
+Instead, use a fixed 26-slot integer array (`new Int32Array(26)`):
+
+- Every lowercase English letter (`'a'` to `'z'`) has a numeric character code from 97 to 122.
+- Subtracting `97` (`'a'.charCodeAt(0)`) maps each letter directly to an array index from `0` to `25`:
+  - `'a'.charCodeAt(0) - 97 = 0` (slot 0)
+  - `'b'.charCodeAt(0) - 97 = 1` (slot 1)
+  - `'c'.charCodeAt(0) - 97 = 2` (slot 2)
+  - `...`
+  - `'z'.charCodeAt(0) - 97 = 25` (slot 25)
+
+```text
+Letter:    'a'  'b'  'c'  'd' ...  'z'
+Index:      0    1    2    3  ...  25
+Count:   [  0,   0,   0,   0, ...   0 ]
+```
+
+- When a character **enters**: `counts[char.charCodeAt(0) - 97]++`
+- When a character **leaves**: `counts[char.charCodeAt(0) - 97]--`
+- Comparing two 26-slot arrays takes exactly 26 checks ($O(1)$ constant time).
+
+### 2.3 Pattern Recognition Table
+
+| Problem Keywords | What It Asks | Recommended Approach |
 | :--- | :--- | :--- |
-| **"Groups of size `k`" + "largest/smallest sum or average"** | Find the best total or average in any group of size `k`. | Keep a running total. |
-| **"Find all anagrams" / "Find a rearranged word"** | Find groups with the same letter counts. | Keep and compare letter counts. |
-| **"Groups of size `k` with no repeated letters"** | Find groups where each letter appears once. | Track letters in the current group. |
-| **"Largest value in each window"** | Find the largest value in every group of size `k`. | Keep possible maximums in a deque. |
+| **"Subarray of size `k`" + "maximum/minimum sum or average"** | Find the best sum or average across all groups of size `k`. | Rolling sum: subtract leaving, add entering. |
+| **"Find all anagrams" / "Find permutations of pattern"** | Find chunks of length `k` matching target letter counts. | 26-slot frequency arrays with rolling updates. |
+| **"Substrings of size `k` with unique characters"** | Validate character counts within each window of size `k`. | Rolling frequency counts or 3-pointer checks. |
+| **"Maximum of every sliding window of size `k`"** | Find the largest value in each moving window. | Monotonic decreasing deque storing candidate indices. |
 
-### 2.3 When to Use vs When NOT to Use
+### 2.4 When to Use vs When NOT to Use
+
 * **Use it when:**
-  * The problem gives a fixed size `k`.
-  * It asks about neighboring values or letters.
-  * You can update the result using the item that left and the item that entered.
+  * The problem specifies a **fixed size `k`** (or a pattern string with fixed length).
+  * The question asks about contiguous (neighboring) elements.
+  * The state of the new window can be derived in $O(1)$ from the previous window by accounting for the leaving and entering items.
 
-* **Do not use it when:**
-  * The window size must grow or shrink based on a rule. Use a variable window (Day 9).
-  * You need a target sum with any window size and the array has negative numbers. Use prefix sums (Day 10).
-  * The selected items do not need to be next to each other.
+* **Do NOT use it when:**
+  * The window must grow or shrink dynamically based on a condition (use **Variable Sliding Window**, Day 9).
+  * You need a target sum with arbitrary subarray lengths and the array contains negative numbers (use **Prefix Sums with Hash Map**, Day 10).
+  * The selected elements do not need to be contiguous.
 
-### 2.4 The 10^7 Operations Rule
-For `n = 100,000` and `k = 50,000`:
-* Adding every window again can take about 2.5 billion additions.
-* The fixed window builds one total, then moves across the array. It does about 100,000 steps.
-* `10^7` steps is only a rough guide. Actual run time depends on the computer and the code.
+### 2.5 The 10^7 Operations Rule
+
+Consider an array of $n = 100{,}000$ elements with window size $k = 50{,}000$:
+
+* **Naive recalculation:** Each of the $\approx 50{,}000$ windows re-sums $50{,}000$ items $\to 50{,}000 \times 50{,}000 = \mathbf{2.5 \times 10^9}$ operations. This will exceed the $10^7$ limit and trigger Time Limit Exceeded (TLE).
+* **Fixed sliding window:** Computes the first window in $50{,}000$ steps, then performs 1 subtraction and 1 addition for each remaining step $\to \approx \mathbf{10^5}$ operations. It completes in milliseconds.
 
 ---
 
@@ -168,9 +248,13 @@ Start with the first four values: `[1, 12, -5, -6]`. Their sum is `2`.
 - The largest sum is `51`. Divide it by `4` to get the largest average: `12.75`.
 
 #### 3.1.3 Brute Force Approach & Bottleneck
+
 The naive way recalculates every window from scratch using nested loops:
 
 ```javascript
+// Node.js code
+"use strict";
+
 function findMaxAverageBrute(nums, k) {
   let maxAvg = -Infinity;
   for (let i = 0; i <= nums.length - k; i++) {
@@ -182,15 +266,18 @@ function findMaxAverageBrute(nums, k) {
   }
   return maxAvg;
 }
+
+console.log(findMaxAverageBrute([1, 12, -5, -6, 50, 3], 4)); // 12.75
 ```
 
-* **The slow part:** Neighboring groups share `k - 1` values. The slow method adds those same values again for every group. This can take `O(n * k)` time.
+* **The slow part:** Neighboring groups share `k - 1` values. The naive method re-sums those same overlapping values for every window. This takes $O(n \times k)$ time.
 
 #### 3.1.4 The Pattern Insight
+
 Reuse the sum from the previous group:
-* Subtract the value leaving the group, `nums[i - k]`.
-* Add the value entering, `nums[i]`.
-* Compare sums. Divide the largest sum by `k` at the end.
+* Subtract the value leaving the group: `nums[i - k]`.
+* Add the value entering the group: `nums[i]`.
+* Compare sums. Divide the largest sum by `k` at the very end to save computation.
 
 #### 3.1.5 Pseudocode
 
@@ -212,11 +299,14 @@ FUNCTION FindMaxAverage(nums, k):
 #### 3.1.6 Optimal Solution
 
 ```javascript
-// ✅ CORRECT: Reuses the previous window sum.
+// Node.js code
+"use strict";
+
+// ✅ CORRECT: Reuses the previous window sum in O(n) time and O(1) space.
 function findMaxAverage(nums, k) {
   if (!Array.isArray(nums) || nums.length < k || k <= 0) return 0;
 
-  // Sum the first group.
+  // Step 1: Sum the first group.
   let currentSum = 0;
   for (let i = 0; i < k; i++) {
     currentSum += nums[i];
@@ -224,7 +314,7 @@ function findMaxAverage(nums, k) {
 
   let maxSum = currentSum;
 
-  // Move the group across the remaining values.
+  // Step 2: Slide the window across the remaining values.
   for (let i = k; i < nums.length; i++) {
     currentSum += nums[i] - nums[i - k];
     if (currentSum > maxSum) {
@@ -245,12 +335,15 @@ console.log(findMaxAverage([-1], 1));                  // -1
 #### 3.1.7 Common Anti-Pattern
 
 ```javascript
-// ❌ ANTI-PATTERN: Starts the best average at 0.
+// Node.js code
+"use strict";
+
+// ❌ ANTI-PATTERN: Initializing the maximum at 0.
 function buggyFindMaxAverage(nums, k) {
   let avg = 0;
   for (let i = 0; i < k; i++) avg += nums[i] / k;
 
-  // This is wrong when every average is below 0.
+  // BUG: 0 is larger than any negative number!
   let maxAvg = 0;
 
   for (let i = k; i < nums.length; i++) {
@@ -259,57 +352,70 @@ function buggyFindMaxAverage(nums, k) {
   }
   return maxAvg;
 }
+
+console.log(buggyFindMaxAverage([-5, -2], 2)); // 0 (Wrong! Expected: -3.5)
 ```
-* **Why it fails:** If all values are negative, `0` is larger than every real average. For example, with `nums = [-5, -2]` and `k = 2`, it returns `0` instead of `-3.5`. Start with the first group's average or use `-Infinity`.
+
+* **Why it fails:** If all values are negative, `0` will always be larger than every real average. For `nums = [-5, -2]` and `k = 2`, it outputs `0` instead of `-3.5`. Always initialize with the first window's sum or `-Infinity`.
 
 #### 3.1.8 Complexity Derivation
-* **Time:** `O(n)`. The first loop adds `k` values. The second loop moves across the rest of the array.
-* **Extra space:** `O(1)`. The function stores only a few numbers.
+* **Time:** `O(n)`. The first loop sums `k` values. The second loop slides across the remaining `n - k` values.
+* **Extra space:** `O(1)`. The function stores only a few scalar numbers.
 
 ---
 
 ### 3.2 Find All Anagrams in a String
 
 #### 3.2.1 Problem Statement
-Given strings `s` and `p`, return the start positions of every group in `s` that uses the same letters as `p`, in any order.
+Given strings `s` and `p`, return all starting indices of substrings in `s` that are anagrams of `p`.
 
-An **anagram** uses the same letters the same number of times, but the letters may be in a different order.
+An **anagram** is a word formed by rearranging the letters of another word, using all original letters exactly once.
 
-* **Input:** `s = "cbaebabacd"`, `p = "abc"` -> **Output:** `[0, 6]` (The groups `"cba"` and `"bac"` use the same letters as `"abc"`.)
-* **Input:** `s = "abab"`, `p = "ab"` -> **Output:** `[0, 1, 2]`
-* **Input:** `s = "hello"`, `p = "world"` -> **Output:** `[]`
-* **Input limits:** 1 to 30,000 lowercase letters in each string.
+* **Input:** `s = "cbaebabacd"`, `p = "abc"` $\to$ **Output:** `[0, 6]` (Substrings `"cba"` at index 0 and `"bac"` at index 6 use the exact same letters as `"abc"`.)
+* **Input:** `s = "abab"`, `p = "ab"` $\to$ **Output:** `[0, 1, 2]`
+* **Input:** `s = "hello"`, `p = "world"` $\to$ **Output:** `[]`
+* **Input limits:** 1 to 30,000 lowercase English letters in each string.
 
 #### 3.2.2 How to Think About It
-For `p = "abc"`, look at groups of three letters in `s`. The first group, `"cba"`, has one `a`, one `b`, and one `c`, so save its start position. When the group moves, remove the letter that leaves and add the one that enters. Save a position whenever the letter counts match.
+For `p = "abc"`, picture sliding a 3-character cardboard cutout across `s`.
+- First window (`"cba"`): Has one `a`, one `b`, one `c`. It matches! Record index `0`.
+- Slide right by 1 character: Drop `'c'`, pull in `'e'`. The counts no longer match.
+- Keep sliding. Whenever the counts match `p`'s counts, record the window's starting index `i - k + 1`.
 
 #### 3.2.3 Brute Force Approach & Bottleneck
-The slow method cuts out every group of length `k`, sorts its letters, and compares it with sorted `p`:
+
+The slow method extracts every substring of length `k`, sorts its letters, and compares it with sorted `p`:
 
 ```javascript
+// Node.js code
+"use strict";
+
 function findAnagramsBrute(s, p) {
   const result = [];
   const k = p.length;
   const sortedP = p.split("").sort().join("");
 
   for (let i = 0; i <= s.length - k; i++) {
-    // ❌ Slices and sorts every substring
+    // Slices and sorts every substring (O(k log k))
     if (s.slice(i, i + k).split("").sort().join("") === sortedP) {
       result.push(i);
     }
   }
   return result;
 }
+
+console.log(findAnagramsBrute("cbaebabacd", "abc")); // [ 0, 6 ]
 ```
 
-* **The slow part:** Sorting every group takes `O(k log k)` time. Doing this for all groups takes `O(n * k log k)` time and creates many temporary strings.
+* **The slow part:** Slicing and sorting every substring takes $O(k \log k)$ time per window. For $n$ windows, this explodes to $O(n \times k \log k)$ and creates countless short-lived temporary strings.
 
 #### 3.2.4 The Pattern Insight
-Do not sort each group. Count the letters instead.
-* The group size is `p.length`.
-* Use one 26-number array for `p` and one for the current group.
-* When the window moves, subtract the leaving letter and add the entering letter.
-* Compare the 26 counts. Since there are always 26 lowercase letters, this check takes a fixed amount of work.
+Instead of sorting strings, track character frequencies:
+* The window size is fixed at `k = p.length`.
+* Allocate two 26-slot frequency arrays (`pCount` and `sCount`).
+* Fill the counts for the first window.
+* As the window slides: subtract the count of the character that left (`s[i - k]`) and increment the count of the character that entered (`s[i]`).
+* Compare the two arrays. Comparing 26 numbers takes constant $O(1)$ time.
 
 #### 3.2.5 Pseudocode
 
@@ -340,7 +446,10 @@ FUNCTION FindAnagrams(s, p):
 #### 3.2.6 Optimal Solution
 
 ```javascript
-// ✅ CORRECT: Keeps letter counts and updates them as the window moves.
+// Node.js code
+"use strict";
+
+// ✅ CORRECT: Keeps letter counts and updates them as the window moves (O(n) time, O(1) space).
 function findAnagrams(s, p) {
   const result = [];
   if (typeof s !== "string" || typeof p !== "string" || s.length < p.length) {
@@ -352,7 +461,7 @@ function findAnagrams(s, p) {
   const sCount = new Int32Array(26);
   const aCode = 97; // 'a'.charCodeAt(0)
 
-  // Count letters in p and in the first group of s.
+  // Step 1: Count letters in p and in the first window of s.
   for (let i = 0; i < k; i++) {
     pCount[p.charCodeAt(i) - aCode]++;
     sCount[s.charCodeAt(i) - aCode]++;
@@ -362,10 +471,10 @@ function findAnagrams(s, p) {
     result.push(0);
   }
 
-  // Move the window across the rest of s.
+  // Step 2: Slide the window across the rest of s.
   for (let i = k; i < s.length; i++) {
-    sCount[s.charCodeAt(i) - aCode]++;       // Add the new letter.
-    sCount[s.charCodeAt(i - k) - aCode]--;   // Remove the old letter.
+    sCount[s.charCodeAt(i) - aCode]++;       // Add entering character
+    sCount[s.charCodeAt(i - k) - aCode]--;   // Remove leaving character
 
     if (arraysEqual(pCount, sCount)) {
       result.push(i - k + 1);
@@ -375,7 +484,7 @@ function findAnagrams(s, p) {
   return result;
 }
 
-// Check the counts for all 26 lowercase letters.
+// Check the counts for all 26 lowercase English letters.
 function arraysEqual(a, b) {
   for (let i = 0; i < 26; i++) {
     if (a[i] !== b[i]) return false;
@@ -392,49 +501,82 @@ console.log(findAnagrams("hello", "world"));     // []
 #### 3.2.7 Common Anti-Pattern
 
 ```javascript
-// ❌ ANTI-PATTERN: Makes a new Map for every group.
+// Node.js code
+"use strict";
+
+// ❌ ANTI-PATTERN: Allocates a new Map for every window position.
 function buggyFindAnagramsMap(s, p) {
   const result = [];
-  // This repeats the counting work for every group.
-  for (let i = 0; i <= s.length - p.length; i++) {
+  const k = p.length;
+
+  for (let i = 0; i <= s.length - k; i++) {
     const map = new Map();
-    for (let j = i; j < i + p.length; j++) {
+    for (let j = i; j < i + k; j++) {
       map.set(s[j], (map.get(s[j]) || 0) + 1);
     }
-    // Checking equality with p requires additional iteration...
+    // Re-scanning and allocating new Map objects on every slide wastes O(n * k) work.
   }
   return result;
 }
 ```
-* **Why it is slow:** Making a new `Map` for every group repeats the counting work. Keep and update one set of counts as the window moves.
+* **Why it fails under pressure:** Creating a new `Map` inside the loop re-counts all $k$ items and produces high memory churn. Reuse a single fixed-size 26-slot frequency array with rolling updates.
 
 #### 3.2.8 Complexity Derivation
-* **Time:** `O(n)`, where `n = s.length`. Count the first group, then check each next group once. Comparing counts checks the same 26 letters each time.
-* **Extra space:** `O(1)`. The function uses two arrays with 26 slots each.
+* **Time:** `O(n)`, where $n$ is `s.length`. Initializing takes $O(k)$ time. Each of the $n - k$ window slides performs $O(1)$ count updates and 26 comparisons ($O(26) = O(1)$).
+* **Extra space:** `O(1)`. The two 26-slot arrays use a fixed 52 slots of memory regardless of string length.
 
 ---
 
 ### 3.3 Permutation in String
 
 #### 3.3.1 Problem Statement
-Given strings `s1` and `s2`, return `true` if some group in `s2` has the same letters as `s1`. Otherwise, return `false`.
+Given two strings `s1` and `s2`, return `true` if `s2` contains a permutation of `s1`. Otherwise, return `false`.
 
-* **Input:** `s1 = "ab"`, `s2 = "eidbaooo"` -> **Output:** `true` (`"ba"` has the same letters as `"ab"`.)
-* **Input:** `s1 = "ab"`, `s2 = "eidboaoo"` -> **Output:** `false`
-* **Input:** `s1 = "adc"`, `s2 = "dcda"` -> **Output:** `true`
-* **Input limits:** 1 to 10,000 lowercase letters in each string.
+In other words, return `true` if any substring of length `s1.length` in `s2` has the exact same character counts as `s1`.
+
+* **Input:** `s1 = "ab"`, `s2 = "eidbaooo"` $\to$ **Output:** `true` (Substring `"ba"` at index 3 is a permutation of `"ab"`.)
+* **Input:** `s1 = "ab"`, `s2 = "eidboaoo"` $\to$ **Output:** `false`
+* **Input:** `s1 = "adc"`, `s2 = "dcda"` $\to$ **Output:** `true`
+* **Input limits:** 1 to 10,000 lowercase English letters in each string.
 
 #### 3.3.2 How to Think About It
-Every rearrangement of `s1` has the same length and the same letter counts. Check each group of that length in `s2`. If its letter counts match, return `true`.
+This is the **early-exit boolean counterpart** of Problem 3.2:
+- Problem 3.2 collects **every** matching index into an array.
+- Problem 3.3 stops and returns `true` the very moment the first match is found.
 
 #### 3.3.3 Brute Force Approach & Bottleneck
-Generating all possible rearrangements takes `O(k!)` time. With 10 letters, there are more than 3.6 million possible arrangements. Counting letters in each moving group avoids making them all.
+
+Generating all possible permutations of `s1` takes $O(k!)$ factorial time. For a 10-letter string, $10! = 3{,}628{,}800$ strings. Even sorting every substring of `s2` takes $O(n \times k \log k)$:
+
+```javascript
+// Node.js code
+"use strict";
+
+function checkInclusionBrute(s1, s2) {
+  if (s1.length > s2.length) return false;
+  const k = s1.length;
+  const sortedTarget = s1.split("").sort().join("");
+
+  for (let i = 0; i <= s2.length - k; i++) {
+    if (s2.slice(i, i + k).split("").sort().join("") === sortedTarget) {
+      return true;
+    }
+  }
+  return false;
+}
+
+console.log(checkInclusionBrute("ab", "eidbaooo")); // true
+console.log(checkInclusionBrute("ab", "eidboaoo")); // false
+```
+
+* **The slow part:** Slicing and sorting each substring repeats work that only changes by one entering and one leaving character.
 
 #### 3.3.4 The Pattern Insight
-Use a fixed window with size `s1.length`:
-* Count the letters in `s1` and in the first group of `s2`.
-* Move the group across `s2`, updating only the two changed letter counts.
-* Return `true` if the counts match. If no group matches, return `false`.
+Use a fixed window of size `k = s1.length`:
+* Count letters in `s1` and in the first window of `s2`.
+* If they match, return `true` immediately.
+* Slide the window across `s2`. If at any point the counts match, exit early with `true`.
+* If the loop finishes without a match, return `false`.
 
 #### 3.3.5 Pseudocode
 
@@ -464,7 +606,10 @@ FUNCTION CheckInclusion(s1, s2):
 #### 3.3.6 Optimal Solution
 
 ```javascript
-// ✅ CORRECT: Moves a fixed-size window and compares letter counts.
+// Node.js code
+"use strict";
+
+// ✅ CORRECT: Fixed sliding window with early-exit validation (O(n) time, O(1) space).
 function checkInclusion(s1, s2) {
   if (typeof s1 !== "string" || typeof s2 !== "string" || s1.length > s2.length) {
     return false;
@@ -475,7 +620,7 @@ function checkInclusion(s1, s2) {
   const count2 = new Int32Array(26);
   const aCode = 97;
 
-  // Count letters in s1 and in the first window.
+  // Step 1: Count letters in s1 and in the first window of s2.
   for (let i = 0; i < k; i++) {
     count1[s1.charCodeAt(i) - aCode]++;
     count2[s2.charCodeAt(i) - aCode]++;
@@ -483,12 +628,12 @@ function checkInclusion(s1, s2) {
 
   if (matches26(count1, count2)) return true;
 
-  // Move the window across s2.
+  // Step 2: Slide the window across s2 with early-exit.
   for (let i = k; i < s2.length; i++) {
-    count2[s2.charCodeAt(i) - aCode]++;
-    count2[s2.charCodeAt(i - k) - aCode]--;
+    count2[s2.charCodeAt(i) - aCode]++;       // Add entering character
+    count2[s2.charCodeAt(i - k) - aCode]--;   // Remove leaving character
 
-    if (matches26(count1, count2)) return true;
+    if (matches26(count1, count2)) return true; // Early exit on match!
   }
 
   return false;
@@ -510,21 +655,31 @@ console.log(checkInclusion("adc", "dcda"));     // true
 #### 3.3.7 Common Anti-Pattern
 
 ```javascript
-// ❌ ANTI-PATTERN: Generates every possible letter order.
+// Node.js code
+"use strict";
+
+// ❌ ANTI-PATTERN: Inefficient sorting and heavy substring allocations.
 function buggyCheckInclusion(s1, s2) {
-  // The number of arrangements grows very quickly.
-  const permutations = generatePermutations(s1);
-  for (const perm of permutations) {
-    if (s2.includes(perm)) return true;
+  if (s1.length > s2.length) return false;
+  const k = s1.length;
+  const targetSorted = s1.split("").sort().join("");
+
+  for (let i = 0; i <= s2.length - k; i++) {
+    // Allocates new strings and sorts them on every step
+    if (s2.slice(i, i + k).split("").sort().join("") === targetSorted) {
+      return true;
+    }
   }
   return false;
 }
+
+console.log(buggyCheckInclusion("ab", "eidbaooo")); // true, but slow on large inputs
 ```
-* **Why it is a poor fit:** The number of arrangements grows very quickly. Counting letters in each window is simpler and does not create all those strings.
+* **Why it fails under pressure:** Sorting each substring incurs $O(n \times k \log k)$ runtime and heavy heap churn. The sliding frequency array avoids all substring allocations.
 
 #### 3.3.8 Complexity Derivation
-* **Time:** `O(n)`, where `n` is the length of `s2`. Count the first group, then check each next group once.
-* **Extra space:** `O(1)`. The function uses two arrays with 26 slots each.
+* **Time:** `O(n)`, where $n$ is `s2.length`. Setting up the counts takes $O(k)$ time. Sliding the window takes $(n - k) \times 26$ steps in the worst case, completing in linear time with potential immediate early exit.
+* **Extra space:** `O(1)`. Uses two fixed 26-slot typed arrays.
 
 ---
 

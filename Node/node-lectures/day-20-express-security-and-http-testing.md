@@ -6,13 +6,6 @@
 
 </nav>
 
-## Prerequisites
-
-Before diving into security controls and HTTP testing, review:
-- [Day 09: Node HTTP Fundamentals](day-09-node-http-fundamentals.md) for HTTP protocol headers and keep-alive connections.
-- [Day 12: Testing, Diagnostics, Observability, and Shutdown](day-12-testing-diagnostics-observability-and-shutdown.md) for native `node:test` suites and ephemeral ports.
-- [Day 14: Express Middleware and Request Flow](day-14-express-middleware-and-request-flow.md) for middleware pipeline execution order.
-- [Day 19: Authentication and Authorization Boundaries](day-19-authentication-and-authorization-boundaries.md) for 401 and 403 authorization guards.
 ---
 
 ## Core Concepts
@@ -36,8 +29,6 @@ Incoming Request -> [Helmet Middleware Suite] -> Sets Security Headers -> Respon
 ---
 
 ### 2. CORS Mechanics and Preflight Negotiations
-
-> **CORS**: Cross-Origin Resource Sharing; a browser-enforced security protocol that dictates whether web pages can read HTTP responses from foreign origins.
 
 CORS is an opt-in mechanism enforced by browsers. It allows web applications hosted on Origin A (`https://app.frontend.com`) to read responses from Origin B (`https://api.backend.com`):
 
@@ -136,7 +127,7 @@ Score = Timestamp in Milliseconds | Member = Unique Request ID / Nonce
 
 ### 5. Deterministic Integration Testing via Ephemeral Ports
 
-> **Ephemeral Port (Port 0)**: Instructing the OS kernel to assign an unused random high port by passing port `0` to `server.listen(0)`.
+**Ephemeral Port (Port 0):** Instructing the OS kernel to assign an unused random high port by passing port `0` to `server.listen(0)`.
 
 Unit tests with mocks cannot verify that middleware order, header parsers, CORS preflights, and error handlers work together correctly.
 

@@ -6,13 +6,6 @@
 
 </nav>
 
-## Prerequisites
-
-Before diving into authentication and authorization boundaries, review:
-- [Day 06: Buffers, Encodings, and Serialization](day-06-buffers-encodings-and-serialization.md) for binary buffers and Base64URL string encodings.
-- [Day 13: Express Application Structure](day-13-express-application-structure.md) for separating transport controllers from domain services.
-- [Day 14: Express Middleware and Request Flow](day-14-express-middleware-and-request-flow.md) for pipeline execution and request short-circuiting.
-- [Day 17: Async Express and Centralized Errors](day-17-async-express-and-centralized-errors.md) for `UnauthorizedError` (401) and `ForbiddenError` (403).
 ---
 
 ## Core Concepts
@@ -102,9 +95,9 @@ If an attacker steals a refresh token and uses it to obtain a new pair, the legi
 
 ### 4. Broken Object Level Authorization (BOLA / IDOR)
 
-> **BOLA / IDOR**: Broken Object Level Authorization (Insecure Direct Object Reference); an exploit where an attacker accesses resources belonging to other users by tampering with an ID.
+**BOLA / IDOR:** Broken Object Level Authorization (Insecure Direct Object Reference); an exploit where an attacker accesses resources belonging to other users by tampering with an ID.
 
-> **Authorization (AuthZ)**: The process of verifying whether an authenticated caller possesses permission to perform a specific action on a resource.
+**Authorization (AuthZ):** The process of verifying whether an authenticated caller possesses permission to perform a specific action on a resource.
 
 BOLA (formerly IDOR) is ranked by OWASP as the #1 vulnerability in API security. It occurs when an API endpoint relies on user-supplied IDs to locate resources without verifying ownership:
 
@@ -133,7 +126,7 @@ app.get('/invoices/:id', authenticate, async (req, res) => {
 });
 ```
 
-> **Security Rule**: Returning `404 Not Found` instead of `403 Forbidden` for inaccessible private resources prevents attackers from enumerating valid resource IDs.
+**Security Rule:** Returning `404 Not Found` instead of `403 Forbidden` for inaccessible private resources prevents attackers from enumerating valid resource IDs.
 
 ---
 
@@ -171,7 +164,7 @@ export function timingSafeCompare(a, b) {
 
 ### 1. Robust JWT Authentication Middleware with Asymmetric Verification
 
-> **Authentication (AuthN)**: The process of verifying the claimed identity of a caller (e.g. validating a password, JWT, or session cookie).
+**Authentication (AuthN):** The process of verifying the claimed identity of a caller (e.g. validating a password, JWT, or session cookie).
 
 Verifying JWT bearer tokens using `node:crypto` and handling expiration gracefully.
 
@@ -316,7 +309,7 @@ export function requireOwnership(resourceIdExtractor) {
 
 ### 3. Refresh Token Rotation with Reuse Detection
 
-> **Refresh Token Rotation**: An auth strategy where every refresh operation issues a brand-new refresh token and invalidates the previous one immediately.
+**Refresh Token Rotation:** An auth strategy where every refresh operation issues a brand-new refresh token and invalidates the previous one immediately.
 
 Implementing an atomic token family lifecycle in memory/database.
 

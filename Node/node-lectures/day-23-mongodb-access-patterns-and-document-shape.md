@@ -6,12 +6,6 @@
 
 </nav>
 
-## Prerequisites
-
-Before diving into document design, review:
-- [Day 18: API Contracts, Pagination, and Idempotency](day-18-api-contracts-pagination-and-idempotency.md) for cursor pagination and sub-resource modeling.
-- [Day 21: MongoDB Driver Lifecycle and BSON](day-21-mongodb-driver-lifecycle-and-bson.md) for BSON size limits, `ObjectId`, and `Decimal128`.
-- [Day 22: MongoDB CRUD from Node](day-22-mongodb-crud-from-node.md) for `$push`, `$addToSet`, and atomic single-document updates.
 ---
 
 ## Core Concepts
@@ -46,9 +40,9 @@ Single B-Tree index seek! Entire user profile read in 1ms!
 
 Choosing between Embedding and Referencing is determined by relationship cardinality and data lifecycle:
 
-> **Referencing**: Storing the `_id` of a related document in another collection, resolved via application joins or `$lookup`.
+**Referencing:** Storing the `_id` of a related document in another collection, resolved via application joins or `$lookup`.
 
-> **Embedding**: Storing related sub-entities directly inside the parent document as nested BSON objects or arrays.
+**Embedding:** Storing related sub-entities directly inside the parent document as nested BSON objects or arrays.
 
 ```text
 Relationship Cardinality Guide:
@@ -70,7 +64,7 @@ Relationship Cardinality Guide:
 
 ### 3. The 16MB Limit and the Unbounded Array Anti-Pattern
 
-> **Unbounded Array**: An array within a document that grows indefinitely over time without a fixed maximum capacity.
+**Unbounded Array:** An array within a document that grows indefinitely over time without a fixed maximum capacity.
 
 MongoDB enforces a strict **16MB limit per BSON document**. 
 
@@ -131,7 +125,7 @@ Supports continuous, zero-downtime application deployments without running block
 
 ### 1. The Extended Reference Pattern for E-Commerce Orders
 
-> **Extended Reference**: Denormalizing a few immutable or slow-changing fields from a referenced entity directly into the host document.
+**Extended Reference:** Denormalizing a few immutable or slow-changing fields from a referenced entity directly into the host document.
 
 Storing an immutable customer snapshot inside an order document.
 
@@ -187,7 +181,7 @@ export class OrderService {
 
 ### 2. The Subset Pattern: Bounded Embedded Reviews
 
-> **Subset Pattern**: Embedding only the most frequently accessed subset of data (e.g. top 5 reviews) in the main document, storing the rest in a separate collection.
+**Subset Pattern:** Embedding only the most frequently accessed subset of data (e.g. top 5 reviews) in the main document, storing the rest in a separate collection.
 
 Embedding the 5 most recent reviews in the Product document while storing all historical reviews in a separate collection.
 

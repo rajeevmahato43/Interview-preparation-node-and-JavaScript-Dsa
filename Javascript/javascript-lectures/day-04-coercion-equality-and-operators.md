@@ -20,31 +20,12 @@ By the end of this lecture you should be able to:
 - Predict relational comparisons between numbers and strings (such as `"20" < "3"`).
 - Prevent security vulnerabilities and data corruption caused by string-based query parameters and environment variables in Node.js.
 
-**Prerequisites:** [Day 03 – Values, Types, and Literals](day-03-values-types-and-literals.md) (primitive types, `NaN`, floating-point numbers, object identity).
+## 1. Explicit Conversion vs Implicit Coercion
 
----
+- **Explicit conversion:** You change the type on purpose using `Number(val)`, `String(val)`, or `Boolean(val)`.
+- **Implicit coercion:** JavaScript automatically converts the type behind your back to make math or comparisons work (like `"5" - 2` becoming `3`).
 
-## Quick Vocabulary Card
-
-| Term | Definition |
-| :--- | :--- |
-| **Explicit Conversion** | Intentionally converting a value from one type to another using built-in functions (e.g., `Number(val)`, `String(val)`). |
-| **Implicit Coercion** | JavaScript automatically converting a value's type behind the scenes to fulfill an operation (e.g., `"4" - 2`). |
-| **Truthiness** | The boolean value produced when an arbitrary value is evaluated in a boolean context. |
-| **Falsy** | A value that converts to `false` in a boolean context. There are exactly 8 falsy values in JavaScript. |
-| **Nullish** | A value that is strictly either `null` or `undefined`. |
-| **Short-Circuiting** | Stopping the evaluation of a logical expression as soon as the final result is determined. |
-| **Strict Equality (`===`)** | Compares operands without type conversion. Returns `true` only if both type and value match. |
-| **Loose Equality (`==`)** | Converts operands to a common type before comparing them according to language rules. |
-
----
-
-## 1. Explicit Conversion vs. Implicit Coercion
-
-**Explicit conversion** occurs when you intentionally cast a value using language primitives like `Number()`, `String()`, or `Boolean()`. **Implicit coercion** occurs when JavaScript automatically converts a type under the hood during operations like addition, subtraction, or condition evaluation.
-
-> **Analogy for Implicit Coercion:**
-> Implicit coercion is like a cheap universal power adapter that attempts to bend, file down, or jam any electrical plug into any wall socket. Occasionally it works, but more often it sparks, damages the appliance, or blows a fuse without warning. Explicit conversion is like verifying the voltage on the label before plugging it in.
+> **Analogy:** Explicit conversion is checking the plug voltage before plugging it in. Implicit coercion is using a cheap power adapter that forces a square plug into a round wall socket. It might work, or it might blow a fuse.
 
 ### Explicit String, Number, and Boolean Conversion
 

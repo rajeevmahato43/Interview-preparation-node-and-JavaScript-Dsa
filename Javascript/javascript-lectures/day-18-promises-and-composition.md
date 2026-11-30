@@ -18,31 +18,20 @@ By the end of this lecture, you should be able to:
 - Architect robust resource cleanup and cooperative cancellation using `AbortController` alongside promise chains.
 - Debug unhandled rejections, silent promise dropouts, and executor execution ordering traps.
 
----
-
-## Vocabulary Card
-
-| Term | Plain Definition | Everyday Analogy |
-| :--- | :--- | :--- |
-| **Promise** | An object representing the eventual completion (or failure) of an asynchronous operation and its resulting value. | A restaurant buzzer given to you while waiting for a table; it blinks when the table is ready or buzzes red if the kitchen closed. |
-| **Settled** | The permanent terminal state of a promise, which has transitioned to either `fulfilled` or `rejected`. | A sealed court verdict that cannot be reopened, renegotiated, or modified. |
-| **Executor Function** | The callback `(resolve, reject) => {}` passed to `new Promise(...)`, which executes **synchronously** immediately upon creation. | The ignition sequence that fires up the engine the instant you turn the car key. |
-| **Thenable** | Any object or function that defines a callable `.then()` method conforming to the Promises/A+ protocol. | A universal foreign electrical adapter that allows third-party plugs to fit into standard wall outlets. |
-| **Promise Combinator** | A static utility (`all`, `allSettled`, `race`, `any`) that accepts an iterable of promises and aggregates their outcomes into a single unified promise. | A relay team coach judging whether all runners finished, who crossed the line first, or if at least one runner won. |
-| **Bounded Concurrency** | An execution pattern that constrains the maximum number of active asynchronous operations running simultaneously to a fixed limit $N$. | A nightclub bouncer admitting new guests only when earlier guests exit to prevent exceeding room capacity. |
-
----
-
 ## Core Concepts
 
-### 1. The Promise Lifecycle and Settlement Immutability
+### 1. Promise Lifecycle and Settlement Immutability
 
-A Promise is a state machine with three mutually exclusive states:
-1. `pending`: Initial state; neither fulfilled nor rejected.
-2. `fulfilled`: Operation completed successfully with a resulting `value`.
-3. `rejected`: Operation failed with an associated `reason` (typically an `Error`).
+A **Promise** is a container for a value that will arrive in the future (or fail with an error).
+It has exactly three states:
+1. `pending`: Working; waiting for result.
+2. `fulfilled`: Operation succeeded with a resulting `value`.
+3. `rejected`: Operation failed with an `Error` reason.
 
-Settlement is **irreversible**. Once a promise transitions from `pending` to `fulfilled` or `rejected`, all subsequent calls to `resolve()` or `reject()` are silently ignored.
+Settlement is **permanent and irreversible**. Once a promise becomes fulfilled or rejected, calling `resolve()` or `reject()` again is silently ignored.
+
+> [!WARNING]
+> **Synchronous Executor Trap:** The function you pass into `new Promise((resolve, reject) => { ... })` runs **immediately and synchronously**. Only the `.then()` / `.catch()` callbacks wait in the microtask queue!
 
 ```javascript
 // Node.js code
@@ -151,6 +140,34 @@ Promise.race([p1, p2]).then(console.log); // "Service A"
 Promise.any([p2, p3]).then((fastestSuccess) => {
   console.log("Fastest success:", fastestSuccess); // "Service C"
 });
+```
+
+### 6. External Promise Control: `Promise.withResolvers()` (ES2024)
+
+Prior to ES2024, resolving or rejecting a promise from outside its executor required extracting `resolve` and `reject` into outer variables:
+
+```javascript
+// ❌ Old awkward boilerplate:
+let externalResolve, externalReject;
+const manualPromise = new Promise((res, rej) => {
+  externalResolve = res;
+  externalReject = rej;
+});
+```
+
+ES2024 standardized `Promise.withResolvers()`, returning `{ promise, resolve, reject }` directly in a single call without nesting:
+
+```javascript
+// Node.js code
+// ✅ Modern ES2024 Promise.withResolvers
+const { promise, resolve, reject } = Promise.withResolvers();
+
+// External event, timer, or socket callback can resolve or reject directly:
+setTimeout(() => {
+  resolve({ status: "connected", peerId: "peer_789" });
+}, 50);
+
+promise.then((res) => console.log("Resolved via withResolvers:", res.peerId));
 ```
 
 ---
@@ -311,6 +328,57 @@ async function fetchWithTimeout(url, timeoutMs) {
 ```
 
 ---
+
+## AggregateError and Thenable Edge Cases
+
+`Promise.any()` rejects with `AggregateError` when every input rejects.
+The original errors are in `.errors`.
+
+```javascript
+// Node.js code
+async function run() {
+  try {
+    await Promise.any([
+      Promise.reject(new Error("Timeout")),
+      Promise.reject(new Error("Offline")),
+    ]);
+  } catch (error) {
+    console.log(error instanceof AggregateError); // true
+    console.log(error.errors.map((item) => item.message));
+  }
+}
+
+run();
+```
+
+A thenable is an object with a callable `then` method.
+Promise resolution adopts its result.
+
+```javascript
+// Node.js code
+const thenable = {
+  then(resolve) {
+    resolve(42);
+  },
+};
+
+Promise.resolve(thenable).then((value) => console.log(value)); // 42
+
+const broken = {
+  get then() {
+    throw new Error("Cannot read then");
+  },
+};
+
+Promise.resolve(broken).catch((error) => console.log(error.message));
+// Cannot read then
+```
+
+Attach rejection handling as soon as a promise is created.
+Do not leave a rejected promise idle.
+
+> [!NOTE]
+> Returning a promise from `.then()` waits for that promise before moving to the next step.
 
 ## Tricky Points and Gotchas
 

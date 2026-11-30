@@ -1,75 +1,60 @@
-# Day 3: Replication, Partitioning, Consistency, and Search
+# Day 3: Replication, Sharding, Transactions, Consistency, Search, and Backups
 
-Quick review of main-course lectures 15–20. Covers replication topologies, read-after-write consistency, database sharding strategies, transaction isolation levels, CAP/PACELC theorems, CQRS read models, and disaster recovery metrics.
+Fast recall notes for main-course lectures 15–20. Covers replication and read scaling, sharding and hot partitions, ACID isolation, CAP/PACELC, CQRS/search read models, and backup/recovery.
 
-## Replication, sharding, and transactional integrity
+## Replication, sharding, and transactions
 
-**1. Database replication topologies and read-after-write**
+**1. Replication and read-after-write consistency**
 
-- *Single-Leader (Primary-Replica):* All writes go to Leader; Leader replicates to Read Replicas asynchronously or semi-synchronously. Allows scaling read throughput.
-- *Replication Lag & Read-Your-Writes Consistency:* If a user edits their profile and immediately views it, reading an asynchronous replica shows stale data. Solutions: route the modifying user's reads to the Primary for 60 seconds, or track transaction log sequence numbers (LSN).
-- *Leaderless Quorum ($R + W > N$):* In Dynamo-style stores (Cassandra), writing to $W$ replicas and reading from $R$ replicas guarantees at least one replica contains the latest write if $R + W > N$ (where $N$ is total replicas).
+- **Primary-Replica:** Writes go to Primary; Replicas scale reads. Sync replication adds write latency; async replication creates **replication lag** (stale reads).
+- **Read-your-writes:** After a user updates data, route that user's reads to Primary briefly (or check replica LSN) so they see their own edit.
+- **Failover & Quorum:** Promote a replica on Primary failure (risk of lost unshipped async writes). In leaderless Dynamo stores, **$R + W > N$** guarantees overlap between read and write quorums.
 
-**2. Sharding and partition key selection**
+**2. Vertical vs horizontal partitioning (sharding)**
 
-Horizontal partitioning splits rows across independent database nodes.
-- *Hash-Based Partitioning:* Hash of Shard Key modulo $N$ distributes writes uniformly, preventing hotspots.
-- *Range-Based Partitioning:* Groups consecutive ranges together (e.g. date intervals). Enables range scans, but writes for current time hotspot on the latest partition.
-- *Scatter-Gather Queries:* Queries omitting the Shard Key must execute across all shards in parallel and merge results at the coordinator, drastically increasing latency.
+- **Hash sharding (`hash(key) % N` or consistent hashing):** Spreads writes evenly, avoids hot ranges, but cannot do fast cross-shard range scans.
+- **Range sharding:** Good for time/ID range scans, but current timestamps create hot partitions.
+- **Key rule:** Pick a high-cardinality shard key matching your main query; queries missing the shard key force slow **scatter-gather** across all shards. Resharding needs consistent hashing or virtual shards to minimize data movement.
 
-```text
-User Table Partitioned by user_id:
-Shard 1: user_id % 3 == 0  [Server A]
-Shard 2: user_id % 3 == 1  [Server B]
-Shard 3: user_id % 3 == 2  [Server C]
-```
+**3. Transactions, optimistic concurrency, and isolation**
 
-**3. Transaction isolation levels and write skew**
+- **Optimistic vs Pessimistic:** Optimistic concurrency uses a `version` check (`WHERE id = $1 AND version = $2`) for low-conflict writes; pessimistic locks (`FOR UPDATE`) block conflicting writes directly.
+- **Isolation levels:** `Read Committed` (no dirty reads) $\to$ `Repeatable Read` / Snapshot (fixed start snapshot) $\to$ `Serializable` (prevents **write skew**—e.g., two doctors both going off-call when one must stay). Avoid distributed **2PC** across services because a coordinator crash locks participants.
 
-ACID transactions protect data invariants.
-- *Read Committed:* Prevents dirty reads; read queries see only committed data.
-- *Repeatable Read (Snapshot Isolation):* Readers see a consistent snapshot of the DB at transaction start; prevents non-repeatable reads.
-- *Serializable:* Strictest isolation; prevents phantom reads and *Write Skew* (e.g., two doctors simultaneously going off-call when at least one doctor is required).
-- *Two-Phase Commit (2PC):* Distributed protocol with prepare and commit phases; blocking protocol—coordinator crash leaves participants locked.
-
-[Replication and read scaling](../../SystemDesign/system-design-lectures/day-15-replication-and-read-scaling.md) | [Partitioning and sharding](../../SystemDesign/system-design-lectures/day-16-partitioning-and-sharding.md) | [Transactions and data integrity](../../SystemDesign/system-design-lectures/day-17-transactions-and-data-integrity.md)
+**Full lectures:** [Replication](../../SystemDesign/system-design-lectures/day-15-replication-and-read-scaling.md) | [Sharding](../../SystemDesign/system-design-lectures/day-16-partitioning-and-sharding.md) | [Transactions and integrity](../../SystemDesign/system-design-lectures/day-17-transactions-and-data-integrity.md)
 
 ## Consistency models, search, and recovery
 
-**1. Consistency models and the PACELC theorem**
+**1. Consistency models and CAP / PACELC**
 
-- *CAP Theorem:* Under a network partition ($P$), a distributed system must choose between Availability ($A$, every non-failing node returns non-error response) and Consistency ($C$, linearizability / single up-to-date copy).
-- *PACELC Theorem:* Expands CAP to non-partition states: If Partition ($P$), choose Availability ($A$) or Consistency ($C$); Else ($E$), choose Latency ($L$) or Consistency ($C$). (e.g. MongoDB is PC/EC; Cassandra is PA/EL).
+- **CAP:** During a **network partition (P)**, choose **Consistency (C, linearizable—every read sees latest write)** or **Availability (A, every reachable node answers)**.
+- **PACELC:** Even without partitions (**E**), choose **Latency (L)** vs **Consistency (C)**.
+- **User-level models:** **Read-your-writes** (see own updates) and **Monotonic reads** (never jump backward to an older replica) are often enough without full linearizability.
 
-**2. CQRS and derived search models (Inverted Index)**
+**2. Search indexes and read models (CQRS)**
 
-Command Query Responsibility Segregation (CQRS) separates transactional write storage from specialized read views. Write changes are captured via Change Data Capture (CDC, e.g. Debezium reading Postgres WAL) and streamed via Kafka to Elasticsearch to build tokenized inverted indexes for full-text search.
+Separate transactional writes (Postgres) from full-text search/filtering (Elasticsearch using **inverted indexes** mapping tokens $\to$ doc IDs). Sync changes asynchronously via **CDC** (Debezium reading WAL $\to$ Kafka $\to$ search index). Expect small **indexing lag**; never treat the search index as the primary source of truth.
 
-```text
-[Client Write] ---> [PostgreSQL Primary]
-                           | (WAL / CDC Stream via Debezium)
-                           v
-                       [Kafka Event Bus]
-                           |
-                           v
-                     [Elasticsearch] <--- [Client Search Read]
-                     (Inverted Index)
-```
+**3. Data lifecycle, backups, RPO, and RTO**
 
-**3. Data lifecycle: RPO, RTO, and point-in-time recovery**
+- **RPO (Recovery Point Objective):** Max acceptable data loss in time (e.g., 5 minutes).
+- **RTO (Recovery Time Objective):** Max acceptable downtime to recover (e.g., 30 minutes).
+- **PITR (Point-in-Time Recovery):** Base snapshot + WAL log replay up to the exact second before a bad `DELETE`. Enforce retention/archival rules to control storage cost.
 
-- *RPO (Recovery Point Objective):* Maximum acceptable age of data lost during an outage (e.g. RPO = 5 minutes implies lost transactions cannot exceed 5 min).
-- *RTO (Recovery Time Objective):* Maximum acceptable downtime to restore system operation (e.g. RTO = 1 hour).
-- *Point-in-Time Recovery (PITR):* Restores full base backup plus replaying archived Write-Ahead Logs (WAL) up to the exact millisecond before failure.
+**Full lectures:** [Consistency and CAP](../../SystemDesign/system-design-lectures/day-18-consistency-models-and-cap.md) | [Search and read models](../../SystemDesign/system-design-lectures/day-19-search-and-read-models.md) | [Lifecycle, backup, and recovery](../../SystemDesign/system-design-lectures/day-20-data-lifecycle-backup-and-recovery.md)
 
-[Consistency models and CAP](../../SystemDesign/system-design-lectures/day-18-consistency-models-and-cap.md) | [Search and read models](../../SystemDesign/system-design-lectures/day-19-search-and-read-models.md) | [Data lifecycle and backup](../../SystemDesign/system-design-lectures/day-20-data-lifecycle-backup-and-recovery.md)
+## Quick summary
+
+- **Scale Data:** Replicate for reads (guard against lag with primary routing for recent writes); shard on high-cardinality query keys to avoid scatter-gather.
+- **Integrity:** Use Snapshot/Serializable or optimistic versioning locally; avoid distributed 2PC.
+- **CAP & Search:** Pick C or A under partitions (and L vs C normally); sync Postgres $\to$ CDC $\to$ Elasticsearch for search; maintain immutable PITR backups because replicas do not stop accidental deletes.
 
 ## Tricky points
 
 1. **Replication and sharding**
-   **1.1 Hotspotting celebrity keys:** Sharding tweets by `author_id` causes the shard hosting a celebrity with 100M followers to experience extreme read/write hotspots; split celebrity traffic using fan-out on read or dedicated caching tiers.
-   **1.2 Replication is not backup:** Asynchronous replication propagates human errors immediately (e.g. `DROP TABLE users` instantly replicates to all read replicas); immutable point-in-time snapshots are mandatory.
-
-2. **Distributed consistency**
-   **2.1 Eventual consistency guarantees:** "Eventual consistency" offers no bounds on when replicas converge; unless paired with monotonic reads or bounded staleness, successive reads by the same client may jump backward in time.
-   **2.2 2PC coordinator lock-in:** In Two-Phase Commit, if the coordinator fails during Phase 2 after participants vote YES, all participant nodes must hold database locks indefinitely, stalling throughput across the cluster.
+   - **1.1 Replicas are not backups:** A mistaken `DROP TABLE` or bad update replicates straight to every replica—only snapshots + WAL PITR recover deleted data.
+   - **1.2 Celebrity hot shard:** Sharding posts by `author_id` melts one shard when a celebrity posts; split hot keys or handle via separate read caches.
+2. **Consistency and transactions**
+   - **2.1 Write skew under Snapshot Isolation:** Two concurrent transactions read the same valid state and update *different* rows, breaking a shared invariant unless `Serializable` or `FOR UPDATE` is used.
+   - **2.2 Backward time travel on reads:** Hitting Replica A (caught up) then Replica B (lagging 10s) makes data disappear on refresh unless sticky-replica or LSN checks ensure monotonic reads.
+   - **2.3 Treating search as primary DB:** Elasticsearch is eventually consistent and lacks full ACID guarantees—always persist source-of-truth writes in your primary DB first.

@@ -6,11 +6,6 @@
 
 </nav>
 
-## Prerequisites
-
-- [Day 13: Express Application Structure](day-13-express-application-structure.md) — Application factories, routers, and module cohesion.
-- [Day 26: MongoDB in Express](day-26-mongodb-in-express.md) — Document repository layering.
-- [Day 32: PostgreSQL in Express](day-32-postgresql-in-express.md) — Relational repository layering and the Executor pattern.
 ---
 
 ## Core Concepts
@@ -85,8 +80,6 @@ A layered backend partitions responsibilities into horizontal strata with a unid
 
 ### 2. Dependency Inversion and Functional Dependency Injection
 
-> **Dependency Inversion (DIP)**: An architectural principle stating that high-level modules (business rules) must not depend on low-level modules (SQL drivers); both depend on abstractions.
-
 The **Dependency Inversion Principle (DIP)** states:
 > 1. High-level modules should not depend on low-level modules. Both should depend on abstractions.
 > 2. Abstractions should not depend on details. Details should depend on abstractions.
@@ -137,8 +130,6 @@ export function createUserService({ userRepository, emailGateway, logger }) {
 ---
 
 ### 3. The Composition Root
-
-> **Composition Root**: A single centralized location at application startup where all concrete infrastructure instances are wired into domain services.
 
 The **Composition Root** is the unique location in an application where the dependency graph is composed at process startup. In an Express application, this is typically `app.js` or `container.js`.
 
@@ -191,8 +182,6 @@ export function buildContainer(config) {
 ---
 
 ### 4. Data Transfer Objects (DTOs) vs Domain Entities vs Persistence Entities
-
-> **DTO (Data Transfer Object)**: A plain serializable object that carries data between processes or layers without containing business logic.
 
 A common defect in Express backends is passing database row objects directly out of route handlers as API JSON responses:
 
@@ -595,8 +584,6 @@ export function assembleMemberModule(pool, paymentGateway, logger) {
 ## Interview Questions
 
 ### 1. What is the "Fat Controller" anti-pattern in Node.js, and what specific architectural vulnerabilities does it introduce into a production system?
-
-> **Fat Controller**: An anti-pattern where HTTP route handlers execute input validation, database queries, business policy checks, and response formatting in a single function.
 
 The "Fat Controller" anti-pattern occurs when an HTTP route handler assumes multiple responsibilities: parsing request payloads, executing business logic and policy checks, querying database connections directly, orchestrating external network calls, and constructing responses.
 

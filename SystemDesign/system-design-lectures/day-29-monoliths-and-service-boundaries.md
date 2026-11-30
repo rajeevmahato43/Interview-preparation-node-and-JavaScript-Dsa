@@ -9,20 +9,6 @@
 - Identify evidence that a boundary should become a separately deployed service.
 - Explain why splitting code does not automatically reduce complexity.
 
-## Prerequisites
-
-- [Day 07: Architecture Diagrams and Design Artifacts](day-07-diagrams-and-architecture-communication.md)
-- [Day 17: Transactions and Data Integrity](day-17-transactions-and-data-integrity.md)
-- [Day 26: Sagas and Distributed Workflows](day-26-sagas-and-workflows.md)
-
-## Quick Vocabulary Card
-
-- **Monolith:** An application delivered as one deployable unit. It may still contain many internal modules.
-- **Modular monolith:** One deployable application whose modules have explicit interfaces and controlled dependencies.
-- **Microservice:** An independently deployable service with a bounded responsibility and an explicit communication contract.
-- **Service boundary:** A line of ownership around behavior and data, ideally aligned with a cohesive domain capability.
-- **Coordination cost:** Time and risk spent aligning teams, releases, contracts, and operations.
-
 ## Core Concepts
 
 Architecture is not a maturity ladder. A monolith can be well organized, and a collection of services can still be tightly coupled. Choose boundaries that reduce the cost of changing and operating the product for its workload and team.

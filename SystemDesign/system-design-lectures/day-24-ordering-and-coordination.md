@@ -9,20 +9,6 @@
 - Recognize the limits of leases and distributed locks during pauses and partitions.
 - Use fencing or version checks at the protected resource to reject stale owners.
 
-## Prerequisites
-
-- [Day 13: Asynchronous Processing and Message Queues](day-13-queues-and-asynchronous-processing.md)
-- [Day 16: Partitioning and Sharding](day-16-partitioning-and-sharding.md)
-- [Day 18: Consistency Models and CAP Trade-offs](day-18-consistency-models-and-cap.md)
-
-## Quick Vocabulary Card
-
-- **Ordering scope:** The set of operations for which relative order must be preserved, such as one account or conversation.
-- **Partition key:** A value used to route related records or messages to a partition.
-- **Lease:** A time-bounded claim to perform work that expires unless renewed.
-- **Fencing token:** A monotonically increasing generation number checked by the protected resource to reject work from an older owner.
-- **Split brain:** Two actors both believe they hold authority for the same resource.
-
 ## Core Concepts
 
 Coordination constrains concurrent work to preserve an invariant. Global order is expensive and often unnecessary. First ask which operations must be ordered, whether they commute, and what state transition must reject stale work. The roadmap’s [Day 24 entry](../system-design-roadmap.md#day-24-ordering-coordination-and-distributed-locks) links [Apache Kafka documentation](https://kafka.apache.org/documentation/) and Google's SRE guidance on [cascading failures](https://sre.google/sre-book/addressing-cascading-failures/); broker ordering and lock behavior must be verified for the actual system and settings.

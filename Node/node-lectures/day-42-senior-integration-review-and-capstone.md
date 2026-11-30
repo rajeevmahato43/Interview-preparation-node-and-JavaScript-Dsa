@@ -6,10 +6,6 @@
 
 </nav>
 
-## Prerequisites
-
-- Complete mastery of [Days 01 through 41](../node-roadmap.md).
-- A unified understanding of JavaScript asynchronous execution, Node.js runtime internals, PostgreSQL/MongoDB drivers, Express architectures, and production operations.
 ---
 
 ## Core Concepts
@@ -57,7 +53,7 @@ When interviewing for Senior, Staff, or Principal Backend roles, jumping immedia
 
 Senior engineers communicate using the **FRAME Methodology**:
 
-> **FRAME Methodology**: A structured system design communication framework: **F**unctional/Non-Functional, **R**esource Bounds, **A**rchitecture, **M**itigations, **E**vidence.
+**FRAME Methodology:** A structured system design communication framework: **F**unctional/Non-Functional, **R**esource Bounds, **A**rchitecture, **M**itigations, **E**vidence.
 
 ### 1. **F** — Functional & Non-Functional Requirements
 - **Functional:** What *must* the system do? (e.g., "Users reserve seats, pay, and receive a PDF ticket via email").

@@ -9,22 +9,6 @@
 - Define the responsibilities and limits of an API gateway.
 - Reason about contracts, deadlines, retries, and dependency failures across a service graph.
 
-## Prerequisites
-
-- [Day 06: Networking and Request Lifecycle](day-06-networking-and-request-lifecycle.md)
-- [Day 08: API and Interface Design](day-08-api-and-interface-design.md)
-- [Day 12: Load Balancing and Stateless Services](day-12-load-balancing-and-stateless-services.md)
-- [Day 13: Asynchronous Processing and Message Queues](day-13-queues-and-asynchronous-processing.md)
-
-## Quick Vocabulary Card
-
-- **Service discovery:** Resolving a logical service identity to currently usable instances or an intermediary endpoint.
-- **API gateway:** An edge component that receives client requests and applies selected routing or cross-cutting policies.
-- **Synchronous call:** The caller waits for a response before it can finish its current operation.
-- **Asynchronous message:** The producer records or sends work without requiring the consumer to complete before the producer responds.
-- **Contract:** The agreed request, response, event, error, and compatibility behavior between components.
-- **Dependency graph:** The directed relationships among services and other runtime dependencies.
-
 ## Core Concepts
 
 Service discovery separates a stable name such as `inventory` from changeable instance addresses. Configuration, DNS, a registry, or a platform service may resolve that name. Caching, health state, routing, and failover vary by implementation; the requirement is stable naming and a clear endpoint-selection policy, not a particular product.

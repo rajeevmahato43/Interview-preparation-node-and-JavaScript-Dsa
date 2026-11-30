@@ -6,20 +6,13 @@
 
 </nav>
 
-## Prerequisites
-
-Before diving into PostgreSQL pool internals, review:
-- [Day 04: Process, Configuration, and Lifecycle](day-04-process-configuration-and-lifecycle.md) for OS signals (`SIGTERM`) and process exit states.
-- [Day 10: Networking, DNS, TLS, and Timeouts](day-10-networking-dns-tls-and-timeouts.md) for TCP sockets and connection timeouts.
-- [Day 12: Testing, Diagnostics, Observability, and Shutdown](day-12-testing-diagnostics-observability-and-shutdown.md) for open handle tracking and ephemeral port teardown.
-- [Day 13: Express Application Structure](day-13-express-application-structure.md) for Composition Root dependency wiring.
 ---
 
 ## Core Concepts
 
 ### 1. PostgreSQL's Process-Per-Connection Architecture
 
-> **Process-Per-Connection**: PostgreSQL's native process model where each connected client spawns a dedicated OS backend process (`postgres: worker`).
+**Process-Per-Connection:** PostgreSQL's native process model where each connected client spawns a dedicated OS backend process (`postgres: worker`).
 
 Unlike Node.js (which uses a single-threaded non-blocking event loop) or threaded databases, PostgreSQL uses a **process-based concurrency architecture**:
 
@@ -149,7 +142,7 @@ pool.on('error', (err, client) => {
 
 ### 1. Enterprise `pg.Pool` Database Manager
 
-> **`pg.Pool`**: An in-memory connection pool managing a set of reusable, persistent TCP clients connected to PostgreSQL.
+**`pg.Pool`:** An in-memory connection pool managing a set of reusable, persistent TCP clients connected to PostgreSQL.
 
 Configuring timeouts, pool limits, and idle error listeners with graceful drain capabilities.
 
@@ -313,8 +306,6 @@ export async function executeRiskyQuery(dbManager, sqlText) {
 ## Edge Cases and Tricky Scenarios
 
 ### 1. The Missing `connectionTimeoutMillis` Infinite Hang
-
-> **`connectionTimeoutMillis`**: The duration a query waits in the pool's FIFO queue for a free connection before throwing an error.
 
 By default in `pg`, `connectionTimeoutMillis` is `0` (disabled).
 - **The Failure**: Under peak traffic, all connections in the pool become checked out.

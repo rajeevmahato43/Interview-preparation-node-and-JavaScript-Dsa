@@ -9,21 +9,6 @@
 - Explain why at-least-once message delivery often causes duplicate consumption.
 - State precisely where an “exactly-once” guarantee begins and ends.
 
-## Prerequisites
-
-- [Day 08: API and Interface Design](day-08-api-and-interface-design.md)
-- [Day 13: Asynchronous Processing and Message Queues](day-13-queues-and-asynchronous-processing.md)
-- [Day 17: Transactions and Data Integrity](day-17-transactions-and-data-integrity.md)
-- [Day 22: Timeouts, Deadlines, Retries, and Backoff](day-22-timeouts-retries-and-deadlines.md)
-
-## Quick Vocabulary Card
-
-- **Idempotent effect:** Repeating an operation leaves the relevant state as if it had been applied once.
-- **Idempotency key:** A caller-supplied identifier used to associate retries with one logical operation.
-- **Deduplication:** Recognizing a previously handled operation or message and suppressing a repeated effect.
-- **Transactional outbox:** A pattern that writes domain state and a message-to-publish record in one local database transaction.
-- **Exactly-once claim:** A guarantee that must name its boundary, state, failure model, and retention period to be meaningful.
-
 ## Core Concepts
 
 Distributed calls can fail after a receiver commits an effect but before the sender observes the response. Retries and broker redelivery then present the same logical work again. Idempotency makes repetition safe within a defined scope. The roadmap’s [Day 23 entry](../system-design-roadmap.md#day-23-idempotency-deduplication-and-exactly-once-claims) links the [HTTP Semantics specification](https://www.rfc-editor.org/rfc/rfc9110) and [Apache Kafka documentation](https://kafka.apache.org/documentation/); each describes behavior within its own contract and configuration, not an end-to-end business transaction across arbitrary systems.

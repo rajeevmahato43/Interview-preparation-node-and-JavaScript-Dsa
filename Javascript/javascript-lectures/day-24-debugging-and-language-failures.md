@@ -18,26 +18,14 @@ By the end of this lecture, you should be able to:
 - Isolate memory leaks using Heap Snapshot metrics (Shallow Size vs. Retained Size, Distance to GC Root).
 - Implement structured observability and context propagation via `AsyncLocalStorage` while strictly redacting PII and sensitive credentials.
 
----
-
-## Vocabulary Card
-
-| Term | Plain Definition | Everyday Analogy |
-| :--- | :--- | :--- |
-| **Root-Cause Analysis (RCA)** | The process of identifying the foundational flaw that initiated a failure sequence rather than merely treating visible downstream symptoms. | Finding the leaking water pipe inside the drywall instead of continually mopping up puddles on the kitchen floor. |
-| **MCVE** | Minimum, Complete, and Verifiable Example: the smallest isolated snippet of code that reliably reproduces a bug with zero extraneous noise. | Stripping a broken motorcycle down to just the engine, battery, and spark plug on a test stand to see why it won't fire. |
-| **`Error.cause`** | A native ES2022 property that chains an underlying root error to a high-level domain error, preserving complete multi-layer diagnostic traces. | Attaching a doctor’s pathology report to a patient’s hospital discharge summary so specialists know the exact origin of a diagnosis. |
-| **Shallow Size** | The physical memory byte count directly allocated for an object itself, excluding references to other objects. | The weight of an empty filing cabinet without any of the folders stored inside it. |
-| **Retained Size** | The total quantity of memory that would be freed if an object were garbage collected, including all objects reachable exclusively through it. | The weight of the filing cabinet plus every single folder and paper sheet locked inside it that would be thrown out if the cabinet were destroyed. |
-| **TOCTOU Race Condition** | Time-of-Check to Time-of-Use: a bug where system state changes between the moment a condition is verified and the moment an action is executed. | Checking that a bank account has $100, waiting 2 seconds while another transaction withdraws $90, and then attempting to withdraw $100. |
-
----
-
 ## Core Concepts
 
 ### 1. The Scientific Method of Debugging
 
-Senior debugging is structured and hypothesis-driven:
+Professional debugging is structured and hypothesis-driven:
+1. **Reproduce:** Create the smallest isolated snippet (MCVE) that reliably triggers the bug with zero extraneous noise.
+2. **Classify:** Determine whether the failure is a syntax rejection, runtime exception, or silent logical error.
+3. **Trace Causality:** Use `Error.cause` to preserve root-cause diagnosis across architectural boundaries instead of masking exceptions.
 1. **Reproduce:** Establish a deterministic sequence that reliably triggers the failure.
 2. **Minimize (MCVE):** Strip away libraries, unrelated network calls, and database tables until the smallest failing code snippet remains.
 3. **Formulate Hypothesis:** State explicitly: "I believe variable $X$ is mutated unexpectedly at step $Y$ because of missing await."

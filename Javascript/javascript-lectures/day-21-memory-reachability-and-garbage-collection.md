@@ -18,26 +18,14 @@ By the end of this lecture, you should be able to:
 - Implement an explicit bounded LRU cache with deterministic eviction semantics.
 - Articulate why `FinalizationRegistry` and garbage collection cannot be used as deterministic resource cleanup mechanisms.
 
----
-
-## Vocabulary Card
-
-| Term | Plain Definition | Everyday Analogy |
-| :--- | :--- | :--- |
-| **Reachability** | The property that an object in memory can be navigated to via a chain of references starting from an active root (e.g. global object, active call stack). | A boat anchored to the dock; as long as at least one mooring rope connects it back to the shore, the tide cannot carry it away. |
-| **GC Root** | An intrinsically live reference originating from active local variables, the call stack, module scopes, or the global object. | The main steel pylons anchored directly into bedrock from which a suspension bridge hangs. |
-| **Generational Hypothesis** | The empirical observation that the vast majority of allocated objects die very shortly after creation. | Disposable coffee cups: most are thrown away within 15 minutes of purchase, while a ceramic mug lasts for years. |
-| **Scavenge (Minor GC)** | A fast, stop-the-world garbage collection cycle that moves live short-lived objects between semi-spaces in the Young Generation. | Quickly tossing junk mail from your entryway table straight into the recycling bin each afternoon. |
-| **Mark-Sweep-Compact** | The major collection cycle that traverses the entire reachable object graph, sweeps dead objects, and compacts fragmented memory in the Old Generation. | An annual spring cleaning where furniture is shifted, closets are cleared, and remaining possessions are packed tightly together. |
-| **Weak Reference** | A reference to an object that does not prevent the object from being reclaimed by the garbage collector if no strong references remain. | A guest list record noting someone visited your party; if they leave town, having their name on the list doesn't keep them in the city. |
-
----
-
 ## Core Concepts
 
-### 1. Reachability vs. Lexical Scope
+### 1. Reachability vs Lexical Scope
 
-In JavaScript, variable declarations are lexically scoped, but allocated objects reside on the heap. Exiting a function scope does **not** automatically free allocated objects if a reference path connects them back to an active GC root.
+In JavaScript, exiting a function scope does **not** automatically delete allocated objects:
+- Variables are scoped lexically, but objects live on the heap.
+- An object survives in memory as long as it is **reachable** by following pointer references from an active **GC root** (the current call stack or the global object).
+- If zero paths connect an object to a live root, the garbage collector will reclaim its memory.
 
 ```javascript
 // Node.js code
@@ -55,6 +43,40 @@ function createScopedGraph() {
 const liveAccessor = createScopedGraph();
 // hugeData remains alive on the V8 heap because liveAccessor holds a reachable reference!
 console.log("Retained data length:", liveAccessor());
+```
+
+### The Shared Lexical Scope Context Leak (Meteor Leak)
+
+A subtle V8 engine detail is that all closures created within the same function execution share a single hidden `Context` heap object:
+- If function `A` references `largeBuffer`, V8 places `largeBuffer` in the shared lexical context.
+- If function `B` is defined in the same scope, it shares that same context object—even if `B` itself never uses `largeBuffer`!
+- If `B` survives (e.g. attached to a timer or exported), `largeBuffer` is kept alive in memory unintentionally!
+
+```javascript
+// Node.js code
+let outerLeakHolder = null;
+
+function triggerContextLeak() {
+  const originalHolder = outerLeakHolder;
+  const largeMemoryChunk = new Array(1_000_000).fill("heavy_string");
+
+  // unusedFunction references both originalHolder and largeMemoryChunk:
+  const unusedFunction = function () {
+    if (originalHolder) console.log("Unused called");
+    console.log(largeMemoryChunk.length);
+  };
+
+  // exportedFunction does NOT use largeMemoryChunk, but SHARES the same lexical context!
+  outerLeakHolder = {
+    keepAlive() {
+      return "I only care about this method!";
+    }
+  };
+}
+
+// Every invocation adds another 1,000,000 array to the retained chain!
+triggerContextLeak();
+triggerContextLeak();
 ```
 
 **Garbage Collection Rule:** An object is eligible for garbage collection if and only if there is **zero reachable path** from any active GC root (Global, Active Stack Frame, or Node.js internal C++ handles).
@@ -292,6 +314,49 @@ mockReq = null;
 ```
 
 ---
+
+## WeakRef and FinalizationRegistry
+
+`WeakRef` points to an object weakly.
+Garbage collection can remove the object.
+`deref()` can return `undefined`.
+
+Weak references are not reliable timers.
+Do not use a weak reference as a normal cache.
+
+```javascript
+// Node.js code
+const target = {};
+const weakTarget = new WeakRef(target);
+
+console.log(weakTarget.deref() === target); // Usually true now
+```
+
+`FinalizationRegistry` runs a callback after the engine detects that an object is gone.
+The callback timing is not predictable.
+Never use it to close an important resource.
+
+```javascript
+// Node.js code
+const registry = new FinalizationRegistry((key) => {
+  console.log("Object was collected:", key);
+});
+
+let resource = { id: 1 };
+registry.register(resource, "resource-1");
+resource = null;
+```
+
+Use explicit cleanup:
+
+- Call `close()` or `dispose()`.
+- Remove event listeners.
+- Clear timers.
+- Delete bounded-cache entries.
+- Return a cleanup function.
+
+> [!NOTE]
+> A weak reference does not keep an object alive.
 
 ## Tricky Points and Gotchas
 

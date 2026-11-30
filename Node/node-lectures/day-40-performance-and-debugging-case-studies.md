@@ -6,12 +6,6 @@
 
 </nav>
 
-## Prerequisites
-
-- [Day 02: Event Loop and Scheduling](day-02-event-loop-and-scheduling.md) — Event-loop phases, microtasks, and thread pool starvation.
-- [Day 08: Streams and Backpressure](day-08-streams-and-backpressure.md) — `highWaterMark`, backpressure signals, and `pipeline()`.
-- [Day 12: Testing, Diagnostics, Observability, and Shutdown](day-12-testing-diagnostics-observability-and-shutdown.md) — Heap snapshots, flamegraphs, and `monitorEventLoopDelay`.
-- [Day 30: SQL Composition and Performance Awareness](day-30-sql-composition-and-performance-awareness.md) — `EXPLAIN (ANALYZE, BUFFERS)` and query planning.
 ---
 
 ## Core Concepts
@@ -44,7 +38,7 @@
 
 ## Case Study 1: The "Low CPU, Sky-High Latency" Pool Starvation
 
-> **Pool Starvation**: A condition where all available database connections in `pg.Pool` are checked out, forcing incoming queries to queue in memory indefinitely.
+**Pool Starvation:** A condition where all available database connections in `pg.Pool` are checked out, forcing incoming queries to queue in memory indefinitely.
 
 ### Incident Profile
 - **Symptom:** User-facing p99 response times spike from 25ms to 9,500ms. Ingress gateways return `504 Gateway Timeout`.
@@ -207,7 +201,7 @@ export function attachAuditListener(auditBus, req, res) {
 
 ## Case Study 4: The Stream Backpressure Memory Spike
 
-> **Stream Backpressure**: The flow control mechanism signaling a fast data producer to pause when the consumer's buffer (`highWaterMark`) is saturated.
+**Stream Backpressure:** The flow control mechanism signaling a fast data producer to pause when the consumer's buffer (`highWaterMark`) is saturated.
 
 ### Incident Profile
 - **Symptom:** When an administrator clicks "Export All Customers to CSV", the Node.js container memory spikes by **1.8GB in 4 seconds** and crashes immediately with `JavaScript heap out of memory`.
@@ -399,8 +393,6 @@ When latency spikes while CPU remains low, the Node.js event loop is idle and un
 ---
 
 ### 2. How do you identify and fix a memory leak in a production Node.js microservice that crashes every few days with Linux Exit Code 137?
-
-> **OOM Killer (Exit Code 137)**: The Linux kernel Out-Of-Memory subsystem terminating a process (`SIGKILL` = 128 + 9 = 137) when its cgroup memory limit is exceeded.
 
 Linux **Exit Code 137** indicates the process was killed by `SIGKILL` (signal 9: $128 + 9 = 137$), triggered by the Linux kernel **Out-Of-Memory (OOM) Killer** when the container exceeded its cgroup memory limit.
 

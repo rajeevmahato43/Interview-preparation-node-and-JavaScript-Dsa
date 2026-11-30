@@ -9,20 +9,6 @@
 - State the CAP theorem's scope precisely: what trade-off arises when a network partition occurs.
 - Apply consistency choices to different operations and explain why no single system-wide label is enough.
 
-## Prerequisites
-
-- [Day 15: Replication and Read Scaling](day-15-replication-and-read-scaling.md)
-- [Day 17: Transactions and Data Integrity](day-17-transactions-and-data-integrity.md)
-
-## Quick Vocabulary Card
-
-- **Consistency model:** A contract describing which results clients may observe when operations overlap or replicas differ.
-- **Linearizability:** Each operation appears to take effect atomically at one point between its invocation and response, respecting real-time order for non-overlapping operations.
-- **Eventual consistency:** If updates stop and the system continues to make progress, replicas are expected eventually to converge; this alone says little about how stale reads may be.
-- **Read-your-writes:** A client that has completed a write will not subsequently read an older value for that data, within the guarantee's scope.
-- **Monotonic reads:** A client does not move backward to an older observed version of the same data.
-- **Network partition:** A communication failure that prevents some nodes from exchanging messages even though they may still run.
-
 ## Core Concepts
 
 Consistency is not a single slider called “strong” versus “eventual.” It describes observable behavior for operations. A useful design question is: after a write returns, what may a later read return, from which client or region, and during what failures? The answer depends on the storage system, its configuration, the operation, and how the application routes requests. The Jepsen consistency-model reference provides a useful vocabulary for distinguishing histories and guarantees ([Consistency Models](https://jepsen.io/consistency)).

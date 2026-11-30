@@ -6,11 +6,6 @@
 
 </nav>
 
-## Prerequisites
-
-- [Day 12: Testing, Diagnostics, Observability, and Shutdown](day-12-testing-diagnostics-observability-and-shutdown.md) — Node test runner fundamentals, handle leaks, and lifecycle hooks.
-- [Day 20: Express Security and HTTP Testing](day-20-express-security-and-http-testing.md) — Ephemeral port testing and Supertest integration.
-- [Day 32: PostgreSQL in Express](day-32-postgresql-in-express.md) — Multi-layer architecture, repositories, and transaction isolation.
 ---
 
 ## Core Concepts
@@ -572,8 +567,6 @@ Alternatively, use Node's `wtfnode` package or run the test runner with `--detec
 ---
 
 ### 4. What is Contract Testing (e.g., using Pact), and how does it prevent breaking changes in distributed microservices without the overhead of end-to-end tests?
-
-> **Contract Testing**: Verifying that an API consumer and provider agree on shared request/response schemas (e.g., Pact) without deploying full clusters.
 
 In a microservices architecture, deploying full End-to-End (E2E) testing environments to verify that Service A can communicate with Service B is expensive, slow, and prone to flaky network failures. Conversely, testing with static mocks risks deploying breaking changes if Service B modifies a response field without Service A updating its mock.
 

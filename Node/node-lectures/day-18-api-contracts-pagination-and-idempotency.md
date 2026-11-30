@@ -6,20 +6,13 @@
 
 </nav>
 
-## Prerequisites
-
-Before diving into API contracts and idempotency, review:
-- [Day 09: Node HTTP Fundamentals](day-09-node-http-fundamentals.md) for HTTP method semantics and headers.
-- [Day 15: Express Routing and Route Parameters](day-15-express-routing-and-route-parameters.md) for query parameter handling.
-- [Day 16: Express Input Validation and Serialization](day-16-express-input-validation-and-serialization.md) for request validation and DTO response shaping.
-- [Day 17: Async Express and Centralized Errors](day-17-async-express-and-centralized-errors.md) for centralized error envelopes.
 ---
 
 ## Core Concepts
 
 ### 1. Modern API Contract Design and Data Enveloping
 
-> **API Contract**: The formal specification defining URI paths, HTTP methods, headers, schemas, status codes, and error formats for a service interface.
+**API Contract:** The formal specification defining URI paths, HTTP methods, headers, schemas, status codes, and error formats for a service interface.
 
 A production REST API should never return a bare JSON array as a top-level response (`[{ id: 1 }, { id: 2 }]`). 
 
@@ -47,10 +40,6 @@ Top-level arrays cannot be safely extended with metadata (pagination, counts, fi
 ---
 
 ### 2. Offset Pagination vs Keyset / Cursor Pagination
-
-> **Cursor Pagination**: A pagination pattern using an opaque, indexed pointer (such as `WHERE id > cursor LIMIT 20`) to resume reading at a specific position.
-
-> **Offset Pagination**: A pagination pattern using `LIMIT count OFFSET skip` to bypass a fixed number of rows in a database query.
 
 Pagination is an architectural database design decision, not merely an HTTP query formatting convention.
 
@@ -109,8 +98,6 @@ Never paginate on non-unique columns (like `created_at` or `status`) alone. Mult
 ---
 
 ### 4. Idempotency Across HTTP Verbs
-
-> **Idempotency**: The property of an operation where applying it multiple times produces the identical side-effect state as applying it once ($f(f(x)) = f(x)$).
 
 Idempotency guarantees that executing an operation $N$ times leaves the system in the identical business state as executing it once:
 
@@ -798,8 +785,6 @@ LIMIT 20;
 Because the database has a composite B-Tree index on `(created_at, id)`, the query engine performs a binary index seek directly to the exact index leaf page corresponding to the cursor tuple in $O(\log N)$ time, and then scans forward exactly 20 index entries. The database never reads or discards previous rows, guaranteeing identical single-digit millisecond query latency regardless of whether you are reading page 1 or page 50,000.
 
 ### 2. What is the Page Drift (Sliding Window) problem, and how does it impact user experience in real-time applications?
-
-> **Page Drift (Window Bug)**: A phenomenon where items shift positions across pages during offset pagination due to concurrent row inserts or deletions.
 
 The **Page Drift Problem** occurs in offset pagination when data rows are added or deleted while a client is actively paginating through a dataset.
 

@@ -9,18 +9,6 @@
 - Distinguish HTTP method semantics from an application-level idempotency guarantee.
 - Evolve an API without silently changing behavior for existing clients.
 
-## Prerequisites
-
-- [Day 06: Networking and Request Lifecycle](day-06-networking-and-request-lifecycle.md)
-
-## Quick Vocabulary Card
-
-- **Resource:** A named domain object exposed through an API, such as a short link.
-- **Contract:** The documented request, response, error, and compatibility behavior clients can rely on.
-- **Idempotent method:** An HTTP method whose intended effect is the same after one or repeated identical requests; this does not promise identical response bytes.
-- **Cursor pagination:** Returning a bounded page plus a continuation position, rather than skipping an ever-growing number of rows.
-- **Compatibility:** Whether a client using an older contract continues to work after a server change.
-
 ## Core Concepts
 
 An API is a boundary between independently changing callers and services. Design it around product actions and resource state, not around internal database tables. HTTP supplies useful method and status semantics, but the application still has to define validation, authorization, error details, limits, and what a retry means. The roadmap’s [Day 08 entry](../system-design-roadmap.md#day-08-api-and-interface-design) links the governing [HTTP Semantics specification, RFC 9110](https://www.rfc-editor.org/rfc/rfc9110).

@@ -1,204 +1,94 @@
-# Day 3: Express APIs, Validation, Error Handling, Auth, and Security
+# Day 3: Express Pipeline, Validation, Errors, Contracts, Auth, and Security
 
-Quick review of main-course lectures 13–20. Designed for rapid interview revision: Express middleware pipeline, schema validation, centralized async errors, cursor pagination, JWT vs Session authentication, and OWASP security hardening.
+Fast recall notes for main-course lectures 13–20. Covers app factories, middleware order, routing, validation/DTOs, async errors, pagination/idempotency, auth/IDOR, and Express hardening.
 
-## Express pipeline, routing, and middleware
+## Structure, middleware, and routing
 
-**1. Middleware chain execution model**
+**1. App factory and layering**
 
-Express processes requests through an ordered chain of middleware functions. Each function must call `next()`, send a response (`res.json()`), or forward an error (`next(err)`). Calling `next("route")` skips remaining middleware in the current route stack.
+Build `createApp(deps)` in `app.js` without calling `app.listen()`. Put `listen()` in `server.js` so integration tests can import `app` directly with no port collisions and inject test dependencies.
 
-```js
-import express from "express";
-const app = express();
+**2. Middleware pipeline (`(req, res, next)`)**
 
-// Global body parser with size limit to prevent memory exhaustion DoS
-app.use(express.json({ limit: "100kb" }));
+Runs strictly in registration order. Every middleware must finish (`res.json`/`res.end`), call `next()`, or pass `next(err)`. Always `return` after sending a response so later code does not run and trigger `ERR_HTTP_HEADERS_SENT`.
 
-// Request logging middleware
-app.use((req, res, next) => {
-  req.startTime = Date.now();
-  res.on("finish", () => {
-    console.log(`${req.method} ${req.originalUrl} - ${res.statusCode} (${Date.now() - req.startTime}ms)`);
-  });
-  next();
-});
-```
+**3. Routing, parameters, and precedence**
 
-**1.1 Route parameters and modular routers**
+- **3.1 Route order:** Specific routes (`/users/me`) must come **before** parameter routes (`/users/:id`), or `"me"` matches `:id`.
+- **3.2 `router.param` and `req.query`:** Use `router.param("id", ...)` for shared validation. Remember `req.query.tag` can be a `string`, `undefined`, **or an `Array`** (`?tag=a&tag=b`—HTTP Parameter Pollution).
 
-Use `express.Router()` to segment domain routes. Route parameters (`:id`) are accessible via `req.params`. Validate and coerce types before passing to services.
+**Full lecture:** [Express structure](../../Node/node-lectures/day-13-express-application-structure.md) | [Middleware flow](../../Node/node-lectures/day-14-express-middleware-and-request-flow.md) | [Routing and parameters](../../Node/node-lectures/day-15-express-routing-and-route-parameters.md)
 
-```js
-const userRouter = express.Router();
+## Validation, serialization, and async errors
 
-userRouter.get("/:id(\\d+)", (req, res) => {
-  const userId = Number(req.params.id); // coerced safely due to regex \\d+
-  res.json({ id: userId });
-});
+**1. Input limits, validation, and DTO output**
 
-app.use("/api/v1/users", userRouter);
-```
+- **1.1 Body limits:** Set `express.json({ limit: "100kb" })` to block huge payload DoS.
+- **1.2 Schema validation & mass assignment:** Parse `body`, `query`, and `params` with a schema validator (e.g., Zod) and pass **only validated fields** to services—never spread raw `req.body` into DB updates (prevents setting `isAdmin: true`).
+- **1.3 Output DTOs:** Serialize explicit fields out so password hashes or internal flags never leak.
 
-[Express application structure](../../Node/node-lectures/day-13-express-application-structure.md) | [Middleware flow](../../Node/node-lectures/day-14-express-middleware-and-request-flow.md) | [Routing](../../Node/node-lectures/day-15-express-routing-and-route-parameters.md)
+**2. Async handlers and centralized error middleware**
 
-## Input validation and centralized error handling
+In **Express 4**, rejected promises inside `async` routes are ignored and hang requests unless caught with `try/catch` or an `asyncHandler` wrapper (`Promise.resolve(fn(req, res, next)).catch(next)`). **Express 5** catches rejected async handlers automatically.
 
-**1. Schema validation at API boundaries**
-
-Validate incoming requests (`params`, `query`, `body`) at the controller entry point using a schema library (e.g., Zod). Never trust raw client input.
+Centralized error middleware **must take 4 arguments** `(err, req, res, next)` (`fn.length === 4`). Map operational errors (`400`, `404`, `409`, `422`) cleanly (e.g., RFC 7807 JSON), and hide stack traces in production on `500` programmer errors.
 
 ```js
-import { z } from "zod";
-
-const createUserSchema = z.object({
-  body: z.object({
-    email: z.string().email(),
-    age: z.number().int().min(18)
-  })
-});
-
-const validate = (schema) => (req, res, next) => {
-  const result = schema.safeParse({ body: req.body, query: req.query, params: req.params });
-  if (!result.success) {
-    return res.status(400).json({ error: "Validation Failed", details: result.error.issues });
-  }
-  req.validated = result.data;
-  next();
-};
-```
-
-**2. Centralized async error handler**
-
-In Express 4, unhandled promise rejections inside async route handlers must be forwarded via `next(err)` or an async wrapper. The centralized error middleware must declare all **four arguments** `(err, req, res, next)`.
-
-```js
-// Async controller wrapper for Express 4 (Express 5 handles promise rejections natively)
-const asyncHandler = (fn) => (req, res, next) => {
-  Promise.resolve(fn(req, res, next)).catch(next);
-};
-
-// 4-argument centralized error middleware
+// ✅ Express 4 wrapper + 4-arg error handler (never drop unused `next`)
+const asyncHandler = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 app.use((err, req, res, next) => {
-  const statusCode = err.statusCode ?? 500;
-  const isProduction = process.env.NODE_ENV === "production";
-
-  // Never leak internal stack traces to public clients in production
-  res.status(statusCode).json({
-    error: err.name || "InternalServerError",
-    message: statusCode === 500 && isProduction ? "An unexpected error occurred" : err.message,
-    ...(isProduction ? {} : { stack: err.stack })
-  });
+  const status = err.statusCode ?? 500;
+  res.status(status).json({ error: status === 500 ? "Internal Error" : err.message });
 });
 ```
 
-[Input validation](../../Node/node-lectures/day-16-express-input-validation-and-serialization.md) | [Async errors](../../Node/node-lectures/day-17-async-express-and-centralized-errors.md)
+**Full lecture:** [Input validation and serialization](../../Node/node-lectures/day-16-express-input-validation-and-serialization.md) | [Async Express and errors](../../Node/node-lectures/day-17-async-express-and-centralized-errors.md)
 
-## API design: Pagination and idempotency
+## API contracts, pagination, and idempotency
 
-**1. Offset vs Cursor-based pagination**
+**1. Offset vs Cursor pagination**
 
-Offset pagination (`LIMIT 20 OFFSET 100000`) scans and discards 100,000 rows in the database, causing severe latency spikes on deep pages and returning duplicate rows if items are inserted during paging. Cursor pagination uses indexed keyset filters (`WHERE id > :cursor LIMIT 20`), maintaining stable $O(1)$ database execution.
+- **Offset (`LIMIT 20 OFFSET 10000`):** Scans and throws away 10,000 rows ($O(n)$) and shifts/duplicates rows when new items arrive.
+- **Cursor (`WHERE (created_at, id) < ($1, $2) LIMIT 20`):** Seeks straight to the index position ($O(\log n)$ / constant page cost) and stays stable under writes—requires a deterministic unique tie-breaker column (`id`).
 
-```text
-Offset Pagination: SELECT * FROM orders ORDER BY id LIMIT 20 OFFSET 100000; -- O(N) DB scan
-Cursor Pagination: SELECT * FROM orders WHERE id > 'ord_987' ORDER BY id LIMIT 20; -- O(1) Index seek
-```
+**2. Status codes and idempotency**
 
-**2. Idempotent mutations**
+Use accurate HTTP semantics (`201` Created, `204` No Content, `400`/`422` validation, `409` conflict). For retry-safe `POST` mutations (like charges), require an `Idempotency-Key` header backed by an atomic lock/record storing the first response (and rejecting mismatched payloads).
 
-For non-idempotent operations like payment processing (`POST /charges`), require an `Idempotency-Key` header. Store the result in Redis with an atomic lock (`SET key val NX EX 300`) to guarantee safe retries.
-
-```js
-async function handleCharge(req, res) {
-  const key = req.headers["idempotency-key"];
-  if (!key) return res.status(400).json({ error: "Idempotency-Key header required" });
-
-  const cached = await redis.get(`idemp:${key}`);
-  if (cached) return res.status(200).json(JSON.parse(cached)); // Replay original response
-
-  const chargeResult = await paymentService.charge(req.body);
-  await redis.set(`idemp:${key}`, JSON.stringify(chargeResult), "EX", 86400);
-  return res.status(201).json(chargeResult);
-}
-```
-
-[API contracts and pagination](../../Node/node-lectures/day-18-api-contracts-pagination-and-idempotency.md)
+**Full lecture:** [API contracts, pagination, and idempotency](../../Node/node-lectures/day-18-api-contracts-pagination-and-idempotency.md)
 
 ## Authentication, authorization, and security
 
-**1. JWT vs Session Cookies**
+**1. Authentication vs Authorization, and IDOR**
 
-Store sensitive auth tokens in `HttpOnly`, `Secure`, `SameSite=Strict` cookies to eliminate Cross-Site Scripting (XSS) token theft. Never store JWTs in browser `localStorage`.
+- **1.1 Cookies vs JWTs:** Store session/refresh tokens in `HttpOnly`, `Secure`, `SameSite=Lax|Strict` cookies (not `localStorage`, which XSS can read). Remember stateless JWTs cannot be easily revoked before expiry without a blocklist/version check.
+- **1.2 Context and RBAC/ABAC:** Store verified user info on `res.locals.user` (or `req.user`). Always check **resource ownership** (`order.userId === req.user.id`), not just login/role, to stop **IDOR** (Insecure Direct Object Reference).
 
-```js
-// Setting a secure session cookie
-res.cookie("refreshToken", token, {
-  httpOnly: true, // Inaccessible to client JavaScript (prevents XSS theft)
-  secure: true,   // Transmitted exclusively over HTTPS
-  sameSite: "strict", // Mitigates Cross-Site Request Forgery (CSRF)
-  maxAge: 7 * 24 * 60 * 60 * 1000
-});
-```
+**2. Express hardening and HTTP testing**
 
-**2. Role-Based Access Control (RBAC) middleware**
+- **2.1 Headers & CORS:** Use `helmet` for security headers; configure CORS with an explicit origin allowlist (`*` + `credentials: true` is invalid/unsafe).
+- **2.2 Rate limits & timing safety:** Apply rate limits behind trusted `app.set("trust proxy", ...)`; compare API secrets/HMACs with `crypto.timingSafeEqual`.
+- **2.3 HTTP testing:** Test the exported `app` end-to-end with `supertest` or Node `fetch` against an ephemeral port (`server.listen(0)`).
 
-Verify authorization policies immediately after authentication. Decouple permissions from concrete routes using declarative middleware guards.
+**Full lecture:** [Auth boundaries](../../Node/node-lectures/day-19-authentication-and-authorization-boundaries.md) | [Express security and HTTP testing](../../Node/node-lectures/day-20-express-security-and-http-testing.md)
 
-```js
-const requireRoles = (...allowedRoles) => (req, res, next) => {
-  if (!req.user || !allowedRoles.includes(req.user.role)) {
-    return res.status(403).json({ error: "Forbidden: Insufficient privileges" });
-  }
-  next();
-};
+## Quick summary
 
-app.delete("/api/v1/users/:id", authenticateUser, requireRoles("ADMIN"), deleteUserHandler);
-```
-
-**3. OWASP hardening and timing attacks**
-
-Use `helmet` to inject protective HTTP headers. When verifying API tokens or HMAC signatures, use `crypto.timingSafeEqual` to prevent side-channel timing attacks.
-
-```js
-import crypto from "node:crypto";
-import helmet from "helmet";
-
-app.use(helmet()); // Sets CSP, HSTS, X-Content-Type-Options, etc.
-
-// Timing-safe string comparison
-function verifySecret(providedKey, expectedKey) {
-  const bufA = Buffer.from(providedKey);
-  const bufB = Buffer.from(expectedKey);
-  if (bufA.length !== bufB.length) return false;
-  return crypto.timingSafeEqual(bufA, bufB); // Constant-time comparison
-}
-```
-
-[Auth boundaries](../../Node/node-lectures/day-19-authentication-and-authorization-boundaries.md) | [Express security](../../Node/node-lectures/day-20-express-security-and-http-testing.md)
+- **App & Middleware:** Separate `createApp()` from `listen()`; register specific routes before `:id`; guard query arrays (`?a=1&a=2`).
+- **Validation & Errors:** Cap `express.json` size, validate schemas, never pass raw `req.body` to DB; use `asyncHandler` (Express 4) + 4-arg `(err, req, res, next)`.
+- **Contracts:** Prefer cursor pagination with a unique tie-breaker; guard non-idempotent `POST`s with `Idempotency-Key`.
+- **Auth & Security:** Keep tokens in `HttpOnly` cookies, enforce ownership checks against IDOR, allowlist CORS origins, and use `timingSafeEqual`.
 
 ## Tricky points
 
-1. **Routing and middleware**
-
-**1.1 Unhandled `next()` calls leading to multiple response errors**
-Forgetting to `return` after `res.json()` allows the function to keep running and invoke subsequent middleware, resulting in `ERR_HTTP_HEADERS_SENT`.
-
-**1.2 Arity-dependent error middleware**
-Express identifies error-handling middleware exclusively by checking `fn.length === 4`. If you remove the unused `next` parameter from `(err, req, res)`, Express treats it as regular middleware and bypasses it during errors.
-
-2. **Validation and errors**
-
-**2.1 Express 4 async errors vanishing into unhandled rejection**
-If an async route handler throws an error in Express 4 without `try/catch` or an async wrapper, the request hangs until the client socket times out.
-
-**2.2 Leaking database schemas via unhandled errors**
-Returning raw database errors (`PostgresError: relation "users" does not exist`) directly in API responses reveals internal infrastructure details to attackers.
-
-3. **Authentication and security**
-
-**3.1 Timing attacks on secret comparisons**
-Using `providedToken === secretToken` short-circuits on the first mismatched byte, allowing attackers to reconstruct valid tokens byte-by-byte by measuring response latencies.
-
-**3.2 Wildcard CORS with credentials vulnerability**
-Setting `Access-Control-Allow-Origin: *` while also enabling `Access-Control-Allow-Credentials: true` is rejected by browsers; setting dynamic origin reflection without whitelist validation permits arbitrary origins to steal authenticated session cookies.
+1. **Middleware and routing**
+   - **1.1 Missing `return` after `res.json()`:** Code keeps running and calls `next()`, throwing `ERR_HTTP_HEADERS_SENT`.
+   - **1.2 3-arg error handler:** Dropping unused `next` from `(err, req, res, next)` makes `fn.length === 3`, so Express skips it as normal middleware.
+   - **1.3 `req.query.sort` array crash:** Sending `?sort=asc&sort=desc` makes `req.query.sort` an array instead of a string, crashing `.toLowerCase()`.
+2. **Validation and pagination**
+   - **2.1 Express 4 hanging requests:** An unawaited or unwrapped `async` route error never reaches error middleware; the client hangs until timeout.
+   - **2.2 Non-unique cursor column:** Cursor pagination on `created_at` alone skips rows that share the exact same timestamp—pair with `id`.
+3. **Auth and security**
+   - **3.1 Missing ownership check (IDOR):** Verifying JWT validity without checking `record.ownerId === req.user.id` lets any logged-in user read/delete others' data.
+   - **3.2 Reflecting `req.headers.origin` blindly in CORS:** Mirroring any request `Origin` with `credentials: true` lets any malicious site steal authenticated API responses.
+   - **3.3 `===` on HMAC/API keys:** Early-exit string equality leaks secret prefix length via timing differences; use `crypto.timingSafeEqual`.

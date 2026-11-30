@@ -11,25 +11,6 @@ By the end of this lesson, you can:
 - Distinguish a timeout from proof that a remote operation did not happen.
 - Identify partial-failure boundaries and make network assumptions visible in a design.
 
-## Prerequisites
-
-- [Day 01: What System Design Is](day-01-system-design-foundations.md)
-- [Day 02: A Repeatable Design Interview Method](day-02-design-interview-method.md)
-- [Day 03: Functional Requirements, Quality Attributes, and Constraints](day-03-requirements-and-quality-attributes.md)
-- [Day 04: Estimation and Back-of-the-Envelope Math](day-04-capacity-estimation.md)
-- [Day 05: Latency, Throughput, and Tail Behavior](day-05-latency-throughput-and-queues.md)
-- Basic HTTP familiarity.
-
-## Quick Vocabulary Card
-
-- **DNS:** A naming system used to find address information for a host name.
-- **TCP connection:** A transport connection that provides ordered, reliable byte-stream delivery while it remains established.
-- **TLS:** A protocol layer used to authenticate peers and protect traffic in transit when correctly configured.
-- **HTTP:** An application protocol for request and response semantics; HTTP/1.1 and HTTP/2 commonly run over TCP, while HTTP/3 uses QUIC over UDP.
-- **Proxy:** An intermediary that forwards or handles requests between endpoints.
-- **Timeout:** A local limit on how long a caller waits for some phase or operation.
-- **Partial failure:** A situation where some components or communication paths work while others fail or their outcomes are unknown.
-
 ## Core Concepts
 
 A service call crosses process and network boundaries with setup costs, queues, limits, and failure modes. Its path depends on protocol version, connection state, proxies, and deployment. The [HTTP Semantics specification, RFC 9110](https://www.rfc-editor.org/rfc/rfc9110) defines HTTP semantics; the [Node.js HTTP documentation](https://nodejs.org/api/http.html) describes Node's APIs.

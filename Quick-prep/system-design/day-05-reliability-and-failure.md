@@ -1,79 +1,62 @@
-# Day 5: Service Architecture, Observability, and Production Operations
+# Day 5: Observability, Security, Architecture, Deployment, and SLOs
 
-Quick review of main-course lectures 27–35. Covers the three pillars of observability, STRIDE security modeling, bounded contexts, the Strangler Fig pattern, service meshes, zero-downtime deployment strategies, and SLO error budget calculations.
+Fast recall notes for main-course lectures 27–35. Covers logs/metrics/traces, STRIDE security, monoliths vs microservices, discovery/gateways, config & schema evolution, rollouts, SLO error budgets, autoscaling/cost, and disaster recovery.
 
-## Observability, security, and service boundaries
+## Observability, security, and service architecture
 
-**1. The three pillars of observability and RED/USE metrics**
+**1. Observability: Logs, metrics, and traces**
 
-- *Metrics:* Aggregated numerical measurements over time. Use **RED** for request-driven services (Rate, Errors, Duration); use **USE** for hardware resources (Utilization, Saturation, Errors).
-- *Structured Logs:* Machine-readable JSON logs tagged with distributed `trace_id` and `span_id`.
-- *Distributed Tracing (OpenTelemetry):* Injects W3C `traceparent` headers across HTTP/gRPC boundaries to visualize request latency across microservices.
+- **Metrics:** **RED** for services (Rate, Errors, Duration `p50`/`p95`/`p99`) and **USE** for hardware (Utilization, Saturation, Errors). Avoid **high-cardinality** metric labels (`user_id`, `request_id`) that blow up time-series memory.
+- **Structured logs & traces:** JSON logs with `trace_id`/`span_id` (OpenTelemetry `traceparent`). Use tail/head **sampling** at scale and alert on user-facing SLO burn, not noisy CPU spikes.
 
-**2. Security architecture: STRIDE and zero-trust mTLS**
+**2. Security and threat modeling (STRIDE)**
 
-- *STRIDE Threat Modeling:* Spoofing, Tampering, Repudiation, Information Disclosure, Denial of Service, Elevation of Privilege.
-- *Authentication: JWT vs Server Sessions:* JWTs are stateless and self-contained (difficult to revoke immediately without blocklist); server sessions stored in Redis enable immediate instant revocation.
-- *Mutual TLS (mTLS):* Cryptographically verifies both client and server identities within the cluster, establishing Zero-Trust network boundaries.
+Protect trust boundaries using **STRIDE** (Spoofing, Tampering, Repudiation, Information Disclosure, DoS, Elevation of Privilege). Enforce **least privilege**, secrets managers, TLS in transit + encryption at rest, input/rate limits, audit logs, and **mTLS** between internal services.
 
-**3. Monolith vs microservices: Bounded contexts and Strangler Fig**
+**3. Monoliths vs microservices, discovery, and gateways**
 
-Avoid decomposing prematurely. Start with a Modular Monolith. When team boundaries or independent scaling demand separation, use the **Strangler Fig Pattern**: place an API gateway in front of the monolith and route new or rewritten routes to microservices incrementally.
+- **Monolith first:** Start with a **modular monolith** (clear module and data ownership without network hops). Extract microservices only for clear scaling, isolation, or team independence—migrate gradually with the **Strangler Fig** gateway pattern.
+- **Discovery & gateways:** API gateways terminate TLS, enforce auth/rate limits, and route requests. Internal calls use service discovery, sync RPC (gRPC) for immediate answers, or async events for decoupling.
 
-```text
-                  +---> [API Gateway] ---> [New Microservice]
-[Client Requests] |            | (Default fallback)
-                  +------------+---------> [Legacy Monolith]
-```
+**Full lectures:** [Observability](../../SystemDesign/system-design-lectures/day-27-observability-and-diagnosis.md) | [Security](../../SystemDesign/system-design-lectures/day-28-security-and-threat-modeling.md) | [Monoliths and boundaries](../../SystemDesign/system-design-lectures/day-29-monoliths-and-service-boundaries.md) | [Communication and discovery](../../SystemDesign/system-design-lectures/day-30-service-communication-and-discovery.md)
 
-**4. Service communication: gRPC and the Service Mesh (Envoy/Istio)**
+## Evolution, deployment, SLOs, scaling, and DR
 
-Instead of hardcoding discovery, retries, and mTLS in application code, deploy a Service Mesh. Envoy proxy sidecars run beside each application container to handle service discovery, connection pooling, mutual TLS, and health checking transparently.
+**1. Configuration, feature flags, and Expand-Contract migrations**
 
-[Observability and diagnosis](../../SystemDesign/system-design-lectures/day-27-observability-and-diagnosis.md) | [Security and threat modeling](../../SystemDesign/system-design-lectures/day-28-security-and-threat-modeling.md) | [Monoliths and service boundaries](../../SystemDesign/system-design-lectures/day-29-monoliths-and-service-boundaries.md) | [Service communication and discovery](../../SystemDesign/system-design-lectures/day-30-service-communication-and-discovery.md)
+Separate runtime config/secrets from code; use **feature flags** to decouple deploy from release and turn off broken features fast. Evolve schemas and APIs without breaking running old versions using **Expand-Contract**:
+1. Add new column/field (both old and new code run).
+2. Dual-write and backfill old rows.
+3. Switch reads to new column.
+4. Drop old column in a later release.
 
-## Deployment, SLOs, and disaster recovery
+**2. Containers and zero-downtime rollouts**
 
-**1. Zero-downtime deployment strategies**
+Package immutable container images with CPU/memory limits and separate **liveness** vs **readiness** probes.
+- **Rolling:** Swaps pods gradually (low cost, two versions run together).
+- **Blue-Green:** Parallel full environment; instant switch & rollback ($2\times$ temporary cost).
+- **Canary:** Routes 1% $\to$ 5% $\to$ 25% live traffic first to catch errors early.
 
-- *Rolling Deployment:* Replaces instances gradually. Low resource overhead, but old and new versions run concurrently; requires backward-compatible database schemas.
-- *Blue-Green Deployment:* Deploys new version (Green) to complete identical staging cluster; switches router/load balancer instantly. Zero downtime and immediate rollback, but doubles infrastructure cost during deployment.
-- *Canary Deployment:* Routes a tiny percentage of live user traffic (e.g. 1%, then 5%, then 25%) to the new build; monitors error rates and latency before full rollout.
+**3. SLOs, error budgets, autoscaling, and disaster recovery**
 
-```text
-[Router] --(99% Traffic)--> [Blue Fleet (v1.0)]
-         --( 1% Traffic)--> [Green Fleet (v1.1)] (Canary: Error / latency checks)
-```
+- **SLI / SLO / SLA:** **SLI** is the measured metric (e.g., % fast 200 responses); **SLO** is the internal target (e.g., 99.9% = 43.2 min/month downtime); **SLA** is the external contract with penalties. **Error budget** ($100\% - \text{SLO}$) decides release speed vs reliability work using burn-rate alerts.
+- **Autoscaling & cost:** Scale on real saturation signals (CPU, queue depth, request concurrency), keep warm-up headroom (pods take minutes to boot), and track dominant cost drivers (egress, DB IOPS, storage retention).
+- **Disaster recovery (DR):** Maintain a dependency map, runbooks, and **regular restore drills**—an untested backup is not a recovery plan.
 
-**2. SLOs, SLAs, and error budgets**
+**Full lectures:** [Config and evolution](../../SystemDesign/system-design-lectures/day-31-configuration-and-evolution.md) | [Deployment](../../SystemDesign/system-design-lectures/day-32-deployment-and-orchestration.md) | [SLOs and error budgets](../../SystemDesign/system-design-lectures/day-33-slos-and-error-budgets.md) | [Capacity and cost](../../SystemDesign/system-design-lectures/day-34-capacity-cost-and-autoscaling.md) | [Disaster recovery](../../SystemDesign/system-design-lectures/day-35-disaster-recovery-and-readiness.md)
 
-- *SLA (Service Level Agreement):* Legal commitment with customers with financial penalties for breach.
-- *SLO (Service Level Objective):* Internal target for engineering health (e.g. 99.9% successful requests).
-- *Error Budget:* $100\% - \text{SLO}$. If 99.9% SLO is exceeded ($> 0.1\%$ errors), feature releases are halted and sprint priorities pivot to stability and bug fixes.
+## Quick summary
 
-```text
-Availability Downtime Math:
-99.9%  ("Three Nines")  = 8.76 hours downtime / year
-99.99% ("Four Nines")   = 52.6 minutes downtime / year
-99.999% ("Five Nines")  = 5.26 minutes downtime / year
-```
-
-**3. Database schema evolution (Expand-Contract pattern)**
-
-Never rename a column in a single migration.
-1. *Expand:* Add new column alongside old; application writes to both columns, reads from old.
-2. *Backfill:* Asynchronously populate historical rows in new column.
-3. *Switch:* Update application to read and write from new column.
-4. *Contract:* Safely drop old column in subsequent release.
-
-[Configuration and evolution](../../SystemDesign/system-design-lectures/day-31-configuration-and-evolution.md) | [Deployment and orchestration](../../SystemDesign/system-design-lectures/day-32-deployment-and-orchestration.md) | [SLOs and error budgets](../../SystemDesign/system-design-lectures/day-33-slos-and-error-budgets.md) | [Capacity and cost](../../SystemDesign/system-design-lectures/day-34-capacity-cost-and-autoscaling.md) | [Disaster recovery](../../SystemDesign/system-design-lectures/day-35-disaster-recovery-and-readiness.md)
+- **Observe & Secure:** Track RED/USE metrics without high-cardinality IDs; correlate logs via `trace_id`; enforce least privilege, mTLS, and input/rate limits.
+- **Evolve & Deploy:** Prefer modular monoliths first; evolve schemas via Expand-Contract; use feature flags and Canary/Rolling deploys with readiness probes.
+- **Operate:** Tie alerts to SLO error-budget burn; scale with warm-up headroom; test DR restore drills regularly.
 
 ## Tricky points
 
-1. **Architecture and deployment**
-   **1.1 Breaking DB schema changes:** Dropping or renaming a column while old application pods are still servicing requests triggers immediate production HTTP 500 errors; always follow Expand-Contract.
-   **1.2 JWT revocation gap:** Once signed, a JWT is valid until its expiration timestamp; revoking a compromised user token immediately requires maintaining a distributed Redis blocklist or short token lifetimes (e.g. 15 minutes) paired with refresh tokens.
-
-2. **Operations and reliability**
-   **2.1 Autoscaling lag:** Autoscaling based on CPU metrics has a 2–5 minute initialization delay (pod provisioning, image pull, application warmup); autoscaling cannot protect against instantaneous traffic spikes without over-provisioned headroom.
-   **2.2 Uncorrelated logging:** Logging millions of lines without a unified correlation/trace ID makes debugging distributed microservice failures across containers impossible.
+1. **Observability and security**
+   - **1.1 High-cardinality metric explosion:** Putting `user_id` or `url_path` with IDs into Prometheus labels creates millions of series and crashes the metrics store.
+   - **1.2 Distributed rate limits on single-node memory:** Counting requests in local Node memory fails behind multiple pods—use shared Redis or gateway counters.
+2. **Evolution and operations**
+   - **2.1 Renaming a DB column in one deploy:** Breaks all old pods still running during a rolling deployment—always use Expand-Contract.
+   - **2.2 Code rollback after destructive migration:** Rolling back app containers does not undo a dropped column or corrupted data backfill.
+   - **2.3 Autoscaling vs flash spikes:** Pod spin-up + app warm-up takes 1–5 minutes, too slow for sudden 10x bursts without pre-allocated headroom or load shedding.

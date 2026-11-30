@@ -1,82 +1,61 @@
-# Day 4: Async Work, Distributed Coordination, and Resilience
+# Day 4: Multi-Region, Reliability, Idempotency, Locks, and Sagas
 
-Quick review of main-course lectures 21–26. Covers multi-region replication, exponential backoff with full jitter, circuit breaker state machines, the transactional outbox pattern, distributed locks with fencing tokens, and saga orchestration.
+Fast recall notes for main-course lectures 21–26. Covers multi-region trade-offs, timeouts/retries/jitter, idempotency and outbox, distributed locks and ordering, circuit breakers/bulkheads, and sagas.
 
-## Multi-region design, retries, and coordination
+## Multi-region, timeouts, and resilience
 
-**1. Multi-region topologies and GeoDNS**
+**1. Multi-region systems**
 
-- *Active-Passive:* One primary region serves writes; secondary standby region receives async replication. Fast failover via DNS switch, but idle hardware cost is high and cross-region RPO $> 0$.
-- *Active-Active:* Both regions accept reads and writes concurrently. Requires conflict resolution strategies (e.g. CRDTs or Last-Write-Wins based on synchronized clocks) and handles regional data residency (GDPR).
+- **Active-Passive:** One region takes writes, standby replicates async. Simple consistency, but cross-region failover risks RPO > 0 data loss and standby costs.
+- **Active-Active:** Nearby writes in multiple regions (low latency), but concurrent writes conflict (requires LWW clocks, CRDTs, or home-region pinning per user). Often driven by **data residency** laws (GDPR) or disaster tolerance.
 
-**2. Timeouts, exponential backoff, and circuit breakers**
+**2. Timeouts, deadlines, retries, and jitter**
 
-Prevent cascading system collapse by binding calls with deadlines and avoiding thundering retry stampedes:
+Set strict connect + request timeouts and pass the remaining **end-to-end deadline** down the call chain. Retry only **transient** errors on **idempotent** steps using **exponential backoff + full jitter** (`random(0, min(cap, base * 2^attempt))`) and a **retry budget** (e.g., max 10% extra traffic) to stop retry storms.
 
-```text
--- Exponential Backoff with Full Jitter:
-sleep = random_between(0, min(max_backoff, base_backoff * (2 ^ attempt)))
-```
+**3. Circuit breakers, bulkheads, and load shedding**
 
-- *Circuit Breaker State Machine:*
-  - *Closed:* Traffic flows normally; failure rate tracked.
-  - *Open:* Failure rate exceeds threshold (e.g. 50%); requests fail fast immediately without calling downstream service.
-  - *Half-Open:* After sleep window, limited probe requests are allowed through; if successful, resets to *Closed*; if failed, reverts to *Open*.
+- **Circuit breaker:** **Closed** (normal) $\to$ trips **Open** when error rate spikes (fail fast without hammering sick service) $\to$ **Half-Open** probes recovery.
+- **Bulkheads:** Separate thread/connection pools per dependency so one slow third-party API does not drain pools for healthy routes.
+- **Load shedding & graceful degradation:** Drop low-priority requests early (HTTP `503`) under overload and return cached/simplified fallbacks (e.g., hide recommendations during checkout).
 
-```text
-[Closed] --(Failure Rate > 50%)--> [Open] --(Timeout Elapsed)--> [Half-Open]
-    ^                                                                   |
-    +------------------(Probe Requests Succeed)-------------------------+
-```
+**Full lectures:** [Multi-region design](../../SystemDesign/system-design-lectures/day-21-multi-region-design.md) | [Timeouts, retries, deadlines](../../SystemDesign/system-design-lectures/day-22-timeouts-retries-and-deadlines.md) | [Resilience patterns](../../SystemDesign/system-design-lectures/day-25-resilience-patterns.md)
 
-**3. Distributed locks and fencing tokens**
+## Idempotency, coordination, and sagas
 
-A distributed lock in Redis (`SET lock_key client_uuid NX PX 30000`) is vulnerable if a client pauses during garbage collection (GC pause) while its lock lease expires. Protect backend storage with a monotonic *fencing token*: storage rejects writes if the incoming token is smaller than the highest token observed.
+**1. Idempotency, deduplication, and Transactional Outbox**
+
+Networks give **at-least-once** delivery ("exactly-once" only exists end-to-end as at-least-once + idempotent receivers). Clients send an `Idempotency-Key`; servers store key + response inside a dedup window. To avoid **dual-write** bugs between DB and Kafka, insert both business data and an `outbox` event in one DB transaction, then relay asynchronously.
+
+**2. Ordering, leases, and fencing tokens**
+
+Avoid global ordering—partition by entity key (e.g., `account_id`) so per-entity events stay ordered in parallel. Never trust wall-clock timestamps across servers for strict order. For distributed locks/leases, a GC pause can let a lock expire while the old worker still tries to write—issue a monotonic **fencing token** so storage rejects stale tokens (`token < maxSeen`).
 
 ```text
-1. Client 1 acquires Lock (Token: 41) -> GC Pause occurs...
-2. Lock expires; Client 2 acquires Lock (Token: 42) -> Writes data with Token 42 (OK)
-3. Client 1 wakes up -> Attempts write with Token 41 -> Storage rejects (41 < 42)!
+Client 1 gets Lock (token 41) -> GC pause -> Lock expires
+Client 2 gets Lock (token 42) -> Writes with token 42 (OK)
+Client 1 wakes up -> Tries write with token 41 -> Rejected (41 < 42)
 ```
 
-[Multi-region design](../../SystemDesign/system-design-lectures/day-21-multi-region-design.md) | [Timeouts and retries](../../SystemDesign/system-design-lectures/day-22-timeouts-retries-and-deadlines.md) | [Ordering and coordination](../../SystemDesign/system-design-lectures/day-24-ordering-and-coordination.md)
+**3. Sagas and distributed workflows**
 
-## Idempotency, outbox patterns, and sagas
+Coordinate multi-service steps without 2PC using durable state machines:
+- **Choreography:** Services react to events (decoupled, hard to trace when >3 steps).
+- **Orchestration:** One coordinator runs steps and triggers **compensating actions** (e.g., refund payment) on failure, plus background **reconciliation** for stuck states.
 
-**1. The Dual-Write Problem and the Transactional Outbox Pattern**
+**Full lectures:** [Idempotency and delivery](../../SystemDesign/system-design-lectures/day-23-idempotency-and-message-delivery.md) | [Ordering and coordination](../../SystemDesign/system-design-lectures/day-24-ordering-and-coordination.md) | [Sagas and workflows](../../SystemDesign/system-design-lectures/day-26-sagas-and-workflows.md)
 
-Writing to a local database and publishing to a message broker in sequence cannot guarantee atomicity: if the application crashes after DB commit but before message publish, data is inconsistent.
-*Solution:* Write the domain change and an outbox event into the same database transaction. A separate relay process (or CDC Debezium) tails the outbox table and reliably publishes to the message broker.
+## Quick summary
 
-```text
-BEGIN TRANSACTION;
-  INSERT INTO orders (id, user_id, amount) VALUES (101, 1, 99.00);
-  INSERT INTO outbox_events (event_id, payload) VALUES ('evt_101', '{"order": 101}');
-COMMIT;
--- Dedicated CDC / Polling Relay reads outbox_events -> Publishes to Kafka
-```
-
-**2. Rate limiting algorithms and bulkheads**
-
-- *Token Bucket:* Refills tokens at constant rate $R$; bursts allowed up to capacity $B$. Simple and memory efficient.
-- *Leaky Bucket:* Discharges requests at fixed outflow rate; smooths out bursts into steady stream.
-- *Bulkhead Pattern:* Isolates connection pools, CPU, and thread pools across distinct services so exhaustion in one downstream client does not starve others.
-
-**3. Sagas: Choreography vs Orchestration**
-
-Maintains data consistency across microservices without 2PC locking.
-- *Choreography:* Services publish and subscribe to domain events independently. Simple for 2–3 steps, but difficult to track and debug at scale.
-- *Orchestration:* A central Saga Orchestrator executes steps sequentially, triggers compensating actions (e.g. `refundPayment()`) if a step fails, and maintains full workflow state in a persistent state machine.
-
-[Idempotency and message delivery](../../SystemDesign/system-design-lectures/day-23-idempotency-and-message-delivery.md) | [Resilience patterns](../../SystemDesign/system-design-lectures/day-25-resilience-patterns.md) | [Sagas and workflows](../../SystemDesign/system-design-lectures/day-26-sagas-and-workflows.md)
+- **Multi-region & Resilience:** Only go active-active if latency/residency justifies write conflicts; pair deadlines + full-jitter retries + circuit breakers + bulkheads + load shedding.
+- **Delivery & Locks:** Solve dual-write with Transactional Outbox; make consumers idempotent; protect distributed locks with monotonic fencing tokens.
+- **Workflows:** Use Sagas (usually orchestrated) with retryable compensations instead of blocking 2PC.
 
 ## Tricky points
 
-1. **Retries and coordination**
-   **1.1 Retry storm amplification:** Retrying non-idempotent operations without jitter or circuit breakers multiplies server load precisely when backends are struggling, causing complete outages.
-   **1.2 Distributed locks without fencing:** Relying solely on lock lease timeouts without fencing tokens fails under long VM stalls, GC pauses, or network delays.
-   **1.3 Deadline propagation:** If an API gateway sets a 1000ms client timeout, downstream services must pass the remaining deadline; executing work on an already-timed-out request wastes CPU.
-
-2. **Workflows and messaging**
-   **2.1 Exactly-once myth:** Message brokers provide *at-least-once* delivery over real networks; consumer handlers must enforce idempotency via unique deduplication keys.
-   **2.2 Compensating transaction failure:** Compensating actions in a Saga (e.g. `cancelReservation`) can also fail; compensations must be retryable indefinitely until successful.
+1. **Retries and resilience**
+   - **1.1 Retry amplification:** 3 retries at each of 3 service layers creates $3^3 = 27\times$ load during an outage—cap retries with deadlines and retry budgets.
+   - **1.2 Circuit breaker hiding permanent bugs:** A circuit breaker masking a bad config or expired cert keeps returning fallbacks while masking broken functionality—always alert on open circuits.
+2. **Coordination and workflows**
+   - **2.1 Distributed lock without fencing:** Redis `SET NX PX` alone cannot stop a paused client from corrupting the DB after its lease expires.
+   - **2.2 Compensation is not a true DB rollback:** Sending an email or charging a card cannot be "rolled back" invisibly—compensations (sending cancellation/refund) leave audit history and must themselves be retry-safe and idempotent.

@@ -9,22 +9,6 @@
 - Explain why replica growth may not increase useful throughput.
 - Include headroom, cost guardrails, and load testing in capacity decisions.
 
-## Prerequisites
-
-- [Day 04: Estimation and Back-of-the-Envelope Math](day-04-capacity-estimation.md)
-- [Day 05: Latency, Throughput, and Tail Behavior](day-05-latency-throughput-and-queues.md)
-- [Day 12: Load Balancing and Stateless Services](day-12-load-balancing-and-stateless-services.md)
-- [Day 27: Observability and Incident Diagnosis](day-27-observability-and-diagnosis.md)
-
-## Quick Vocabulary Card
-
-- **Capacity:** The amount of work a component can sustain while meeting its constraints.
-- **Bottleneck:** The constrained component or resource limiting end-to-end throughput or latency.
-- **Saturation:** A resource or queue approaching its useful limit, where added demand degrades service.
-- **Headroom:** Spare capacity reserved for bursts, failures, uncertainty, or recovery.
-- **Autoscaling:** Automatically adjusting resources or instance count in response to a policy signal.
-- **Scaling lag:** Time between demand changing and added capacity becoming useful.
-
 ## Core Concepts
 
 Capacity planning starts from workload and service objectives, not from an instance count. Estimate average and peak request rates, concurrency, payload sizes, read/write mix, and dependency work. Then observe resource use and latency under representative load. A CPU-bound API may benefit from more compute; a service waiting on a saturated database may not. Adding application replicas can increase database connections and make the original bottleneck worse.

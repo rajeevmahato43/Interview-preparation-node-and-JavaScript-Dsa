@@ -9,21 +9,6 @@
 - Set draft recovery point objective (RPO) and recovery time objective (RTO) targets from business impact.
 - Describe a restore plan that is protected, tested, and operationally measurable.
 
-## Prerequisites
-
-- [Day 09: Data Modeling and Storage Choices](../system-design-roadmap.md#day-09-data-modeling-and-storage-choices)
-- [Day 15: Replication and Read Scaling](day-15-replication-and-read-scaling.md)
-- [Day 17: Transactions and Data Integrity](day-17-transactions-and-data-integrity.md)
-
-## Quick Vocabulary Card
-
-- **Retention:** How long a system keeps data in a particular form or location.
-- **Archive:** Lower-cost storage or representation for data accessed less often but retained for a defined purpose.
-- **Backup:** A separately recoverable copy or recovery record intended to restore data after loss or corruption.
-- **RPO (Recovery Point Objective):** The maximum acceptable amount of data loss measured in time for a stated failure scenario.
-- **RTO (Recovery Time Objective):** The target time to restore a service or capability after a stated disruption.
-- **Point-in-time recovery (PITR):** Restoring a database to a selected time using a base backup and a sequence of change records, when the database and configuration support it.
-
 ## Core Concepts
 
 Data lifecycle covers live data, archives, deletion, copy retention, and recovery. Product needs, privacy commitments, contracts, and operating capacity shape the policy. Specify what happens to primary records, indexes, caches, exports, and backups; deleting one copy does not delete all others.

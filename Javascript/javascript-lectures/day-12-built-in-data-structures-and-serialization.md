@@ -21,33 +21,12 @@ By the end of this lecture, you should be able to:
 - Predict and handle JSON serialization loss: omitted `undefined` properties, `null` conversions in arrays, and `BigInt` serialization crashes.
 - Implement robust custom serialization using `JSON.stringify` replacers and `JSON.parse` revivers.
 
-**Prerequisites:** [Day 03 – Values, Types, and Literals](day-03-values-types-and-literals.md), [Day 04 – Coercion, Equality, and Operators](day-04-coercion-equality-and-operators.md), and [Day 09 – Objects and Property Access](day-09-objects-and-property-access.md).  
-*Upcoming Connections:* [Day 13](day-13-destructuring-spread-and-modern-operators.md) expands collections into modern destructuring and rest/spread syntax; [Day 14](day-14-iterables-iterators-generators-and-symbols.md) details the Iterable and Iterator protocols.
+## 1. Arrays: Indexing, `length`, and Sparse Holes
 
----
-
-## Quick Vocabulary Card
-
-| Term | Definition |
-| :--- | :--- |
-| **Dense Array** | An array where every index from `0` to `length - 1` contains an assigned value (even if that value is `undefined`). |
-| **Sparse Array (Holes)** | An array containing unallocated index slots ("empty items") where the index does not exist as an own property. |
-| **Lexicographical Sort** | Sorting elements alphabetically based on their UTF-16 code-unit values (the default behavior of `Array.prototype.sort()`). |
-| **Code Unit vs. Code Point** | A UTF-16 code unit is a 16-bit value; a Unicode code point represents a single abstract character (which may require two code units). |
-| **Safe Integer** | An integer exactly representable in double-precision floating point without rounding (from $-2^{53} + 1$ to $2^{53} - 1$). |
-| **`BigInt`** | An arbitrary-precision integer primitive capable of representing values beyond the safe integer limit. |
-| **`Map`** | A keyed collection associating keys of any type with values, maintaining strict insertion order. |
-| **`Set`** | A collection of unique values of any type where duplicates are automatically rejected. |
-| **`WeakMap`** | A specialized key-value collection whose keys must be objects or symbols and are held weakly, allowing garbage collection. |
-| **Lossy Serialization** | A data conversion process (like standard `JSON.stringify`) where specific types or values are modified, omitted, or stripped. |
-
----
-
-## 1. Arrays: Indexing, `length`, and Sparse Arrays (Holes)
-
-In JavaScript, **arrays are specialized objects** whose keys are numeric-string property names, bound to an automatically synchronized **`length`** property.
-
-The `length` property is always equal to the **highest numeric index plus one**.
+In JavaScript, **arrays are specialized objects** whose keys are numeric indices (`0`, `1`, `2`) synchronized with a `.length` property.
+- `length` is always equal to the **highest index plus one**.
+- Truncating `length` deletes items immediately.
+- Increasing `length` creates empty holes (sparse slots).
 
 ```js
 // Node.js code
@@ -235,6 +214,61 @@ console.log([...activeTags]); // [ 'node', 'express', NaN ] (Duplicates and extr
 console.log(activeTags.has("node")); // true (O(1) lookup!)
 ```
 
+### New Set Methods (ES2024)
+
+ES2024 introduced native mathematical set operations directly on `Set.prototype`, eliminating the need for custom iteration or third-party libraries:
+
+```js
+// Node.js code
+const backendSkills = new Set(["javascript", "node", "sql"]);
+const frontendSkills = new Set(["javascript", "react", "css"]);
+
+// 1. union(): combines elements from both sets
+const allSkills = backendSkills.union(frontendSkills);
+console.log("Union:", [...allSkills]); // [ 'javascript', 'node', 'sql', 'react', 'css' ]
+
+// 2. intersection(): elements present in BOTH sets
+const shared = backendSkills.intersection(frontendSkills);
+console.log("Intersection:", [...shared]); // [ 'javascript' ]
+
+// 3. difference(): elements in first set NOT in second set
+const backendOnly = backendSkills.difference(frontendSkills);
+console.log("Difference:", [...backendOnly]); // [ 'node', 'sql' ]
+
+// 4. symmetricDifference(): elements in either set, but NOT in both
+const exclusive = backendSkills.symmetricDifference(frontendSkills);
+console.log("Symmetric Diff:", [...exclusive]); // [ 'node', 'sql', 'react', 'css' ]
+
+// 5. Subset and Superset checks
+console.log(shared.isSubsetOf(backendSkills));   // true
+console.log(backendSkills.isSupersetOf(shared)); // true
+console.log(backendSkills.isDisjointFrom(new Set(["python", "rust"]))); // true (no common elements)
+```
+
+### Collection Grouping: `Object.groupBy` and `Map.groupBy` (ES2024)
+
+Grouping arrays by a criteria previously required messy `Array.prototype.reduce()` boilerplate. ES2024 introduced two static functions:
+
+```js
+// Node.js code
+const inventory = [
+  { name: "Bananas", type: "fruit", quantity: 5 },
+  { name: "Carrots", type: "vegetable", quantity: 10 },
+  { name: "Apples", type: "fruit", quantity: 0 },
+];
+
+// ✅ Object.groupBy(): returns a null-prototype object grouped by string keys
+const groupedByType = Object.groupBy(inventory, (item) => item.type);
+console.log(groupedByType.fruit.map(i => i.name)); // [ 'Bananas', 'Apples' ]
+
+// ✅ Map.groupBy(): useful when grouping by arbitrary non-string keys (e.g. objects, booleans)
+const groupedByAvailability = Map.groupBy(inventory, (item) => item.quantity > 0);
+console.log("In Stock Count:", groupedByAvailability.get(true)?.length);  // 2
+console.log("Out of Stock Count:", groupedByAvailability.get(false)?.length); // 1
+```
+
+---
+
 ### `WeakMap` and `WeakSet`: Preventing Memory Leaks
 
 `WeakMap` and `WeakSet` hold **weak references** to their object keys:
@@ -332,6 +366,123 @@ const restored = JSON.parse(serialized, (key, value) => {
 console.log("Restored BigInt:", restored.txId, typeof restored.txId); 
 // 9876543210123456789n 'bigint'
 ```
+
+---
+
+## 7. Dates and International Formatting
+
+A `Date` stores milliseconds after 1970-01-01 UTC.
+It does not store a timezone name.
+
+```javascript
+// Node.js code
+const now = new Date();
+
+console.log(now.toISOString()); // UTC text
+console.log(now.toLocaleString("en-US"));
+```
+
+- Store and exchange exact times in ISO 8601 text or UTC milliseconds.
+- Use `Intl.DateTimeFormat` for display.
+- Use `Intl.Collator` for human sorting.
+- Use `Intl.NumberFormat` for local numbers and currency.
+- Use `Intl.Segmenter` when text units are important.
+
+```javascript
+// Node.js code
+const dateText = new Intl.DateTimeFormat("en-US", {
+  dateStyle: "long",
+  timeZone: "UTC",
+}).format(new Date("2026-06-10T09:30:00Z"));
+
+const rupees = new Intl.NumberFormat("en-IN", {
+  style: "currency",
+  currency: "INR",
+}).format(123456);
+
+console.log(dateText);
+console.log(rupees);
+```
+
+> [!NOTE]
+> Store the same instant in UTC. Display it in the user's timezone.
+
+## 8. Deep Copy and Binary Data
+
+`structuredClone()` makes a deep copy of many plain values.
+It does not copy functions or normal class behavior.
+
+```javascript
+// Node.js code
+const original = {
+  name: "Asha",
+  items: [1, 2],
+  when: new Date("2026-01-01T00:00:00Z"),
+};
+
+const copy = structuredClone(original);
+copy.items.push(3);
+
+console.log(original.items); // [1, 2]
+console.log(copy.items);     // [1, 2, 3]
+
+try {
+  structuredClone({ run: () => "hello" });
+} catch (error) {
+  console.log(error.name); // DataCloneError
+}
+```
+
+An `ArrayBuffer` contains raw bytes.
+A typed array reads those bytes as numbers.
+`DataView` lets you choose byte order.
+
+```javascript
+// Node.js code
+const buffer = new ArrayBuffer(8);
+const view = new DataView(buffer);
+
+view.setUint32(0, 1234, false);
+view.setFloat64(4, 1.25, true);
+
+console.log(view.getUint32(0, false)); // 1234
+console.log(view.getFloat64(4, true)); // 1.25
+console.log(new Uint8Array(buffer).length); // 8
+```
+
+Use `TextEncoder` and `TextDecoder` for UTF-8 text bytes.
+
+```javascript
+// Node.js code
+const bytes = new TextEncoder().encode("Hello 🚀");
+console.log(new TextDecoder("utf-8").decode(bytes)); // Hello 🚀
+```
+
+> [!NOTE]
+> JavaScript strings use UTF-16 units. UTF-8 byte length is not always equal to string length.
+
+## 9. Property Order
+
+Object keys use this order:
+
+1. Integer-like keys, from smallest to largest.
+2. String keys, in insertion order.
+3. Symbol keys, in insertion order.
+
+```javascript
+// Node.js code
+const obj = {};
+obj.z = 1;
+obj[10] = 2;
+obj[2] = 3;
+obj.a = 4;
+obj[Symbol("id")] = 5;
+
+console.log(Reflect.ownKeys(obj));
+// ["2", "10", "z", "a", Symbol(id)]
+```
+
+Use an array or `Map` when exact key order controls the result.
 
 ---
 

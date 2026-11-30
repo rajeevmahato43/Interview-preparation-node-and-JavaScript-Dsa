@@ -6,16 +6,6 @@
 
 </nav>
 
-## Prerequisites
-
-Before studying this lecture, you should be comfortable with:
-- **Node.js Runtime & Architecture:** Thread pool delegation for file I/O operations ([Day 01: Node.js Runtime and Architecture](day-01-node-runtime-and-architecture.md)).
-- **Event Loop & Scheduling:** Why synchronous file APIs (`fs.readFileSync`) freeze all concurrent requests ([Day 02: Event Loop and Scheduling](day-02-event-loop-and-scheduling.md)).
-- **Process Lifecycle:** Safe configuration boundaries and environment variable validation ([Day 04: Process, Configuration, and Lifecycle](day-04-process-configuration-and-lifecycle.md)).
-
-*Upcoming Connections:*
-- [Day 06: Buffers, Encodings, and Serialization](day-06-buffers-encodings-and-serialization.md) explores binary data chunks, memory allocation, and byte encodings.
-- [Day 08: Streams and Backpressure](day-08-streams-and-backpressure.md) covers deep backpressure mechanics, transform streams, and highWaterMark tuning.
 ---
 
 ## 1. Asynchronous Filesystem Architecture in Node.js
@@ -132,8 +122,6 @@ console.log(path.resolve("/first", "/second", "file.txt"));
 
 ## 3. Path Traversal Attacks & Strict Containment
 
-> **Path Traversal**: A security vulnerability where malicious input (e.g., `../../etc/passwd`) escapes the intended directory boundary to access sensitive system files.
-
 A **path traversal attack** (or directory traversal) is an exploit where an attacker inputs characters like `../` or encoded representations to force the server to read or overwrite files outside the intended root directory.
 
 ### 3.1 The Vulnerability: Naive Concatenation
@@ -243,8 +231,6 @@ async function verifyRealpathContainment(safeRoot, candidatePath) {
 
 ## 4. TOCTOU Races and Atomic File Flags
 
-> **TOCTOU Race**: Time-of-Check to Time-of-Use; a concurrency flaw where file state changes between when it is inspected (`fs.access`) and when it is operated on (`fs.open`).
-
 A **TOCTOU race** (Time-of-Check to Time-of-Use) occurs when a program checks the state of a resource (e.g., checking if a file exists) and performs an operation on it later, under the assumption that the state has not changed.
 
 ### 4.1 The Flawed Pattern: `fs.access()` followed by `fs.writeFile()`
@@ -301,8 +287,6 @@ async function acquireLockFile(lockPath) {
 ## 5. Atomic File Writes & Durability Patterns
 
 An **atomic write** guarantees that a file is updated completely or not at all, preventing half-written, corrupted files if the server process crashes or loses power mid-write.
-
-> **Atomic Write**: A persistence pattern that writes data to a temporary file first, flushes disk buffers (`fsync`), and atomically renames it to guarantee no corrupted partial files exist.
 
 ### 5.1 The Crash-Vulnerability of Direct Writes
 
@@ -371,8 +355,6 @@ async function writeAtomic(targetFilePath, data) {
 ---
 
 ## 6. Resource Ownership & File Descriptor Leaks (`EMFILE`)
-
-> **File Descriptor (FD)**: An integer assigned by the OS kernel representing an open file, socket, or pipe handle.
 
 A **file descriptor (FD)** is a low-level integer handle allocated by the OS kernel for every open file, socket, or pipe in a process.
 

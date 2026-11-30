@@ -18,26 +18,14 @@ By the end of this lecture, you should be able to:
 - Build exhaustive regression test matrices for tricky JavaScript language edge cases (`NaN`, sparse arrays, shallow copy mutations, and JSON serialization lossiness).
 - Isolate flaky tests by injecting deterministic time abstractions instead of relying on real-world wall-clock timers.
 
----
-
-## Vocabulary Card
-
-| Term | Plain Definition | Everyday Analogy |
-| :--- | :--- | :--- |
-| **Observable Contract** | The external inputs, outputs, and side effects of a system, independent of how internal code achieves the result. | Ordering a meal at a restaurant; you care that a hot pizza arrives in 20 minutes, not which chef turned on the oven. |
-| **Floating Promise** | An asynchronous Promise that is initiated inside a test but never returned or `await`ed, causing the test runner to finish prematurely. | Dropping a letter in a mailbox without watching to verify it slid down the chute; it might bounce out after you walk away. |
-| **Test Double** | Any generic replacement object used in place of a production dependency during testing. | A stunt double in a movie scene standing in for the lead actor. |
-| **Stub** | A test double that returns hard-coded, canned responses to calls without recording detailed invocation history. | An automated phone answering machine that plays the same recorded message regardless of who calls. |
-| **Mock** | A test double pre-programmed with specific behavioral expectations that asserts *how* and *how many times* it was invoked. | A security audit checklist verifying a guard checked exactly three badges in five minutes. |
-| **Fake** | A test double that has a working, simplified implementation (e.g. an in-memory Map mimicking a PostgreSQL database). | A toy cash register that accepts plastic coins and calculates real change correctly. |
-
----
-
 ## Core Concepts
 
-### 1. Observable Behavior vs. Implementation Testing
+### 1. Observable Behavior vs Implementation Testing
 
-Tests that assert private state, internal helper functions, or exact variable names break whenever the codebase is refactored—even when the software continues to work perfectly.
+Always **test observable behavior, not internal implementation details**:
+- Test what the function receives as input and what it outputs or modifies publicly.
+- Avoid asserting private variables, mock call counts, or internal helper names.
+- Tests that verify behavior remain valid even when internal code is completely refactored.
 
 ```javascript
 // Node.js code

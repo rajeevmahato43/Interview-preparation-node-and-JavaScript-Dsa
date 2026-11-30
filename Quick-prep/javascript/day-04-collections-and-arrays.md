@@ -1,181 +1,127 @@
-# Day 4: Modern Collections, Protocols, Generators, and Metaprogramming
+# Day 4: Modern Syntax, Iterators, Regex, and Proxies
 
-Quick review of main-course lectures 13–16. Designed for rapid interview revision: `Map`/`Set` vs `WeakMap`/`WeakSet`, destructuring and spread mechanics, custom iterable protocols, generator coroutines, and Proxy/Reflect metaprogramming.
+Fast recall notes for main-course lectures 13–16. Covers destructuring and modern operators, sync/async iterators and generators, regular expressions and ReDoS, and symbols, `Reflect`, and `Proxy`.
 
-## Keyed collections: Map, Set, WeakMap, and WeakSet
+## Destructuring, spread, and modern operators
 
-**1. `Map` and `Set` vs plain Objects**
+**1. Destructuring patterns and defaults**
 
-- **`Map`:** Keys can be any value (including objects and functions); preserves exact insertion order; provides `.size`; does not inherit prototype properties.
-- **`Set`:** Stores unique values with expected $O(1)$ lookups via `.has()`.
-- Plain objects (`{}`) coerce all keys to strings or symbols and inherit `Object.prototype` methods.
+- **1.1 Object and array patterns:** Extract by key (`const { host: h, port = 80 } = cfg`) or position (`const [first, , third, ...rest] = list`).
+- **1.2 Defaults trigger only on `undefined`:** `null`, `0`, `false`, and `""` keep their value instead of using the default.
+- **1.3 Nested patterns and evaluation order:** Left-to-right evaluation; destructuring `null` or `undefined` throws `TypeError`—guard inputs with `input ?? {}`.
 
-```js
-const map = new Map();
-const keyObj = { id: 1 };
+**2. Spread (`...`) vs rest (`...`)**
 
-map.set(keyObj, "Session Active");
-console.log(map.get(keyObj)); // "Session Active"
-console.log(map.size);        // 1
+Rest collects remaining items into a new array/object; spread expands items into a **shallow** copy (nested objects still share references, and spread drops prototypes/non-enumerables).
 
-// Plain object coercion trap:
-const obj = {};
-obj[keyObj] = "Overwritten";
-obj[{ id: 2 }] = "New Value";
-console.log(obj["[object Object]"]); // "New Value" (both coerced to same string!)
-```
+**3. Optional chaining, nullish coalescing, logical assignment, templates**
 
-**1.1 `WeakMap` and `WeakSet` garbage collection mechanics**
+- **3.1 `?.` and `??`:** `obj?.a?.()` short-circuits to `undefined` if nullish; `?.` cannot sit on the left side of `=`. Pair with `??` for defaults (`cfg?.port ?? 3000`).
+- **3.2 Logical assignment (`||=`, `&&=`, `??=`):** Short-circuits before writing! `a.x ??= 1` does **not** trigger a setter if `a.x` is already defined, unlike `a.x = a.x ?? 1`.
+- **3.3 Template literals and tagged templates:** Interpolate expressions (`` `Hi ${name}` ``); tagged functions (`sql`SELECT * FROM u WHERE id=${id}``) receive raw/cooked string parts and values separately (useful for safe escaping).
 
-`WeakMap` and `WeakSet` hold references to object keys **weakly**. If no other reference to a key object exists, the object and its entry are eligible for immediate Garbage Collection. Because entries are dynamic and dependent on GC, `WeakMap` is not iterable and has no `.size` property.
+**Full lecture:** [Destructuring, spread, and modern operators](../../Javascript/javascript-lectures/day-13-destructuring-spread-and-modern-operators.md)
 
-```js
-let user = { id: 99 };
-const metadata = new WeakMap();
-metadata.set(user, { loginCount: 5 });
+## Iterables, iterators, and generators
 
-user = null; // Key object becomes unreachable; metadata entry is automatically collected!
-```
+**1. Sync iteration protocol**
 
-[Collections](../../Javascript/javascript-lectures/day-13-destructuring-spread-and-modern-operators.md)
+- **1.1 Iterable:** Any object with `[Symbol.iterator]()` returning an iterator (`Array`, `String`, `Map`, `Set`, `TypedArray`; plain `{}` is not iterable).
+- **1.2 Iterator:** An object with `.next()` returning `{ value, done }` (and optional `.return()` for cleanup on early `break` or `throw`).
 
-## Destructuring, rest, and spread mechanics
+**2. Generators (`function*`, `yield`, `yield*`)**
 
-**1. Destructuring patterns and default values**
-
-Destructuring extracts properties by position (Arrays) or by property key (Objects). Default values apply only when the incoming property is strictly `undefined`.
+Calling a generator returns a paused iterator without running its body until `.next()` is called. Values compute lazily on demand; `yield* otherIterable` delegates to another iterable; `.next(input)` sends a value back into `yield`.
 
 ```js
-const config = { host: "localhost", port: undefined, timeout: null };
-
-// Renaming (host -> serverHost) and defaults
-const { host: serverHost, port = 8080, timeout = 5000 } = config;
-console.log(serverHost, port, timeout); // "localhost" 8080 null (null does not trigger default!)
-```
-
-**2. Shallow copying with Spread (`...`)**
-
-The spread operator performs a **shallow copy**. Top-level primitives are duplicated, but nested objects and arrays share identical memory references.
-
-```js
-const state = { count: 1, nested: { active: true } };
-const copy = { ...state };
-
-copy.count = 2;              // Does not mutate state.count
-copy.nested.active = false;  // Mutates state.nested.active! (shared reference)
-```
-
-[Destructuring and spread](../../Javascript/javascript-lectures/day-14-iterables-iterators-generators-and-symbols.md)
-
-## Iteration protocols and generator coroutines
-
-**1. The Iterable and Iterator protocol**
-
-An object is **iterable** if it defines a method keyed by `Symbol.iterator` that returns an **iterator** object with a `next()` method returning `{ value, done }`.
-
-```js
-// Implementing a custom range iterable
-const range = (from, to) => ({
-  [Symbol.iterator]() {
-    let current = from;
-    return {
-      next() {
-        return current <= to
-          ? { value: current++, done: false }
-          : { value: undefined, done: true };
-      }
-    };
-  }
-});
-
-for (const num of range(1, 3)) console.log(num); // 1, 2, 3
-```
-
-**2. Generator functions (`function*` and `yield`)**
-
-Generators are pausable functions that produce an iterator. Calling a generator returns a generator object without executing code until `.next()` is called. `yield` can also receive values passed into subsequent `.next(value)` calls.
-
-```js
-function* idGenerator() {
-  let id = 1;
-  while (true) {
-    const reset = yield id++;
-    if (reset) id = 1; // Two-way communication via next(arg)
+function* range(start, end) {
+  try {
+    for (let i = start; i <= end; i++) yield i;
+  } finally {
+    // Runs on completion OR early `break` in `for...of`
   }
 }
-
-const gen = idGenerator();
-console.log(gen.next().value);     // 1
-console.log(gen.next().value);     // 2
-console.log(gen.next(true).value); // 1 (reset triggered)
 ```
 
-[Iterators and generators](../../Javascript/javascript-lectures/day-15-regular-expressions-and-text-processing.md)
+**3. Generator errors and cleanup**
 
-## Metaprogramming: Symbols, Proxies, and Reflect
+`gen.throw(err)` injects an error at the suspended `yield`; `gen.return(v)` forces early exit and runs any active `finally` block (also called automatically on `break` in `for...of`).
 
-**1. Symbols as unique identifiers**
+**4. Async iterables (`Symbol.asyncIterator`) and `for await...of`**
 
-`Symbol()` creates a guaranteed unique primitive value. Well-known symbols customize built-in engine behaviors (`Symbol.iterator`, `Symbol.toStringTag`, `Symbol.toPrimitive`).
+Used for lazy async streams (chunks, paginated APIs). `async function*` can both `await` and `yield`; `for await (const chunk of stream)` awaits each `.next()` promise and runs `finally` cleanup on early `break`.
+
+**Full lecture:** [Iterables, iterators, generators, and symbols](../../Javascript/javascript-lectures/day-14-iterables-iterators-generators-and-symbols.md)
+
+## Regular expressions and text processing
+
+**1. Core pattern building blocks**
+
+- **1.1 Character classes and anchors:** `\d` (digit), `\w` (word char), `\s` (whitespace), `[^a-z]` (negated); `^` / `$` (start/end), `\b` (word boundary).
+- **1.2 Groups:** `(abc)` captures match; `(?:abc)` groups without capturing; `(?<id>\d+)` named capture (`match.groups.id`).
+- **1.3 Quantifiers:** `*` (0+), `+` (1+), `?` (0 or 1), `{m,n}`. Add `?` (`+?`, `*?`) to make them lazy instead of greedy.
+
+**2. Flags and matching methods**
+
+- **2.1 Key flags:** `g` (global), `i` (ignore case), `m` (`^`/`$` per line), `s` (`.` matches `\n`), `u` (full Unicode code points), `v` (Unicode sets), `y` (sticky at `lastIndex`).
+- **2.2 Methods:** `re.test(s)` returns boolean; `re.exec(s)` returns match + captures; `s.matchAll(re)` (requires `g`) yields all matches with captures cleanly; `s.replace(re, fn)` transforms matches.
+
+**3. Stateful `/g` trap and ReDoS**
+
+A regex with `g` or `y` mutates `re.lastIndex` across calls, causing alternating `true`/`false` bugs when reused. Nested quantifiers like `/^(a+)+$/` cause **catastrophic backtracking** (exponential CPU freeze on non-matching input)—limit input length, avoid nested quantifiers, or use a parser for complex formats.
 
 ```js
-const privateKey = Symbol("token");
-const data = { [privateKey]: "secret_abc", public: "visible" };
-console.log(Object.keys(data)); // ["public"] (Symbols are hidden from standard key lists)
-console.log(data[privateKey]);  // "secret_abc"
+const re = /\d+/g;
+console.log(re.test("a1"), re.test("a1")); // ❌ true, then false! (lastIndex moved past end)
 ```
 
-**2. Proxy traps and Reflect**
+**Full lecture:** [Regular expressions and text processing](../../Javascript/javascript-lectures/day-15-regular-expressions-and-text-processing.md)
 
-A `Proxy` intercepts fundamental language operations (property access, assignment, function invocation, deletion). Always pair Proxy traps with `Reflect` methods, passing the `receiver` argument to preserve correct `this` binding on getters.
+## Symbols, reflection, and proxies
+
+**1. Symbols and well-known symbols**
+
+- **1.1 Unique keys:** `Symbol("id") !== Symbol("id")`. Hidden from `Object.keys()`, `for...in`, and `JSON.stringify()`. `Symbol.for("k")` / `Symbol.keyFor(s)` share symbols in a global registry.
+- **1.2 Well-known symbols:** Engine hooks such as `Symbol.iterator`, `Symbol.asyncIterator`, `Symbol.toStringTag` (customizes `Object.prototype.toString.call(x)`), and `Symbol.toPrimitive`.
+
+**2. `Reflect` and `Proxy`**
+
+`Proxy(target, handler)` intercepts operations (`get`, `set`, `has`, `deleteProperty`, `apply`, `construct`). Always forward via `Reflect` and pass `receiver` in `get`/`set` so getters/setters keep `this` pointing to the proxy. `Reflect` methods return booleans instead of throwing on failure.
 
 ```js
-const target = {
-  _val: 10,
-  get val() { return this._val; }
-};
-
+const target = { _v: 1, get v() { return this._v; } };
 const proxy = new Proxy(target, {
-  get(targetObj, prop, receiver) {
-    console.log(`Accessing property: ${String(prop)}`);
-    // Reflect.get with receiver ensures 'this' inside getter points to proxy
-    return Reflect.get(targetObj, prop, receiver);
-  },
-  set(targetObj, prop, value, receiver) {
-    if (typeof value !== "number") throw new TypeError("Value must be a number");
-    return Reflect.set(targetObj, prop, value, receiver); // Must return boolean in strict mode
+  get(obj, prop, receiver) {
+    return Reflect.get(obj, prop, receiver); // ✅ Preserves proxy `this` inside getters
   }
 });
-
-console.log(proxy.val); // Logs access -> 10
-proxy._val = 20;        // Sets successfully
-// proxy._val = "bad";  // TypeError: Value must be a number
 ```
 
-[Metaprogramming and proxies](../../Javascript/javascript-lectures/day-16-symbols-reflection-and-proxies.md)
+**3. Proxy invariants and limitations**
+
+- **3.1 Invariants:** A proxy cannot lie about non-configurable or non-writable own properties on `target` (for example, returning a different value throws `TypeError`).
+- **3.2 Limitations:** `proxy !== target` (breaks identity checks); accessing `#private` class fields through a proxy throws `TypeError` unless methods are bound to the real instance.
+
+**Full lecture:** [Symbols, reflection, and proxies](../../Javascript/javascript-lectures/day-16-symbols-reflection-and-proxies.md)
+
+## Quick summary
+
+- **Modern syntax:** Destructuring defaults apply only on `undefined`; `...` spread is shallow; `??=`/`||=` skip writing when short-circuited.
+- **Iteration:** `[Symbol.iterator]` powers `for...of` and spread; generators are lazy and run `finally` on `break`; `for await...of` drains async iterables.
+- **Regex:** Watch `lastIndex` on `/g` and `/y` regexes; use `u`/`v` for Unicode; never use nested quantifiers on untrusted input (ReDoS).
+- **Metaprogramming:** Symbols hide metadata from JSON/`Object.keys`; forward `Proxy` traps with `Reflect` and `receiver`; proxies break `#private` fields and strict `===` identity.
 
 ## Tricky points
 
-1. **Collections**
-
-**1.1 WeakMap keys must be objects or unregistered symbols**
-Attempting to use primitive values as keys in a WeakMap (`weakMap.set("user_id", 123)`) throws a `TypeError: Invalid value used as weak map key`.
-
-**1.2 NaN equality in Map and Set**
-Unlike `===` where `NaN !== NaN`, `Map` and `Set` use the `SameValueZero` equality algorithm: `NaN` is treated as equal to `NaN`, so a `Set` contains at most one `NaN`.
-
-2. **Destructuring and spread**
-
-**2.1 Destructuring `null` or `undefined`**
-Destructuring `null` or `undefined` throws a `TypeError: Cannot destructure property of 'null' as it is null`. Always provide default object fallbacks (`const { x } = input ?? {}`).
-
-**2.2 Spread does not copy prototype methods or descriptors**
-Using `{ ...obj }` copies only own enumerable properties. Non-enumerable properties, prototype methods, and custom getters (which are converted to static values upon read) are lost.
-
-3. **Generators and proxies**
-
-**3.1 Generators cannot be arrow functions**
-There is no arrow syntax for generators. `const fn = *() => {}` is an invalid syntax error.
-
-**3.2 Proxy breaking private class fields**
-Accessing a private class field (`#field`) on a Proxy instance throws `TypeError: Cannot read private member #field from an object whose class did not declare it` because the Proxy is not the raw class instance.
+1. **Destructuring and operators**
+   - **1.1 Null destructure crash:** `const { a } = maybeNull` throws `TypeError` on `null`/`undefined`; use `maybeNull ?? {}`.
+   - **1.2 Spread flattens getters:** `{ ...obj }` invokes getters once and stores static values, losing the getter and prototype.
+2. **Iterators and generators**
+   - **2.1 One-shot iterators vs iterables:** Generators are both iterable and iterator—once consumed by one `for...of`, a second loop yields nothing.
+   - **2.2 No arrow generators:** `const g = *() => {}` is a `SyntaxError`.
+3. **Regular expressions**
+   - **3.1 Shared `/g` regex state:** Reusing a module-level `/pattern/g` with `.test()` skips matches or fails intermittently because `lastIndex` persists.
+   - **3.2 Missing `u` flag on emoji:** `/^.$/.test("😀")` is `false` without `u` (counts two UTF-16 units); `/^.$/u.test("😀")` is `true`.
+4. **Symbols and proxies**
+   - **4.1 Private `#field` through `Proxy`:** Calling a method that reads `this.#secret` on a proxied class instance throws `TypeError`.
+   - **4.2 Strict-mode `set` trap return:** Returning `undefined` or `false` from a Proxy `set` trap throws `TypeError` in strict mode.

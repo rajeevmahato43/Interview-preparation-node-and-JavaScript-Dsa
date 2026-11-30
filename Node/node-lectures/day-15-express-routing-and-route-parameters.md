@@ -6,19 +6,11 @@
 
 </nav>
 
-## Prerequisites
-
-Before diving into routing architecture, review:
-- [Day 09: Node HTTP Fundamentals](day-09-node-http-fundamentals.md) for URL path parsing and query strings.
-- [Day 13: Express Application Structure](day-13-express-application-structure.md) for router composition and modular layouts.
-- [Day 14: Express Middleware and Request Flow](day-14-express-middleware-and-request-flow.md) for middleware traversal and `next('route')`.
 ---
 
 ## Core Concepts
 
 ### 1. The Route Matching Engine (`path-to-regexp`)
-
-> **`path-to-regexp`**: The underlying library used by Express to compile route pattern strings into RegExp matchers with named capture groups.
 
 Express route matching is governed by the `path-to-regexp` library, which converts route pattern strings into regular expressions with named capturing groups.
 
@@ -35,13 +27,11 @@ When a request arrives (e.g., `/users/102/posts/55`):
 2. Captured groups are extracted and mapped to the declared parameter keys (`userId = "102"`, `postId = "55"`).
 3. The resulting string values are assigned to `req.params`.
 
-> **CRITICAL**: All extracted parameters in `req.params` are **strings**. Even if the URL is `/users/42`, `typeof req.params.id` is `'string'`, not `'number'`. Explicit numeric casting or schema coercion is mandatory.
+**CRITICAL:** All extracted parameters in `req.params` are **strings**. Even if the URL is `/users/42`, `typeof req.params.id` is `'string'`, not `'number'`. Explicit numeric casting or schema coercion is mandatory.
 
 ---
 
 ### 2. Route Shadowing and Precedence Rules
-
-> **Route Shadowing**: An ordering bug where a generic parameterized route (`/users/:id`) matches before a specific literal route (`/users/me`), intercepting the request.
 
 Express evaluates routes in **exact registration order**. It does not perform "longest prefix matching" or "most specific path first" heuristics.
 
@@ -105,7 +95,7 @@ router.get('/users/:userId', (req, res) => {
 
 ### 4. Nested Routers and `mergeParams: true`
 
-> **`mergeParams: true`**: An `express.Router` option that preserves and propagates `req.params` from parent router mount paths to nested child routers.
+**`mergeParams: true`:** An `express.Router` option that preserves and propagates `req.params` from parent router mount paths to nested child routers.
 
 In enterprise REST APIs, resources naturally form parent-child ownership hierarchies:
 ```text
@@ -144,7 +134,7 @@ postRouter.get('/:postId', (req, res) => {
 
 ### 5. Path Parameters vs Query Parameters in REST Design
 
-> **Path Parameter**: A named URL segment (e.g. `/orders/:orderId`) defining the unique identity and hierarchical ownership of a resource.
+**Path Parameter:** A named URL segment (e.g. `/orders/:orderId`) defining the unique identity and hierarchical ownership of a resource.
 
 A clear REST contract separates the identity of a resource from how that resource is queried or presented:
 

@@ -1,184 +1,88 @@
-# Day 4: MongoDB Driver Lifecycle, Modeling, Indexes, and Transactions
+# Day 4: MongoDB Driver, Modeling, Indexes, and Transactions
 
-Quick review of main-course lectures 21–26. Designed for rapid interview revision: MongoClient connection pooling, BSON types, atomic mutations, schema design (embed vs reference), aggregation pipelines, ESR index rule, and multi-document ACID transactions.
+Fast recall notes for main-course lectures 21–26. Covers `MongoClient` pooling, BSON/`ObjectId`, atomic CRUD and cursors, embedding vs referencing, aggregation and ESR indexing, transactions, and Express integration.
 
-## Driver lifecycle, connection pooling, and BSON
+## Driver lifecycle, BSON, and CRUD
 
-**1. MongoClient singleton and connection pooling**
+**1. `MongoClient` singleton and pooling**
 
-Initialize `MongoClient` once during application bootstrap and share the instance. Creating a new client per HTTP request exhausts database socket limits and degrades performance. Configure `maxPoolSize` and `minPoolSize`.
+Create one `MongoClient` at startup and share `client.db()` across requests (`maxPoolSize`, `minPoolSize`, `serverSelectionTimeoutMS`). Never create a client per request. Close `client.close()` during `SIGTERM`.
 
-```js
-import { MongoClient, ObjectId } from "mongodb";
+**2. BSON and `ObjectId`**
 
-const client = new MongoClient(process.env.MONGO_URI, {
-  maxPoolSize: 50, // Max concurrent sockets in the connection pool
-  minPoolSize: 10, // Maintain warm sockets to avoid connection latency spikes
-  serverSelectionTimeoutMS: 5000
-});
+MongoDB stores BSON (supports `Date`, `ObjectId`, `Decimal128`, `Long`, binary). Validate external IDs with `ObjectId.isValid(id)` and convert strings with `new ObjectId(id)`—a raw string never matches an `ObjectId` `_id`.
 
-await client.connect();
-export const db = client.db("production");
-```
+**3. Cursors, atomic updates, and read/write concerns**
 
-**1.1 BSON types and `ObjectId` conversion**
+- **3.1 Cursors:** `find()` returns a streamable cursor; iterate with `for await (const doc of cursor)` instead of `.toArray()` on large sets to bound RAM.
+- **3.2 Atomic updates:** Never read-modify-write in JS; use `$set`, `$inc`, `$push`, `$addToSet` with filter guards (`findOneAndUpdate({ _id, stock: { $gte: qty } }, { $inc: { stock: -qty } })`).
+- **3.3 Concerns:** `writeConcern: { w: "majority" }` guarantees durability across replica set majority (higher latency than `w: 1`). `readConcern: "majority"` avoids reading rolled-back dirty writes.
 
-MongoDB uses BSON (Binary JSON). The default primary key `_id` is an `ObjectId` (12-byte binary). Querying `_id` with a raw string fails to match records; wrap it explicitly with `new ObjectId(id)`.
+**Full lecture:** [Driver lifecycle and BSON](../../Node/node-lectures/day-21-mongodb-driver-lifecycle-and-bson.md) | [CRUD from Node](../../Node/node-lectures/day-22-mongodb-crud-from-node.md)
 
-```js
-// Correct: Converted to BSON ObjectId
-const user = await db.collection("users").findOne({ _id: new ObjectId(req.params.id) });
+## Access patterns and document shape
 
-// Incorrect: Raw string matches nothing!
-const notFound = await db.collection("users").findOne({ _id: req.params.id }); // null
-```
+**1. Embedding vs referencing (16MB limit)**
 
-[Driver lifecycle and BSON](../../Node/node-lectures/day-21-mongodb-driver-lifecycle-and-bson.md) | [CRUD from Node](../../Node/node-lectures/day-22-mongodb-crud-from-node.md)
+Design documents around query shapes, respecting the **16MB per-document cap** and avoiding unbounded document growth (which forces costly on-disk reallocation):
+- **Embed (1:few, bounded, read together):** Address inside user, items inside an order.
+- **Reference (1:many unbounded, updated separately):** Logs, comments, or reviews stored in their own collection with `parentId`.
 
-## Atomic mutations and schema modeling
+**2. Schema versioning and bucket pattern**
 
-**1. Atomic update operators vs Read-Modify-Write**
+Add a `schemaVersion` field to evolve documents lazily without downtime migrations. Group high-frequency time-series events into fixed-size **buckets** (e.g., 1 document per sensor-hour) to cut index size and document count.
 
-Never fetch a document, modify it in JavaScript, and save it back; concurrent requests will overwrite each other (lost updates). Use MongoDB's atomic operators: `$set`, `$inc`, `$push`, and `$addToSet`.
+**Full lecture:** [Access patterns and document shape](../../Node/node-lectures/day-23-mongodb-access-patterns-and-document-shape.md)
 
-```js
-// Atomic counter increment: Thread-safe across concurrent API instances
-const result = await db.collection("products").findOneAndUpdate(
-  { _id: new ObjectId(productId), stock: { $gte: quantity } }, // Optimistic guard
-  { $inc: { stock: -quantity } },
-  { returnDocument: "after" }
-);
-if (!result) throw new Error("Insufficient stock or product missing");
-```
+## Aggregation pipelines and indexes
 
-**2. Embedding vs Referencing (Schema Design)**
+**1. Pipeline optimization**
 
-Balance read performance against document boundaries. MongoDB imposes a strict **16MB limit** per document.
+Order stages **`$match` $\to$ `$sort` $\to$ `$limit`** first so MongoDB uses indexes and drops rows before `$group`, `$unwind`, or `$lookup`. Keep `$lookup` bounded and indexed on the foreign field.
 
-```text
-Embed (1:few, bounded): User profile addresses, line items on an immutable invoice
-Reference (1:many, unbounded): E-commerce product reviews, system activity logs
-```
+**2. Compound indexes and the ESR rule**
 
-```js
-// Unbounded 1:N reference pattern (prevents exceeding 16MB document ceiling)
-// Logs stored in their own collection with parent ID reference
-await db.collection("audit_logs").insertOne({
-  accountId: new ObjectId(accountId),
-  action: "LOGIN",
-  timestamp: new Date()
-});
-```
+Order compound index keys as **E**quality $\to$ **S**ort $\to$ **R**ange (`{ status: 1, createdAt: -1, age: 1 }`). Thanks to the **prefix rule**, an index `{ a: 1, b: 1, c: 1 }` supports queries on `a`, `(a, b)`, and `(a, b, c)`—not `b` alone.
 
-[Access patterns and schema shape](../../Node/node-lectures/day-23-mongodb-access-patterns-and-document-shape.md)
+**3. `explain("executionStats")` and covered queries**
 
-## Aggregation pipelines and indexing strategies
+Check for `IXSCAN` (not `COLLSCAN`) and confirm `totalDocsExamined` $\approx$ `nReturned`. If a projection requests only indexed fields (plus `{ _id: 0 }`), `totalDocsExamined === 0` (**covered query**—served straight from index RAM).
 
-**1. Aggregation pipeline optimization**
+**Full lecture:** [Aggregation and index awareness](../../Node/node-lectures/day-24-mongodb-aggregation-and-index-awareness.md)
 
-An aggregation pipeline processes documents through stages: `$match`, `$project`, `$group`, `$sort`, `$lookup`. Always place `$match` and `$sort` at the start of the pipeline to leverage database indexes and filter data early.
+## Transactions, retries, and Express safety
+
+**1. Single-doc atomicity, OCC, and ACID transactions**
+
+Writes to a single document are always atomic. For safe updates without locks, use optimistic concurrency (`version` field in filter + `$inc: { version: 1 }`). For multi-document invariants, use a replica-set `ClientSession` with `session.withTransaction()` (automatically retries `TransientTransactionError` / `WriteConflict`) and always `await session.endSession()` in `finally`.
+
+**2. Express repository safety and operator injection**
+
+Never pass raw user objects into Mongo filters (`{ email: req.body.email }` fails if `req.body.email` is `{ "$ne": "" }`!). Validate inputs as primitives (`String` / schema) and reject `$`-prefixed keys and `$where`.
 
 ```js
-// High-efficiency aggregation: filters with index before grouping
-const revenuePerCustomer = await db.collection("orders").aggregate([
-  { $match: { status: "COMPLETED", createdAt: { $gte: new Date("2026-01-01") } } },
-  { $group: { _id: "$customerId", totalSpent: { $sum: "$totalAmount" } } },
-  { $sort: { totalSpent: -1 } },
-  { $limit: 10 }
-]).toArray();
+// ❌ NoSQL operator injection if req.body.email is { "$gt": "" }
+db.collection("users").findOne({ email: req.body.email });
+// ✅ Validate primitive string first via schema before querying
 ```
 
-**2. Compound indexes and the ESR Rule**
+**Full lecture:** [Atomicity, transactions, and retries](../../Node/node-lectures/day-25-mongodb-atomicity-transactions-and-retries.md) | [MongoDB in Express](../../Node/node-lectures/day-26-mongodb-in-express.md)
 
-To create optimal compound indexes, order your index keys using the **ESR Rule**:
-1. **E**quality: Fields queried with exact matches (`status: "ACTIVE"`).
-2. **S**ort: Fields used for ordering (`sort({ createdAt: -1 })`).
-3. **R**ange: Fields queried with range operators (`age: { $gte: 21 }`).
+## Quick summary
 
-```js
-// Query: find active users aged >= 21 sorted by createdAt descending
-// Optimal Compound Index based on ESR rule:
-await db.collection("users").createIndex({
-  status: 1,      // 1. Equality
-  createdAt: -1,  // 2. Sort
-  age: 1          // 3. Range
-});
-```
-
-**3. Profiling queries with `explain()`**
-
-Verify index utilization using `.explain("executionStats")`. Ensure `stage` reports `IXSCAN` (Index Scan) rather than `COLLSCAN` (Full Collection Scan), and ensure `totalDocsExamined` is close to `nReturned`.
-
-[Aggregation and indexes](../../Node/node-lectures/day-24-mongodb-aggregation-and-index-awareness.md)
-
-## Transactions, write concerns, and Express integration
-
-**1. Multi-document ACID transactions**
-
-MongoDB supports ACID transactions across multiple documents and collections on replica sets using client sessions. Use `session.withTransaction()` for automatic retry on transient commit errors.
-
-```js
-const session = client.startSession();
-try {
-  await session.withTransaction(async () => {
-    // Both operations must pass the active session
-    await db.collection("accounts").updateOne(
-      { _id: fromId },
-      { $inc: { balance: -amount } },
-      { session }
-    );
-    await db.collection("accounts").updateOne(
-      { _id: toId },
-      { $inc: { balance: amount } },
-      { session }
-    );
-  }, {
-    readPreference: "primary",
-    readConcern: { level: "snapshot" },
-    writeConcern: { w: "majority" }
-  });
-} finally {
-  await session.endSession();
-}
-```
-
-**2. Express repository pattern and teardown**
-
-Decouple Express route handlers from database queries via repository classes. Wire connection teardown to process termination signals (`SIGTERM`).
-
-```js
-// Graceful database disconnection
-process.on("SIGTERM", async () => {
-  console.log("Closing MongoDB connection pool...");
-  await client.close();
-  process.exit(0);
-});
-```
-
-[Transactions and atomicity](../../Node/node-lectures/day-25-mongodb-atomicity-transactions-and-retries.md) | [MongoDB in Express](../../Node/node-lectures/day-26-mongodb-in-express.md)
+- **Client & BSON:** Share one `MongoClient`; convert string IDs to `new ObjectId`; stream big queries via cursors.
+- **Schema:** Embed bounded 1:few data; reference unbounded 1:many to stay far below 16MB.
+- **Indexes:** Put `$match`/`$sort` first in aggregations; order compound keys by **ESR** (Equality, Sort, Range); verify with `explain("executionStats")`.
+- **Safety:** Use `session.withTransaction()` on replica sets; strictly validate query fields against `{ $ne: ... }` operator injection.
 
 ## Tricky points
 
-1. **Driver and queries**
-
-**1.1 String `_id` lookup failure**
-Passing `{ _id: "60c72b2f9b1d8b2bad7b4d1a" }` to `findOne()` will return `null` because BSON stores the key as an `ObjectId`. Always convert with `new ObjectId(id)`.
-
-**1.2 Exhausting socket pool on unshared clients**
-Calling `new MongoClient()` inside route middleware creates hundreds of separate socket connection pools, rapidly crashing the MongoDB cluster with connection spikes.
-
+1. **Driver and CRUD**
+   - **1.1 String `_id` returns `null`:** Querying `{ _id: "65f..." }` never matches an `ObjectId` `_id`.
+   - **1.2 Read-modify-write lost updates:** Updating a count in JS and calling `$set` drops concurrent increments; use `$inc` with filter preconditions.
 2. **Modeling and indexes**
-
-**2.1 The 16MB document size limit crash**
-Pushing unbounded activity items or customer messages into an embedded array inside a single document eventually causes updates to throw `BSONObjectTooLarge` once the 16MB ceiling is breached.
-
-**2.2 ESR rule violations causing in-memory sorts**
-Placing range fields before sort fields in a compound index prevents MongoDB from using the index for sorting, forcing the database to perform an expensive in-memory sort (`SORT` stage) that fails if memory exceeds 100MB.
-
-3. **Transactions and concurrency**
-
-**3.1 Standalone MongoDB instances reject transactions**
-Multi-document transactions require a replica set. Executing `session.withTransaction()` against a standalone local MongoDB instance throws `MongoServerError: Transaction numbers are only allowed on a replica set member`.
-
-**3.2 Write conflicts during concurrent transactions**
-If two concurrent transactions modify the same document simultaneously, one will fail with a `WriteConflict` error. Always use `session.withTransaction()` which automatically retries transient write conflicts.
+   - **2.1 Unbounded embedded array:** Pushing every log/comment into one document hits the 16MB BSON limit and slows writes via document moves.
+   - **2.2 Range before Sort breaks ESR:** Putting a range key before a sort key forces an in-memory `SORT` stage that fails past **100MB** RAM.
+3. **Transactions and security**
+   - **3.1 Standalone server transactions:** Multi-document transactions fail on a standalone MongoDB node—they require a **replica set**.
+   - **3.2 NoSQL operator injection:** Passing unvalidated `req.body` fields into `findOne` lets attackers inject `{ "$ne": null }` to bypass auth.

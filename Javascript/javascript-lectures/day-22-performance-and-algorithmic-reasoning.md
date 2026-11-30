@@ -18,28 +18,13 @@ By the end of this lecture, you should be able to:
 - Balance the tradeoffs between in-place mutation and immutable defensive copying in concurrent Node.js architectures.
 - Prevent CPU-bound algorithmic starvation of the Node.js event loop on untrusted input.
 
----
-
-## Vocabulary Card
-
-| Term | Plain Definition | Everyday Analogy |
-| :--- | :--- | :--- |
-| **Big-O Notation** | A mathematical representation describing how execution time or memory requirements scale asymptotically as the input size $n$ approaches infinity. | Comparing walking on foot, taking a car, or flying a plane: for 10 meters walking wins; for 1,000 miles flying is vastly superior regardless of boarding time. |
-| **Hidden Class (Shape)** | An internal V8 descriptor tree that tracks the layout, offset, and types of object properties to enable fast property access. | A standard factory blueprint for a machine chassis; every chassis sharing the blueprint has screws at the exact same millimeter coordinates. |
-| **Inline Cache (IC)** | A JIT compiler mechanism that memorizes the physical memory offset of a property lookup directly inside machine code instructions. | Writing the exact aisle and shelf number on a shopping list so you can walk straight to the item without reading department signs. |
-| **Element Kinds** | V8 internal classifications for JavaScript arrays based on contents (e.g. `PACKED_SMI`, `PACKED_DOUBLE`, `HOLEY_ELEMENTS`) that dictate JIT optimization levels. | Standard uniform shipping containers that slide smoothly onto cargo ships, versus irregularly shaped crates with missing pieces that require manual inspection. |
-| **Trampoline** | A loop-based control structure that repeatedly executes thunk functions returned by recursive steps, preventing stack growth. | Bouncing on a trampoline; each bounce sends you back down to the ground rather than climbing an endlessly taller ladder. |
-| **Allocation Churn** | Rapidly creating and discarding temporary objects, triggering high CPU overhead from frequent garbage collection cycles. | Tearing off hundreds of single-use paper notes for minor calculations instead of using a reusable whiteboard. |
-
----
-
 ## Core Concepts
 
 ### 1. Algorithmic Complexity in Single-Threaded JavaScript
 
-In a single-threaded runtime like Node.js, time complexity directly dictates **availability**:
-- An $O(n^2)$ algorithm in a background thread of a multi-threaded system causes slow background worker completion.
-- An $O(n^2)$ algorithm running on the Node.js main thread **freezes all incoming HTTP traffic, socket polling, and timers** for the entire process duration.
+In Node.js, JavaScript executes on a single main thread. This means **time complexity directly controls server availability**:
+- An $O(n^2)$ calculation does not just run slowly—it **freezes the entire Node.js process**, blocking all incoming HTTP traffic, socket polling, and timers.
+- Optimizing $O(n^2)$ nested scans into $O(n)$ hash-map lookups with `Set` or `Map` is essential to keep the event loop responsive.
 
 ```javascript
 // Node.js code

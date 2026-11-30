@@ -1,100 +1,281 @@
 # Day 22: Timeouts, Deadlines, Retries, and Backoff
 
-<nav aria-label="Lecture navigation"><a href="../system-design-roadmap.md">Roadmap</a> | Previous: <a href="day-21-multi-region-design.md">Day 21</a> | Next: <a href="day-23-idempotency-and-message-delivery.md">Day 23</a></nav>
+<nav aria-label="Lecture navigation">
 
-## What You Will Learn Today
+[← Previous: Day 21 - Multi-Region Design](day-21-multi-region-design.md) | [Roadmap](../system-design-roadmap.md) | [Next: Day 23 - Idempotency and Message Delivery →](day-23-idempotency-and-message-delivery.md)
 
-- Distinguish a per-attempt timeout from an end-to-end deadline.
-- Explain why a timeout is evidence of uncertainty, not proof that remote work stopped.
-- Build bounded retry policies with backoff, jitter, budgets, and cancellation.
-- Prevent retry amplification and preserve time for response generation or cleanup.
+</nav>
 
-## Prerequisites
-
-- [Day 05: Latency, Throughput, and Tail Behavior](day-05-latency-throughput-and-queues.md)
-- [Day 06: Networking and Request Lifecycle](day-06-networking-and-request-lifecycle.md)
-- [Day 13: Asynchronous Processing and Message Queues](day-13-queues-and-asynchronous-processing.md)
-
-## Quick Vocabulary Card
-
-- **Timeout:** A local limit on how long an operation waits before the caller stops waiting.
-- **Deadline:** An absolute end time for the overall operation, including downstream work.
-- **Retry:** A new attempt after a failure or uncertain result; it may repeat effects.
-- **Exponential backoff:** Increasing delay between attempts, usually capped.
-- **Jitter:** Random variation added to retry delays to avoid synchronized retry waves.
-- **Retry budget:** A limit on retry load, often expressed per request, dependency, or time window.
+---
 
 ## Core Concepts
 
-Networks can delay, drop, or lose responses after a remote service has already completed work. A timeout protects local resources, but it cannot generally tell the caller whether a remote mutation committed. Retry behavior must therefore consider both capacity and operation semantics. The roadmap’s [Day 22 entry](../system-design-roadmap.md#day-22-timeouts-deadlines-retries-and-backoff) points to Google SRE's guidance on [addressing cascading failures](https://sre.google/sre-book/addressing-cascading-failures/).
+### 1. Timeouts vs. Deadlines
 
-### Time budget versus attempt limit
+- A **Timeout** is the maximum time you wait for a **single network call attempt** before giving up (e.g., 200ms).
+- A **Deadline** is the total time budget for the **entire user request**, including all retries and downstream services (e.g., 1,000ms).
 
-A connect timeout limits connection establishment; a request or read timeout limits some portion of a call. Exact stages and APIs differ by client library. An end-to-end deadline bounds the whole user operation. If an API has 800 ms total, spending 700 ms on a downstream call leaves little time to serialize a response, run remaining work, or return useful failure. Propagate the remaining budget to dependencies instead of independently granting each one a fresh 800 ms.
+```javascript
+// Node.js: Setting an attempt timeout with AbortSignal
+const signal = AbortSignal.timeout(200); // Fails after 200ms
+const res = await fetch("https://api.example.com/data", { signal });
+```
 
-For a request that calls inventory and then pricing sequentially, a deadline must cover both operations plus local work. If they run in parallel, the slowest call contributes to completion time, but both still consume resources. Cancellation should be propagated when supported, but cancellation is cooperative and may arrive after remote work has committed. Set timeouts from measured latency distributions and product targets, not arbitrary small values that turn normal tail latency into widespread failure.
+Think of a basketball game:
+- The **Deadline** is the **Game Clock** (48 minutes total). When it reaches zero, the game ends immediately.
+- The **Timeout** is the **Shot Clock** (24 seconds per play). Teams have at most 24 seconds to shoot, but multiple plays fit inside the total game clock.
 
-### A timeout leaves a mutation uncertain
+```text
+Total Request Deadline Budget: 1,000ms
+├─────────────────────────┬─────────────────────────┬───────────────────┐
+│ Attempt 1 (Timeout 300ms)│ Backoff Wait (100ms)    │ Attempt 2 (300ms) │ Remaining (300ms)
+└─────────────────────────┴─────────────────────────┴───────────────────┘
+```
 
-Suppose a client sends a payment request. The payment service charges the card, but its response is lost. The caller's timeout means “I did not observe a response in time,” not “the charge did not happen.” Blindly retrying can create a second charge. Read-only or naturally idempotent operations are safer to retry, subject to the actual contract; mutating calls need idempotency or a status/reconciliation path.
+---
 
-Even a GET can be expensive or trigger unintended side effects in a poorly designed system. Conversely, a correctly designed PUT may be safe to repeat. Decide based on the operation's effect and service contract, not solely the method name.
+### 2. Deadline Propagation
 
-### Bounded retries with backoff
+**Deadline Propagation** means passing the remaining time budget to downstream microservices through HTTP headers so they know how much time is left.
 
-Retry only failures plausibly transient, such as selected connection resets or overload responses, and honor server retry guidance where defined. Use a maximum attempt count and a deadline: a retry must fit within the remaining budget, with room for response handling. Exponential backoff reduces pressure; jitter helps clients avoid retrying together after a shared failure. A simplified policy grows delay up to a cap, adds bounded random jitter, and stops when attempts or deadline are exhausted.
+If your API Gateway has a 1,000ms deadline and spends 900ms doing work, the downstream Payment service only has $1000 - 900 = 100\text{ms}$ left. It must not be given a fresh 1,000ms timeout!
 
-Retries multiply work across service layers. If three layers each allow three total attempts, one original operation can lead to as many as $3^3 = 27$ attempts at a deepest dependency in the worst case. Count semantics vary (retries versus total attempts), so document them. Use a retry budget or concurrency limit to stop retries from consuming all capacity. When a request deadline expires, do not continue hidden background work unless ownership has explicitly moved to a durable asynchronous workflow.
+```javascript
+// Node.js: Passing and checking deadline headers
+// Caller:
+const deadline = Date.now() + remainingBudgetMs;
+headers["X-Request-Deadline"] = deadline.toString();
 
-### Worked trace: two downstream calls
+// Receiver:
+const deadlineHeader = Number(req.headers["x-request-deadline"]);
+if (deadlineHeader && Date.now() >= deadlineHeader) {
+  // Discard immediately: work is already too late!
+  return res.status(504).json({ error: "Deadline already expired" });
+}
+```
 
-Assume an endpoint has a 900 ms deadline. It calls inventory (300 ms limit) then shipping quote (350 ms limit), reserving 100 ms for local processing and response. A first inventory attempt uses 280 ms and returns a transient error. Retrying for another 300 ms cannot fit alongside the quote and response budget, so the operation should fail or choose a defined degraded path rather than exceed its deadline. If inventory reservation were a mutation with uncertain outcome, the retry also requires a stable idempotency identity. The chosen policy should be visible in metrics: attempt count, remaining deadline, timeout stage, and final result.
+---
 
-## Common Mistakes and Interview Traps
+### 3. The Uncertainty of Distributed Timeouts
 
-- Retrying every error, including validation, authorization, and permanent business rejection.
-- Treating client timeout as cancellation or proof that remote work did not commit.
-- Giving each downstream call a full request timeout and exceeding the end-to-end latency target.
-- Retrying at several layers without calculating the multiplicative load.
-- Using fixed synchronized delays that make clients retry together.
-- Retrying mutations without idempotency, deduplication, or reconciliation.
-- Allowing retries to consume capacity needed for new work.
-- Saying “three retries” without clarifying whether the initial attempt is included.
+A timeout means your app **stopped waiting for a response**. It does **NOT** mean the remote server failed to do the work.
 
-## Tricky Points
+```text
+[Client] ──1. Request lost in transit ────────► [Server] (Work NEVER started)
+[Client] ──2. Server running slowly ──────────► [Server] (Work IN PROGRESS)
+[Client] ◄─3. 200 OK lost on network return ── [Server] (Work COMPLETED & COMMITTED!)
+```
 
-A timeout is a local observation with ambiguous remote state. Cancellation support may release local sockets or stop cooperative work, but it is not a rollback protocol. Also distinguish a retry of a request from a replay of a durable job: jobs can outlive the original caller deadline and need their own deadline, attempt budget, and status lifecycle. Use operation-specific policies and avoid a global retry rule that ignores semantics.
+If failure happens at step 3, the customer's credit card was charged, but the client timed out. If you blindly retry without an **Idempotency Key**, the customer will be charged twice!
 
-## Practical Exercise
+```javascript
+// ✅ CORRECT: Retrying with an Idempotency Key
+const idempotencyKey = crypto.randomUUID();
+await callPaymentAPI({ amount: 100, idempotencyKey });
 
-**Goal:** Define timeout and retry behavior for a request that calls inventory and a shipping provider.
+// ❌ ANTI-PATTERN: Blind retry on timeout
+try {
+  await chargeCard(amount);
+} catch (err) {
+  await chargeCard(amount); // BUG: Charges customer twice if first call succeeded!
+}
+```
 
-**Inputs/context:** The public endpoint has a 1-second target. Inventory reserve changes state; shipping quote is read-only but rate-limited. Both dependencies have variable latency.
+---
 
-**Constraints:** Allocate an end-to-end deadline, per-attempt bounds, retryable failures, max attempts, backoff/jitter, cancellation behavior, and a retry budget. Include response/cleanup time.
+### 4. Retry Storms and Retry Budgets
 
-**Edge cases:** Response lost after reservation commits; provider returns overload; no deadline remains; caller disconnects; retry budget exhausted; one dependency is slow but the other is healthy.
+A **Retry Storm** happens when a struggling database slows down and thousands of clients retry at the same time, multiplying traffic and crashing the system.
 
-**Acceptance criterion:** Draw a timed attempt trace, label which call can be retried and why, define the safe handling of uncertain reservation, and name metrics for timeout stage and retry amplification. Do not provide a universal numeric policy beyond the stated target.
+In a 3-layer system where each layer retries 3 times:
+$$\text{Web App (3)} \times \text{API Gateway (3)} \times \text{Database Client (3)} = 27\text{ requests!}$$
+One user click creates 27 database requests, guaranteeing an outage.
 
-## Summary
+```javascript
+// Node.js: Only retry transient errors; fail fast on permanent 4xx errors
+function shouldRetry(error) {
+  // Safe to retry: network drop, timeout, or server overload
+  if (error.code === "ECONNRESET" || error.status === 503 || error.status === 429) {
+    return true;
+  }
+  // DO NOT retry: client input errors or authorization
+  return false; // 400, 401, 403, 404, 422
+}
+```
 
-Timeouts bound waiting; deadlines bound the whole operation. Neither proves remote work stopped or failed to commit. Retry only plausibly transient failures when the operation is safe, within a remaining deadline and budget. Backoff and jitter reduce synchronization, while bounded concurrency and retry budgets protect the dependency from amplified load.
+---
 
-## Cheat Sheet
+### 5. Exponential Backoff with Full Jitter
 
-- Propagate remaining deadline, not a fresh full timeout at each hop.
-- Treat timed-out mutations as uncertain until status or idempotency resolves them.
-- Retry only selected transient failures and safe operations.
-- Cap attempts and delay; add jitter; honor remaining time and retry budget.
-- Count total attempts clearly and inspect amplification across layers.
-### Common Pitfalls
+If 1,000 failed clients all wait exactly 1,000ms before retrying, they will all hit the server again at the exact same millisecond.
 
-- Timeout-as-rollback; unbounded retries; synchronized storms; retrying business errors.
+**Full Jitter** breaks this traffic synchronization by adding a random delay between 0 and the exponential maximum:
 
-## Interview Questions
+$$\text{sleep} = \text{random}(0, \min(\text{maxDelay}, \text{baseDelay} \times 2^{\text{attempt}}))$$
 
-1. **[Hard]** What does a client know after a request times out? **Expected answer shape:** Local wait expired; remote outcome remains unknown; distinguish cancellation and commit. **Follow-up:** How should a caller resolve a payment timeout?
-2. **[Hard]** Allocate a 700 ms request deadline across two sequential dependencies. **Expected answer shape:** Remaining-budget propagation, per-attempt limits, response reserve, and failure path. **Follow-up:** How does parallel execution change latency and resource usage?
-3. **[Hard]** Why can retries make an outage worse? **Expected answer shape:** Added offered load, retry amplification, synchronization, queueing, and capacity exhaustion. **Follow-up:** Explain backoff, jitter, and a retry budget.
-4. **[Very Hard]** Design retries for an endpoint that reserves inventory and calls a rate-limited shipping provider. **Expected answer shape:** Operation semantics, stable idempotency identity, transient classification, deadlines, partial outcomes, cancellation, and reconciliation. **Follow-up:** What changes when the caller disconnects after the reserve commit?
+```javascript
+// Node.js: Full Jitter Backoff calculation
+function getFullJitterDelay(attempt, baseDelayMs = 100, maxDelayMs = 2000) {
+  const cap = Math.min(maxDelayMs, baseDelayMs * Math.pow(2, attempt));
+  return Math.floor(Math.random() * cap); // Random value from 0 to cap
+}
+
+console.log("Delay for attempt 0:", getFullJitterDelay(0)); // 0 to 100ms
+console.log("Delay for attempt 1:", getFullJitterDelay(1)); // 0 to 200ms
+console.log("Delay for attempt 2:", getFullJitterDelay(2)); // 0 to 400ms
+```
+
+---
+
+## 6. Runnable Node.js Implementation
+
+This runnable script demonstrates:
+1. End-to-end deadline budget tracking.
+2. Per-attempt timeout cancellation using native `AbortController`.
+3. Full Jitter exponential backoff.
+4. Fast failure on non-retryable 400 errors.
+
+```javascript
+// Node.js Implementation: Robust Fetch with Deadline and Full Jitter
+// File: deadline-client.js
+
+function getJitterDelay(attempt, baseMs = 100, maxMs = 1000) {
+  const cap = Math.min(maxMs, baseMs * Math.pow(2, attempt));
+  return Math.floor(Math.random() * cap);
+}
+
+function isRetryable(err) {
+  return err.name === "AbortError" || err.status === 503 || err.status === 429;
+}
+
+async function requestWithDeadline(url, options = {}) {
+  const { maxAttempts = 3, totalDeadlineMs = 2000, attemptTimeoutMs = 500 } = options;
+  const deadlineAt = Date.now() + totalDeadlineMs;
+
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    const remaining = deadlineAt - Date.now();
+    if (remaining <= 0) {
+      throw new Error(`[DEADLINE EXPIRED] Budget of ${totalDeadlineMs}ms ran out.`);
+    }
+
+    const currentTimeout = Math.min(attemptTimeoutMs, remaining);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), currentTimeout);
+
+    try {
+      console.log(`[ATTEMPT ${attempt + 1}] Budget left: ${remaining}ms | Timeout: ${currentTimeout}ms`);
+      const res = await mockNetworkCall(url, controller.signal, attempt);
+      clearTimeout(timer);
+      return res;
+    } catch (err) {
+      clearTimeout(timer);
+
+      // Fail fast on permanent errors
+      if (!isRetryable(err)) {
+        console.log(`[PERMANENT ERROR] Status ${err.status || err.message}: No retry!`);
+        throw err;
+      }
+
+      if (attempt === maxAttempts - 1) throw err;
+
+      const delay = getJitterDelay(attempt, 80, 500);
+      if (Date.now() + delay >= deadlineAt) break;
+
+      console.log(`[TRANSIENT FAILURE] ${err.message}. Sleeping with jitter: ${delay}ms...`);
+      await new Promise((r) => setTimeout(r, delay));
+    }
+  }
+
+  throw new Error("[RETRIES EXHAUSTED] Could not complete request in deadline.");
+}
+
+// -------------------------------------------------------------
+// Mock Network Simulator
+// -------------------------------------------------------------
+let failures = 0;
+async function mockNetworkCall(url, signal, attempt) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      if (url.includes("bad-request")) {
+        const err = new Error("400 Bad Request");
+        err.status = 400;
+        return reject(err);
+      }
+
+      if (failures < 2) {
+        failures++;
+        const err = new Error("503 Service Overloaded");
+        err.status = 503;
+        return reject(err);
+      }
+
+      resolve({ status: 200, orderId: "ORD_7712", success: true });
+    }, 120);
+
+    signal.addEventListener("abort", () => {
+      clearTimeout(timer);
+      const abortErr = new Error("Timeout");
+      abortErr.name = "AbortError";
+      reject(abortErr);
+    });
+  });
+}
+
+// -------------------------------------------------------------
+// Verification Run
+// -------------------------------------------------------------
+async function runDemo() {
+  console.log("--- 1. Testing Transient Failure with Successful Retry ---");
+  failures = 0;
+  const order = await requestWithDeadline("https://api.example.com/checkout", {
+    totalDeadlineMs: 3000,
+    attemptTimeoutMs: 400,
+  });
+  console.log("Success Result:", order);
+
+  console.log("\n--- 2. Testing Permanent Error (Fast Failure) ---");
+  try {
+    await requestWithDeadline("https://api.example.com/bad-request");
+  } catch (err) {
+    console.log("Handled permanent failure cleanly:", err.message);
+  }
+}
+
+runDemo();
+```
+
+---
+
+## 7. Summary Cheat Sheet
+
+- **Timeout vs. Deadline:** A timeout bounds 1 network attempt. A deadline bounds the total end-to-end user request.
+- **Uncertainty Principle:** A timeout means you stopped waiting, not that the database did not write the data. Mutating calls require **Idempotency Keys**.
+- **Retry Storms:** Calling services with nested retries multiplies load ($3 \times 3 \times 3 = 27$) and crashes servers. Use a **Retry Budget** (max 10% retries).
+- **Transient vs. Permanent:** Never retry 4xx validation or auth errors. Only retry transient 503, 429, or network disconnects.
+- **Full Jitter Formula:** $\text{sleep} = \text{random}(0, \min(\text{cap}, \text{base} \times 2^{\text{attempt}}))$. Breaks synchronized client waves.
+- **Deadline Propagation:** Pass `X-Request-Deadline` downstream so servers immediately drop requests whose time has already passed.
+
+### The 45-Second Interview Elevator Pitch
+> *"In distributed systems, I separate single-attempt timeouts from end-to-end request deadlines. I propagate remaining deadlines downstream via headers so services immediately reject requests whose budgets have expired. When transient network failures happen, I use exponential backoff with Full Jitter to break synchronized client spikes, and enforce a retry budget so retries never exceed 10% of total traffic. Finally, because a network timeout leaves remote mutation states uncertain, I never retry a write operation without an idempotency key to prevent duplicate charges."*
+
+---
+
+## 8. Practice Problems
+
+### 8.1 Warm-Up: Multiplicative Retry Cascades
+An app has 3 service layers: Mobile App $\to$ API Gateway $\to$ Order Service. Each layer retries 3 times on failure.
+- **Problem:** If the Order Service slows down, how many total requests hit it for one single button tap?
+- *Hint 1:* Compute $3 \times 3 = 9$.
+- *Hint 2:* Why should retries be placed only at the topmost client layer?
+
+### 8.2 Medium: Checkout Workflow Deadline Budget
+A checkout request has an overall deadline of 1,000ms. It must call Fraud Detection (p99 = 200ms) and Payment Gateway (p99 = 400ms) in sequence.
+- **Problem:** If Fraud Detection takes 750ms, should the system proceed to call Payment Gateway?
+- *Hint 1:* How much budget remains ($1000 - 750 = 250\text{ms}$)?
+- *Hint 2:* If Payment needs 400ms, calling it will exceed the 1,000ms deadline and fail anyway. Fail early!
+
+### 8.3 Advanced: Double-Charge Prevention After Network Timeout
+A client sends `POST /pay` to charge \$50. At 5,000ms, the client gets a socket timeout error.
+- **Problem:** How does the server use an `Idempotency-Key` header with Redis `SET NX` to ensure the second retry returns the existing receipt instead of charging another \$50?
+- *Hint 1:* What happens if the first request successfully charged the card right before the timeout?
+- *Hint 2:* How does checking the saved receipt in Redis allow returning HTTP 200 instantly?

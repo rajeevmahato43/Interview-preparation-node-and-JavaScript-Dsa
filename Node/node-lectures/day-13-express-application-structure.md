@@ -6,12 +6,6 @@
 
 </nav>
 
-## Prerequisites
-
-Before diving into Express application structure, review:
-- [Day 03: Modules, Packages, and Resolution](day-03-modules-packages-and-resolution.md) for ESM/CJS module graph resolution and entry points.
-- [Day 09: Node HTTP Fundamentals](day-09-node-http-fundamentals.md) for `http.createServer`, `IncomingMessage`, and `ServerResponse`.
-- [Day 12: Testing, Diagnostics, Observability, and Shutdown](day-12-testing-diagnostics-observability-and-shutdown.md) for ephemeral port binding and test lifecycle isolation.
 ---
 
 ## Core Concepts
@@ -139,8 +133,6 @@ export function createUserService({ userRepo, emailClient, logger }) {
 ---
 
 ### 4. The Composition Root Pattern
-
-> **Composition Root**: The single location in an application where the dependency graph is composed and wired together during bootstrap.
 
 The **Composition Root** is the centralized bootstrap entry point of the application where all concrete instances are initialized and injected into dependent layers.
 
@@ -315,8 +307,6 @@ export function createUserRouter({ userController }) {
 
 ### 2. The Application Factory (`createApp`)
 
-> **Application Factory**: A higher-order function that accepts configured dependencies and returns a freshly configured Express application instance.
-
 Composing middleware, routes, and centralized error translation into an isolated application instance.
 
 ```js
@@ -421,8 +411,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
 ## Edge Cases and Tricky Scenarios
 
 ### 1. Passing `req` and `res` into Domain Services
-
-> **Domain Service**: A transport-agnostic module implementing pure business rules and domain operations without referencing `req`, `res`, or HTTP status codes.
 
 Developers frequently pass the entire `req` or `res` object into domain services for convenience:
 
@@ -769,9 +757,9 @@ The Application Factory pattern is critical for testing and environment isolatio
 
 ### 4. How should errors flow through a 4-layer architecture (Repository -> Service -> Controller -> Express Error Middleware)?
 
-> **Repository**: A persistence abstraction encapsulating raw database access (SQL queries, ORM calls, MongoDB filters) behind domain interfaces.
+**Repository:** A persistence abstraction encapsulating raw database access (SQL queries, ORM calls, MongoDB filters) behind domain interfaces.
 
-> **Controller**: An adapter layer component that translates incoming HTTP requests (parameters, headers, body) into domain inputs and maps domain results to HTTP responses.
+**Controller:** An adapter layer component that translates incoming HTTP requests (parameters, headers, body) into domain inputs and maps domain results to HTTP responses.
 
 Errors should flow upward through the architectural hierarchy with each layer translating or propagating errors according to its domain:
 

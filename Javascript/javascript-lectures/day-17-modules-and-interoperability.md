@@ -19,26 +19,14 @@ By the end of this lecture, you should be able to:
 - Assess the performance, deadlock risks, and startup guarantees introduced by Top-Level `await` (TLA).
 - Architect clean interoperability between ESM and CommonJS in modern Node.js environments.
 
----
-
-## Vocabulary Card
-
-| Term | Plain Definition | Everyday Analogy |
-| :--- | :--- | :--- |
-| **ECMAScript Module (ESM)** | The official standardized JavaScript file format featuring static declarations, lexical module scoping, and asynchronous graph evaluation. | A precision blueprint where every required pipe and wire must be cataloged and approved before construction begins. |
-| **CommonJS (CJS)** | The legacy Node.js module format utilizing synchronous `require()` calls and mutable `module.exports` object dictionaries. | A courier ordering supplies on the fly over a radio during construction as the need arises. |
-| **Live Binding** | A direct pointer reference to an exported variable in another module's scope that automatically observes changes whenever the exporting module updates it. | A live video feed showing a physical scoreboard; when the operator flips a point, your monitor updates instantly. |
-| **Module Record** | An internal runtime data structure representing a parsed module's syntax, its imports, exports, and status within the module graph. | An airport flight manifest detailing passengers, destinations, and connections before takeoff. |
-| **Circular Dependency** | An architectural cycle where two or more modules depend directly or indirectly on each other (`A -> B -> A`). | Two people each waiting for the other to say "Hello" first before introducing themselves. |
-| **Top-Level `await` (TLA)** | Syntax permitting the `await` keyword at the root level of an ESM file, pausing module evaluation until the awaited promise settles. | Halting the entire assembly line until a custom engine part finishes being delivered and inspected. |
-
----
-
 ## Core Concepts
 
-### 1. Module Scope vs. Script / Global Scope
+### 1. Module Scope vs Global Scope
 
-A module is an isolated file whose top-level declarations (`const`, `let`, `var`, `function`) are confined entirely to the module's lexical environment. They never pollute the global object (`globalThis` / `window`).
+A **module (ESM)** is an isolated JavaScript file:
+- Variables declared at the top of a module (`const`, `let`) are private to that file. They never leak to the global object (`globalThis`).
+- Modules always run in **strict mode** automatically.
+- Top-level `this` inside an ES module evaluates to `undefined`.
 
 ```javascript
 // Node.js code (ESM)

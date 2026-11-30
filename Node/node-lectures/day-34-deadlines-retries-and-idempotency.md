@@ -6,11 +6,6 @@
 
 </nav>
 
-## Prerequisites
-
-- [Day 10: Networking, DNS, TLS, and Timeouts](day-10-networking-dns-tls-and-timeouts.md) — Socket timeouts, DNS lookups, and TCP teardown.
-- [Day 18: API Contracts, Pagination, and Idempotency](day-18-api-contracts-pagination-and-idempotency.md) — Idempotency headers and API response envelopes.
-- [Day 28: Parameterized SQL CRUD](day-28-parameterized-sql-crud.md) — Atomic transactions and conflict resolution.
 ---
 
 ## Core Concepts
@@ -92,9 +87,7 @@ Retrying is a policy designed strictly for **transient network and infrastructur
 
 ### 3. Preventing Retry Storms: Full Jitter Backoff
 
-> **Full Jitter Backoff**: A randomized exponential backoff formula: $t = \text{random}(0, \min(\text{cap}, \text{base} \times 2^{\text{attempt}}))$.
-
-> **Retry Storm**: A cascading system failure where hundreds of clients simultaneously retry requests against a struggling downstream service, driving it to 100% failure.
+**Full Jitter Backoff:** A randomized exponential backoff formula: $t = \text{random}(0, \min(\text{cap}, \text{base} \times 2^{\text{attempt}}))$.
 
 When a downstream service degrades or restarts, all connected clients encounter failures simultaneously. If clients use a standard fixed backoff (e.g., retry every 500ms) or pure exponential backoff without randomness, their retries align into synchronized pulses—a **Thundering Herd** or **Retry Storm**. The struggling service is repeatedly hammered by traffic spikes every time clients retry.
 
@@ -131,7 +124,7 @@ To protect infrastructure from endless retries, implement a **Retry Budget** (us
 
 ### 4. The Idempotency State Machine
 
-> **Idempotency State Machine**: A persistent record tracking the lifecycle (`PENDING` $\to$ `COMPLETED` / `FAILED`) of an operation keyed by a client-provided UUID.
+**Idempotency State Machine:** A persistent record tracking the lifecycle (`PENDING` $\to$ `COMPLETED` / `FAILED`) of an operation keyed by a client-provided UUID.
 
 An operation is **idempotent** if performing it once produces the exact same side-effects and outcome as performing it multiple times with identical parameters ($f(x) = f(f(x))$).
 
@@ -235,7 +228,7 @@ When a client experiences a network timeout or connection reset while waiting fo
 
 ### 1. Cooperative Cancellation with Node.js Streams
 
-> **Cooperative Cancellation**: A cancellation pattern using `AbortController` and `AbortSignal` where downstream tasks actively listen for termination signals.
+**Cooperative Cancellation:** A cancellation pattern using `AbortController` and `AbortSignal` where downstream tasks actively listen for termination signals.
 
 When a client closes an HTTP connection mid-stream (`req.on('close')`), Node.js does not automatically stop background asynchronous operations unless your code explicitly registers an abort listener:
 ```javascript

@@ -19,27 +19,14 @@ By the end of this lecture, you should be able to:
 - Diagnose proxy identity hazards, including `Map` key mismatches and class private field (`#field`) brand-check failures.
 - Implement revocable proxies via `Proxy.revocable()` for secure capability-based resource management.
 
----
-
-## Vocabulary Card
-
-| Term | Plain Definition | Everyday Analogy |
-| :--- | :--- | :--- |
-| **`Symbol`** | A completely unique, immutable primitive data type designed to act as non-colliding object property keys. | A custom key blank cut with a microscopic, globally unique microscopic ridge pattern that no other duplicate key can match. |
-| **Well-Known Symbol** | Built-in symbols exposed as properties on the `Symbol` constructor that hook directly into internal runtime protocols. | A standardized USB-C pin configuration that tells connected hardware how to charge or negotiate video signals. |
-| **`Reflect` API** | A static namespace object providing functional equivalents of internal ECMAScript object operations, returning explicit booleans instead of throwing. | A standard master toolkit with clean status indicator lights for every wrench and screwdriver operation. |
-| **`Proxy`** | An exotic wrapper object that intercepts fundamental operations (such as property lookups, assignments, and function calls) on an underlying target object. | A security guard standing in front of a vault door who logs, checks credentials, or rewires instructions before letting requests reach the vault. |
-| **Proxy Trap** | A handler method on a proxy configuration object that intercepts a specific internal ECMAScript method call. | A tripwire sensor that fires an alert and executes custom code whenever someone touches a specific doorknob. |
-| **Proxy Invariant** | A mandatory semantic rule enforced by the JavaScript engine that prevents a proxy handler from contradicting immutable target descriptors. | A legal constitution that forbids the security guard from claiming a vault door is unlocked when the vault is welded shut with steel rivets. |
-| **Revocable Proxy** | A proxy paired with a teardown function that immediately severs access to the underlying target object when triggered. | A hotel room keycard programmed to deactivate completely at checkout time. |
-
----
-
 ## Core Concepts
 
-### 1. Symbols: Unique Primitives and the Global Registry
+### 1. Symbols: Unique Property Keys
 
-A symbol is a primitive value guaranteed to be unique upon each instantiation, regardless of whether identical descriptions are provided.
+A **`Symbol`** is a completely unique primitive value. Even if two symbols are created with the exact same description label, they are never equal:
+- `Symbol("id") === Symbol("id")` is `false`.
+- Every `Symbol()` call generates a brand-new, collision-free key.
+- Symbols are primarily used as private-like property keys that external code cannot overwrite by accident.
 
 ```javascript
 // Node.js code

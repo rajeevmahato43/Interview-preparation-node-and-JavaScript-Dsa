@@ -9,21 +9,6 @@
 - Explain compensating actions and why they are not database rollback.
 - Handle timeouts, duplicate events, partial completion, and reconciliation.
 
-## Prerequisites
-
-- [Day 13: Asynchronous Processing and Message Queues](day-13-queues-and-asynchronous-processing.md)
-- [Day 17: Transactions and Data Integrity](day-17-transactions-and-data-integrity.md)
-- [Day 22: Timeouts, Deadlines, and Retries](day-22-timeouts-retries-and-deadlines.md)
-- [Day 23: Idempotency, Deduplication, and Exactly-Once Claims](day-23-idempotency-and-message-delivery.md)
-
-## Quick Vocabulary Card
-
-- **Saga:** A sequence of local transactions coordinated across services, with actions for handling later failure.
-- **Orchestration:** A coordinator records workflow state and tells participants which step to execute.
-- **Choreography:** Participants react to events and advance the process without one central coordinator issuing every step.
-- **Compensation:** A business action intended to mitigate or counter an earlier completed step.
-- **Reconciliation:** A process that compares intended workflow state with actual participant state and repairs or escalates mismatches.
-
 ## Core Concepts
 
 A normal database transaction can atomically protect work within its supported boundary. A workflow spanning independent services usually cannot hold one ACID transaction open across network calls and providers. A saga breaks the process into local commits and defines how to respond when a later step fails. The roadmap’s [Day 26 entry](../system-design-roadmap.md#day-26-sagas-and-distributed-workflows) links [AWS Prescriptive Guidance on the Saga pattern](https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/saga.html); its implementation details are guidance, not a guarantee that every workflow should use a saga.

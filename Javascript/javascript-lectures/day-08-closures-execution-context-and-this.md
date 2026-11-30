@@ -22,34 +22,12 @@ By the end of this lecture, you should be able to:
 - Prevent memory leaks in Node.js caused by accidental closure retention in long-lived event listeners and caches.
 - Implement robust factory functions and middleware decorators leveraging private closure state.
 
-**Prerequisites:** [Day 02 – Variables, Scope, and Hoisting](day-02-variables-scope-and-hoisting.md) (block vs. function scope, TDZ) and [Day 06 – Functions, Parameters, and Callbacks](day-06-functions-parameters-and-callbacks.md) (first-class functions, HOFs, arrow functions).  
-*Upcoming Connections:* [Day 09](day-09-objects-and-property-access.md) applies method calls and property descriptors to object models; [Day 10](day-10-prototypes-classes-and-inheritance.md) connects `this` and `new` binding to prototypal inheritance.
-
----
-
-## Quick Vocabulary Card
-
-| Term | Definition |
-| :--- | :--- |
-| **Lexical Scope** | A scoping model where variable resolution depends strictly on the physical placement of declarations in the source code at author time. |
-| **Scope Chain** | The hierarchical cascade of nested lexical environments searched from innermost to outermost when resolving a variable name. |
-| **Execution Context** | An internal environment created by the engine to manage the execution of a piece of code (tracks local variables, the scope chain, and `this`). |
-| **Call Stack** | A LIFO (Last In, First Out) stack data structure that tracks active execution contexts as functions are called and returned. |
-| **Closure** | The combination of a function bundled together with references to its surrounding lexical environment, allowing it to access outer variables even after the outer function returns. |
-| **Call-Site** | The exact location and syntax pattern in code where a function is invoked (determines `this` for regular functions). |
-| **`this` Binding** | A keyword whose value represents the current execution receiver, determined dynamically at runtime based on how a regular function is invoked. |
-| **Method Extraction** | The act of copying or passing an object method reference without invoking it directly on the object, causing the method to lose its receiver (`this`). |
-| **Explicit Binding** | Manually forcing a function's `this` context using `.call()`, `.apply()`, or `.bind()`. |
-| **Lexical `this`** | An arrow function feature where `this` is not bound dynamically, but is permanently resolved from the enclosing lexical scope. |
-| **Closure Retention** | When an active, reachable closure holds references to memory (objects, arrays), preventing the garbage collector from reclaiming that memory. |
-
----
-
 ## 1. Lexical Scope and the Scope Chain
 
-**Lexical Scope** means that variable accessibility is determined strictly by the physical location of variables and blocks in the authored source code.
-
-JavaScript does **not** use dynamic scoping: a function resolves variables based on where it was **defined**, never based on where or by whom it was **called**.
+**Lexical Scope** means variables are resolved based on where you physically wrote them in your source code.
+- An inner function can reach outward to read variables from its parent.
+- Outer code cannot reach inward into a child function.
+- A function looks up variables where it was **defined**, never where it was called.
 
 ```
                          Lexical Scope Chain

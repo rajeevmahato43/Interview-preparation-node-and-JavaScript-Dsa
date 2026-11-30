@@ -10,24 +10,6 @@
 
 Design a home feed that combines posts from followed accounts while balancing freshness, read latency, write amplification, and ranking flexibility. You will compare fan-out-on-write with fan-out-on-read, explain why celebrity accounts create skew, and define what pagination and deletion mean in a changing feed.
 
-## Prerequisites
-
-- [Day 09: Data Modeling and Storage Choices](day-09-data-modeling-and-storage-choices.md)
-- [Day 11: Caching Fundamentals](day-11-caching-fundamentals.md)
-- [Day 13: Asynchronous Processing and Message Queues](day-13-queues-and-asynchronous-processing.md)
-- [Day 15: Replication and Read Scaling](day-15-replication-and-read-scaling.md)
-- [Day 16: Partitioning and Sharding](day-16-partitioning-and-sharding.md)
-- [Day 18: Consistency Models and CAP](day-18-consistency-models-and-cap.md)
-- [Day 19: Search, Filtering, and Read Models](day-19-search-and-read-models.md)
-
-## Quick Vocabulary Card
-
-- **Fan-out-on-write:** When a creator publishes, place that post ID into each follower's feed inbox.
-- **Fan-out-on-read:** When a reader requests a feed, fetch recent posts from followed creators and merge them.
-- **Hybrid fan-out:** Use write fan-out for ordinary creators and read-time merge for accounts whose follower count makes writes expensive.
-- **Cursor pagination:** Continue from a stable ordering key instead of a numeric offset.
-- **Ranking:** A policy that orders eligible content; it is separate from the storage mechanism that retrieves candidates.
-
 ## Core Concepts
 
 ### Bound the product and freshness contract

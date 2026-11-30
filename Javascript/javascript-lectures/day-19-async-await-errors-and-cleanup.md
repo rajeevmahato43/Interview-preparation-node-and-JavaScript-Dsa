@@ -18,29 +18,16 @@ By the end of this lecture, you should be able to:
 - Build bulletproof resource acquisition and teardown pipelines using `try...finally` and cooperative `AbortSignal` cancellation contracts.
 - Handle partial failure topologies and distinguish mission-critical dependencies from optional enhancements.
 
----
-
-## Vocabulary Card
-
-| Term | Plain Definition | Everyday Analogy |
-| :--- | :--- | :--- |
-| **`async function`** | A function that implicitly wraps any returned value in a fulfilled Promise and any thrown exception in a rejected Promise. | A postal service that takes any item handed to it and automatically packs it into a standardized delivery box before dispatch. |
-| **`await`** | An operator that pauses the execution of an `async` function until a Promise settles, unwrapping its fulfillment value or throwing its rejection reason. | A bookmark placed on a recipe page; you pause to let the bread bake in the oven, returning to step 2 once the timer chimes. |
-| **Coroutine** | A generalized function execution model that can suspend its execution state (variables and stack pointer) and yield control back to the caller, to be resumed later. | A board game session that players can photograph and pause mid-game, returning next weekend to resume exactly where pieces stood. |
-| **Async Waterfall** | The unintended serialization of independent asynchronous tasks by awaiting each one in sequence instead of kicking them off concurrently. | Waiting in a 30-minute queue to order coffee, and only after receiving it, walking to a separate 30-minute queue to order a muffin. |
-| **`return await`** | Explicitly waiting for a promise to resolve before returning its value, ensuring local `try...catch` blocks intercept rejections before the frame exits. | Opening an incoming delivery box at the doorway while the delivery driver is still present to check for broken glass before signing. |
-| **Cooperative Cancellation** | A cancellation pattern where an asynchronous operation actively checks an external cancellation token (`AbortSignal`) to abort execution cleanly. | A contract where an employee checks their company radio periodically for a "stop work" order rather than being abruptly disconnected from power. |
-
----
-
 ## Core Concepts
 
 ### 1. The Anatomy of an Async Function
 
-Declaring a function `async` guarantees that its return value is **always** an ECMAScript Promise:
-1. Returning a value wrapped as `return val` automatically fulfills the promise via `Promise.resolve(val)`.
-2. Throwing an exception (`throw err`) immediately rejects the returned promise via `Promise.reject(err)`.
-3. Synchronous errors thrown *before* the first `await` are still captured by the returned Promise; they do NOT throw synchronously to the caller.
+An **`async` function** always returns a Promise:
+1. `return val` automatically fulfills the promise with that value.
+2. `throw err` immediately rejects the returned promise with that error.
+3. Synchronous errors thrown *before* the first `await` are still safely captured by the returned Promise.
+
+The **`await`** operator pauses function execution until a Promise settles, unwrapping its success value or throwing its rejection reason.
 
 ```javascript
 // Node.js code

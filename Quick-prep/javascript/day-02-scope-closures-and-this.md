@@ -1,226 +1,151 @@
-# Day 2: Control Flow, Functions, Scope, Closures, and `this`
+# Day 2: Control Flow, Functions, Errors, Closures, and `this`
 
-Quick review of main-course lectures 5–8. Designed for rapid interview revision: control flow and loop bindings, function forms, lexical environments, Temporal Dead Zone (TDZ), closures in practice, and all four `this` binding rules with concise examples.
+Fast recall notes for main-course lectures 5–8. Covers loops and iteration, function forms and callbacks, error handling and cause chains, lexical closures, and `this` binding rules.
 
-## Control flow and iteration mechanics
+## Control flow and loops
 
-**1. Branches and switch fall-through**
+**1. Branches and `switch`**
 
-`if` checks truthiness; `switch` uses strict equality (`===`) without type coercion. Omitting a `break` causes execution to fall through to subsequent cases regardless of their condition.
+- **1.1 `if` / `else`:** Branches on truthiness.
+- **1.2 `switch`:** Compares with strict equality (`===`). Missing `break` causes fall-through into the next `case` even if it does not match.
+
+**2. Loop constructs and control transfer**
+
+- **2.1 `for`, `while`, `do...while`:** `while` checks condition first; `do...while` runs at least once.
+- **2.2 `break`, `continue`, labels:** `break` exits the loop (or labeled outer block); `continue` skips to the next iteration.
+- **2.3 Loop blocking:** Heavy synchronous loops block the single thread and stall Node.js I/O.
+
+**3. `for...of` vs `for...in` vs `forEach`**
+
+| Loop | Iterates over | Supports `break` / `await` | Trap |
+| --- | --- | --- | --- |
+| `for...of` | Iterable values (`Array`, `String`, `Map`, `Set`) | Yes | Throws on plain `{}` |
+| `for...in` | Enumerable string keys (including prototype!) | Yes | Includes inherited keys and non-index array keys |
+| `.forEach()` | Array elements (skips sparse holes) | No (`return` only skips one step) | Ignores `async` promises |
+
+**4. Loop variable scope and mutation**
+
+`let` creates a fresh binding per loop iteration, so async callbacks keep their own `i`. `var` shares one binding across all iterations. Mutating an array with `splice` inside a forward loop shifts indices and skips elements.
 
 ```js
-const status = "warn";
-switch (status) {
-  case "warn":
-    console.log("Warning logged"); // Falls through without break!
-  case "error":
-    console.log("Error handled");
-    break;
+// ❌ var shares one `i` (prints 3, 3, 3); ✅ let creates one per step (prints 0, 1, 2)
+for (var i = 0; i < 3; i++) setTimeout(() => console.log("var:", i), 0);
+for (let j = 0; j < 3; j++) setTimeout(() => console.log("let:", j), 0);
+```
+
+**Full lecture:** [Control flow and loops](../../Javascript/javascript-lectures/day-05-control-flow-and-loops.md)
+
+## Functions, parameters, and callbacks
+
+**1. Function forms and hoisting**
+
+- **1.1 Declarations (`function f() {}`):** Hoisted with body; also sets `f.name`.
+- **1.2 Expressions and arrows (`const f = () => {}`):** Follow variable hoisting/TDZ rules; cannot be called before initialization.
+
+**2. Parameters, defaults, and rest**
+
+- **2.1 Default parameters:** Trigger **only** when the argument is `undefined` (not `null`, `0`, or `""`). Evaluated left-to-right at call time in their own scope (earlier params can feed later ones, but reading a later one throws TDZ `ReferenceError`).
+- **2.2 Rest (`...args`) vs `arguments`:** `...args` collects remaining arguments into a real `Array`; legacy `arguments` is array-like and does not exist in arrow functions.
+
+```js
+function connect(timeout = 1000, ...tags) {
+  return { timeout, tags };
 }
-// Prints both "Warning logged" and "Error handled"
+connect(null, "api"); // { timeout: null, tags: ["api"] } — null skips default!
 ```
 
-**1.1 Iteration protocols: `for...of` vs `for...in`**
+**3. First-class, higher-order, callbacks, and pure functions**
 
-`for...of` iterates over iterable values (Arrays, Sets, Maps, Strings). `for...in` iterates over all enumerable string keys, including inherited keys across the prototype chain.
+- **3.1 First-class and higher-order:** Functions are values that can be stored, passed as callbacks, or returned (currying, middleware factories).
+- **3.2 Callback contracts:** Keep sync vs async consistent; do not call a callback synchronously on cache hit and asynchronously on cache miss (Zalgo bug).
+- **3.3 Pure functions:** Same input always gives same output with no side effects (easy to test and cache).
 
-```js
-const arr = ["a", "b"];
-arr.custom = 123;
+**Full lecture:** [Functions, parameters, and callbacks](../../Javascript/javascript-lectures/day-06-functions-parameters-and-callbacks.md)
 
-// Correct for elements: iterates values
-for (const val of arr) console.log(val); // "a", "b"
+## Errors and exception flow
 
-// Incorrect for elements: includes indices and custom properties
-for (const key in arr) console.log(key); // "0", "1", "custom"
-```
+**1. `Error` objects and built-in types**
 
-**1.2 Loop variable scope: `let` vs `var`**
+- **1.1 Standard properties:** `name`, `message`, `stack`, and `cause` (`new Error("msg", { cause: err })`).
+- **1.2 Built-in types:** `TypeError` (wrong type/null deref), `ReferenceError` (undeclared/TDZ), `RangeError` (bad numeric range or stack overflow), `SyntaxError` (invalid code or `JSON.parse`).
 
-`let` creates a distinct, brand-new binding for each loop iteration. `var` binds a single function-scoped variable shared across all iterations.
+**2. `throw`, `try`, `catch`, and `finally`**
 
-```js
-// var: all callbacks share the final value (3)
-for (var i = 0; i < 3; i++) {
-  setTimeout(() => console.log("var:", i), 0); // 3, 3, 3
-}
-
-// let: each iteration captures its own independent lexical copy
-for (let j = 0; j < 3; j++) {
-  setTimeout(() => console.log("let:", j), 0); // 0, 1, 2
-}
-```
-
-[Control flow and loops](../../Javascript/javascript-lectures/day-05-control-flow-and-loops.md)
-
-## Functions, parameters, and invocation
-
-**1. Function declarations vs function expressions**
-
-Function declarations are hoisted completely (both identifier and implementation). Function expressions and arrows are hoisted according to their variable declaration (`var` initializes to `undefined`; `let`/`const` enter the TDZ).
+- **2.1 `throw`:** Any value can be thrown, even strings, but always throw `Error` instances so `.stack` and `.message` exist.
+- **2.2 `finally`:** Always runs whether `try` succeeds, throws, or returns. A `return` or `throw` inside `finally` overrides the `try`/`catch` result or exception!
 
 ```js
-// Valid: Function declaration hoisted completely
-greet(); // "Hello"
-function greet() { return "Hello"; }
-
-// Invalid: Expression cannot be called before assignment
-// sayHi(); // TypeError: sayHi is not a function (if var) or ReferenceError (if const)
-const sayHi = () => "Hi";
-```
-
-**1.1 Default parameters and rest parameters**
-
-Default parameters apply only when arguments are strictly `undefined`, not `null` or `false`. Rest parameters (`...args`) gather trailing arguments into a real Array, unlike the legacy array-like `arguments` object.
-
-```js
-function configure(timeout = 1000, ...tags) {
-  console.log(timeout, Array.isArray(tags));
-}
-
-configure(null);          // null true (default does not trigger on null!)
-configure(undefined, "a", "b"); // 1000 true
-```
-
-**1.2 Higher-order functions and currying**
-
-Functions in JavaScript are first-class values. Higher-order functions accept functions as arguments or return them, enabling function composition and partial application (currying).
-
-```js
-const multiply = (a) => (b) => a * b;
-const double = multiply(2);
-console.log(double(5)); // 10
-```
-
-[Functions and invocation](../../Javascript/javascript-lectures/day-06-functions-parameters-and-callbacks.md)
-
-## Lexical scope, hoisting, and the TDZ
-
-**1. Lexical environment and block scope**
-
-JavaScript uses lexical (static) scoping: variable access is determined by where functions are written in the source code, not where they are called. `let` and `const` are scoped to the nearest enclosing block (`{ ... }`), whereas `var` is scoped to the nearest function or script.
-
-```js
-{
-  var functionScoped = 1;
-  let blockScoped = 2;
-}
-console.log(functionScoped); // 1
-// console.log(blockScoped);    // ReferenceError: blockScoped is not defined
-```
-
-**1.1 Temporal Dead Zone (TDZ)**
-
-From the start of a block until a `let` or `const` declaration is evaluated, the variable resides in the TDZ. Accessing the variable before its declaration line throws a `ReferenceError`.
-
-```js
-// TDZ Demonstration
-const x = "outer";
-{
-  // Accessing x here throws ReferenceError because inner x shadows outer x in TDZ:
-  // console.log(x);
-  let x = "inner";
-  console.log(x); // "inner"
+function trap() {
+  try { throw new Error("boom"); }
+  finally { return "silent"; } // ❌ Swallows the Error and returns "silent"!
 }
 ```
 
-[Scope and hoisting](../../Javascript/javascript-lectures/day-07-errors-and-exception-flow.md)
+**3. Error patterns in services**
 
-## Closures and the four `this` binding rules
+- **3.1 Rethrowing with context:** Catch low-level errors, wrap with `new Error("User load failed", { cause: err })`, and rethrow rather than swallowing.
+- **3.2 Validation vs programmer errors:** Validation/operational errors (bad input, network timeout) are expected and handled; programmer bugs (dereferencing `undefined`) should fail fast or surface cleanly.
+- **3.3 Partial failure and sync boundaries:** Sync `try/catch` catches only synchronous throws; callbacks or unawaited promises escape `try/catch`.
 
-**1. Closures in practice**
+**Full lecture:** [Errors and exception flow](../../Javascript/javascript-lectures/day-07-errors-and-exception-flow.md)
 
-A **closure** is the combination of a function bundled together with references to its surrounding state (lexical environment). The function retains access to outer variables even after the outer function has completed execution.
+## Closures, execution context, and `this`
+
+**1. Execution context and lexical environments**
+
+Each call pushes an execution context (variable environment, lexical scope link, `this` binding) onto the call stack. Lexical scope is fixed by where code is written, not where it is called.
+
+**2. Closures and memory retention**
+
+A closure is a function plus a live link to its outer lexical variables, letting it read and update those variables after the outer function returns (used for private state, factories, memoization).
+
+> **Note:** In V8, inner closures in the same scope share one context object—if one closure stays alive, large variables used by *any* sibling closure in that scope stay in memory too.
+
+**3. The four `this` binding rules**
+
+For regular functions, `this` is set at **call time** (precedence from highest to lowest):
+
+1. **`new` binding:** `new Fn()` creates a new object and binds `this` to it.
+2. **Explicit binding:** `fn.call(obj, a)`, `fn.apply(obj, [a])`, or `fn.bind(obj)` forces `this` (`bind` locks it permanently).
+3. **Implicit binding:** `obj.fn()` binds `this` to `obj` (the object before the dot).
+4. **Default binding:** Plain `fn()` sets `this` to `undefined` in strict mode (`globalThis` in sloppy mode).
+
+**4. Arrow functions and lexical `this`**
+
+Arrow functions have **no** own `this`, `arguments`, `super`, or `new.target`. They capture `this` from the enclosing scope when created, and `.call()` / `.apply()` / `.bind()` cannot change it.
 
 ```js
-// Private encapsulated state pattern
-function createCounter(initial = 0) {
-  let count = initial; // Private variable retained by closures
-  return {
-    increment: () => ++count,
-    decrement: () => --count,
-    get: () => count
-  };
-}
-
-const counter = createCounter(10);
-counter.increment();
-console.log(counter.get()); // 11
-```
-
-**2. The four rules of `this` binding**
-
-The value of `this` is determined strictly at **call time** by how the function is invoked:
-1. **Default Binding:** Standalone invocation (`fn()`) binds `this` to `undefined` in strict mode (or `globalThis` in sloppy mode).
-2. **Implicit Binding:** Method invocation (`obj.fn()`) binds `this` to the object preceding the dot (`obj`).
-3. **Explicit Binding:** `.call(obj, ...args)`, `.apply(obj, [args])`, or `.bind(obj)` explicitly set `this`.
-4. **`new` Binding:** Calling `new Fn()` binds `this` to the newly allocated instance object.
-
-```js
-const user = {
-  name: "Alice",
-  getName() { return this.name; }
+const svc = {
+  id: 42,
+  getId() { return this.id; },
+  arrowId: () => this?.id // ❌ Captures outer/module `this`, not `svc`
 };
-
-// 1. Implicit binding
-console.log(user.getName()); // "Alice"
-
-// 2. Losing this on assignment (Default binding takes over)
-const extract = user.getName;
-// extract(); // TypeError: Cannot read properties of undefined (in strict mode)
-
-// 3. Explicit binding
-console.log(extract.call(user)); // "Alice"
-const bound = extract.bind(user);
-console.log(bound());            // "Alice"
+const detached = svc.getId;
+// detached();           // ❌ TypeError in strict mode (this is undefined)
+detached.call(svc);      // ✅ 42
 ```
 
-**2.1 Arrow functions and lexical `this`**
+**Full lecture:** [Closures, execution context, and `this`](../../Javascript/javascript-lectures/day-08-closures-execution-context-and-this.md)
 
-Arrow functions have no own `this`, `arguments`, `super`, or `new.target`. They inherit `this` directly from the enclosing lexical scope at definition time; calling `.call()`, `.apply()`, or `.bind()` on an arrow function does not change its `this`.
+## Quick summary
 
-```js
-class Timer {
-  constructor(seconds) {
-    this.seconds = seconds;
-  }
-  start() {
-    // Arrow function captures Timer instance this from start()
-    setTimeout(() => {
-      console.log("Timer finished:", this.seconds);
-    }, 100);
-  }
-}
-new Timer(5).start(); // "Timer finished: 5"
-```
-
-[Closures and this](../../Javascript/javascript-lectures/day-08-closures-execution-context-and-this.md)
+- **Iteration:** Use `for...of` for values, `Object.keys` / `Object.entries` for own keys, `let` in async loops.
+- **Functions & Errors:** Defaults trigger only on `undefined`; `finally` overrides `try`/`catch` returns; preserve root errors with `{ cause }`.
+- **Closures:** Functions remember their creation scope; guard against accidental memory retention.
+- **`this`:** Regular functions get `this` from how they are called (`new` > `bind`/`call`/`apply` > `obj.fn()` > `undefined`); arrow functions freeze `this` from where they are written.
 
 ## Tricky points
 
 1. **Control flow and loops**
-
-**1.1 Iterating objects with `for...in` leaking prototypes**
-`for...in` traverses inherited enumerable properties on `Object.prototype`. Always verify with `Object.hasOwn(obj, key)` or use `Object.keys(obj)` instead.
-
-**1.2 Accidental switch fall-through**
-Omitting `break` executes the next `case` block even if its value does not match. If intentional, document with `// fallthrough`.
-
-2. **Functions and scope**
-
-**2.1 Default parameter evaluation on `null`**
-A default parameter `fn(val = 5)` only activates if `val === undefined`. Passing `fn(null)` assigns `null`, not `5`.
-
-**2.2 Function declaration hoisting inside blocks**
-In modern JavaScript strict mode, function declarations inside blocks (`if (cond) { function f() {} }`) are block-scoped; do not rely on legacy browser hoisting quirks outside the block.
-
-3. **Closures and `this`**
-
-**3.1 Detached method callbacks losing `this`**
-Passing an object method directly as a callback (e.g., `setTimeout(user.save, 100)` or `button.addEventListener("click", user.save)`) strips implicit binding, causing `this` inside `save` to become `undefined` or the DOM element.
-
-**3.2 Arrow functions as object methods**
-Defining object methods with arrow functions (`const obj = { name: "A", get: () => this.name }`) binds `this` to the outer module/global scope, returning `undefined`.
-
-**3.3 Memory leaks through retained closure references**
-A small inner closure that outlives its outer function keeps the entire lexical scope environment alive in V8 memory, preventing large unused local variables from being garbage collected.
+   - **1.1 `for...in` prototype leak:** Walks inherited enumerable properties; use `Object.keys()` or check `Object.hasOwn(obj, key)`.
+   - **1.2 `forEach` early exit:** `return` inside `.forEach()` acts like `continue`, not `break`, and it never awaits `async` callbacks.
+2. **Functions and parameters**
+   - **2.1 `null` skips default params:** `fn(val = 10)` keeps `null` when passed `fn(null)`.
+   - **2.2 Param TDZ:** `function f(a = b, b = 1) {}` throws `ReferenceError` when `a` uses `b` before `b` is initialized.
+3. **Errors and exceptions**
+   - **3.1 `finally` swallows throws:** A `return` inside `finally` silently discards any thrown error from `try` or `catch`.
+   - **3.2 Sync `try/catch` boundary:** `try { setTimeout(() => { throw e; }); } catch {}` does not catch the async error.
+4. **Closures and `this`**
+   - **4.1 Detached methods lose `this`:** Passing `obj.method` into `setTimeout` or an array callback drops `obj`; wrap in `() => obj.method()` or `.bind(obj)`.
+   - **4.2 Arrow methods on objects:** Defining `{ get: () => this.x }` binds `this` to the outer scope (`undefined` in ESM), not the object.
+   - **4.3 Rebinding arrow functions:** `arrowFn.call(obj)` silently ignores `obj`.

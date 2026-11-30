@@ -8,39 +8,31 @@
 
 ---
 
-## Prerequisites
-
-- An **index** is an item's position number in an array.
-- **In place** means changing the same array instead of making a new one.
-- `O(n)` work grows with the number of values. `O(n^2)` work can grow like the number of values multiplied by itself.
-- **Extra space** is memory used besides the input array. `O(1)` extra space means using a fixed amount, such as a few variables. `O(n)` extra space grows with the array.
-- Review [Day 6](day-06-two-pointers-opposing-and-symmetrical.md) for pointers that start at opposite ends and move toward each other.
-
 ## 1. Pointer Methods
 
 This lesson uses three ways to move pointers:
 
-- **Read and write:** `read` checks each array value. `write` marks the next spot for a value we want to keep.
+- **Fast and slow:** `fast` checks each array value. `slow` marks the next spot for a value we want to keep.
 - **Tortoise and hare:** Two linked-list pointers move at different speeds. This is only a preview; linked lists come in Days 11 and 12.
-- **Three-way grouping:** Three pointers put values into three groups. This is a different method from read and write.
+- **Three-way grouping:** Three pointers put values into three groups. This is a different method from fast and slow.
 
-In the array examples, a pointer is an index that tells us which spot to read or write.
+In the array examples, a pointer is an index that tells us which spot to check (fast) or update (slow).
 
-### 1.1 Read and Write Pointers
+### 1.1 Fast and Slow Pointers
 
-`read` checks each value from left to right. `write` marks where the next value we keep should go. `read` moves for every value. `write` moves only when we keep a value, so it may stay still while `read` moves.
+`fast` checks each value from left to right. `slow` marks where the next value we keep should go. `fast` moves for every value. `slow` moves only when we keep a value, so it may stay still while `fast` moves.
 
 Imagine checking cards in a line. One finger checks each card. Another finger points to the next open place for a card you want to keep. If you skip a card, only the first finger moves. If you keep it, both fingers move.
 
 Move all zeroes in `[0, 1, 0, 3, 12]` to the end. Keep the other values in the same order:
 
 ```text
-Read 0: skip                    [ 0, 1, 0, 3, 12 ]
-Read 1: write at the front     [ 1, 1, 0, 3, 12 ]
-Read 0: skip                    [ 1, 1, 0, 3, 12 ]
-Read 3: write next             [ 1, 3, 0, 3, 12 ]
-Read 12: write next            [ 1, 3, 12, 3, 12 ]
-Fill the rest with 0           [ 1, 3, 12, 0, 0 ]
+Fast sees 0: skip               [ 0, 1, 0, 3, 12 ]
+Fast sees 1: copy to slow       [ 1, 1, 0, 3, 12 ]
+Fast sees 0: skip               [ 1, 1, 0, 3, 12 ]
+Fast sees 3: copy to slow       [ 1, 3, 0, 3, 12 ]
+Fast sees 12: copy to slow      [ 1, 3, 12, 3, 12 ]
+Fill the rest with 0            [ 1, 3, 12, 0, 0 ]
 ```
 
 ```javascript
@@ -53,20 +45,20 @@ function moveZeroes(nums) {
     throw new TypeError("nums must be an array");
   }
 
-  let write = 0;
+  let slow = 0;
 
-  for (let read = 0; read < nums.length; read++) {
-    if (nums[read] !== 0) {
-      if (write !== read) {
-        nums[write] = nums[read];
+  for (let fast = 0; fast < nums.length; fast++) {
+    if (nums[fast] !== 0) {
+      if (slow !== fast) {
+        nums[slow] = nums[fast];
       }
-      write++;
+      slow++;
     }
   }
 
-  while (write < nums.length) {
-    nums[write] = 0;
-    write++;
+  while (slow < nums.length) {
+    nums[slow] = 0;
+    slow++;
   }
 
   return nums;
@@ -76,7 +68,7 @@ const numbers = [0, 1, 0, 3, 12];
 console.log(moveZeroes(numbers)); // [ 1, 3, 12, 0, 0 ]
 console.log(moveZeroes([]));      // []
 
-// ❌ COMMON BUG: Removing items while reading can skip a zero and move many values.
+// ❌ COMMON BUG: Removing items while looping can skip a zero and move many values.
 function buggyMoveZeroes(nums) {
   for (let i = 0; i < nums.length; i++) {
     if (nums[i] === 0) {
@@ -90,18 +82,26 @@ function buggyMoveZeroes(nums) {
 console.log(buggyMoveZeroes([0, 0, 1])); // [ 0, 1, 0 ] (one zero was skipped)
 ```
 
-`write` marks the next open spot. The values before it are the ones we keep. Fill the rest with `0`. We check each value once (`O(n)`) and use only a few extra variables (`O(1)` space).
+`slow` points to the next empty position. All values before `slow` are the ones we keep. Fill the rest with `0`. We check each value once (`O(n)`) and use only a few extra variables (`O(1)` space).
 
 > [!NOTE]
-> After checking one value, which part of the array holds the values we want to keep?
+> After examining a value, which section of the array has the values we need?
 
-### 1.2 The Read and Write Rule
+### 1.2 The Fast and Slow Rule 
 
-An **invariant** is a rule that must stay true after every step. For these pointers:
+At any point during the iteration, the array can be divided into three parts:
 
-- Before `write`: the values we keep, in their original order.
-- From `write` up to `read`: values we checked but no longer need.
-- From `read` to the end: values we have not checked yet.
+1. Before slow
+   - Contains all valid elements that we want to keep.
+   - These elements are already in the correct order.
+
+2. Between slow and fast
+   - Contains elements that have already been checked.
+   - We no longer care about these values because they have already been processed.
+
+3. From fast to the end
+   - Contains elements that have not been checked yet.
+   - The algorithm still needs to examine these values.
 
 > [!NOTE]
 > One `splice()` can move many values. What happens if a loop calls it many times?
@@ -116,63 +116,185 @@ Check for a meeting after both pointers move. At first, both point to the first 
 
 | Method | How the pointers move | Use it to | Time | Extra space |
 | :--- | :--- | :--- | :---: | :---: |
-| **Read / Write** | Read checks each item; write moves when an item is kept | Move chosen values to the front | `O(n)` | `O(1)` |
+| **Fast / Slow** | Fast checks each item; slow moves when an item is kept | Move chosen values to the front | `O(n)` | `O(1)` |
 | **Tortoise / Hare** | One link vs. two links per turn | Find a list middle or loop | `O(n)` | `O(1)` |
 | **Three-Way Grouping** | `low` and `high` mark group edges; `mid` checks values | Put values into three groups | `O(n)` | `O(1)` |
 
-## 2. Put Values into Three Groups
+## 2. Three-Way Grouping
 
-This method is called **three-way partitioning**. It means putting values into three groups using a rule. Values in a group do not have to be sorted.
+Three-way grouping puts all items in an array into three separate sections in a single pass. It is also known as **three-way partitioning** or the **Dutch National Flag algorithm**.
 
-The Dutch National Flag method puts `0`s, `1`s, and `2`s into three groups in one pass. A pass means going through the array from one end to the other. Think of sorting red, white, and blue balls into three bins. At any time, the array has four parts:
+Imagine sorting a messy row of colored balls into three bins:
+- Left bin: all Red balls (`0`s).
+- Middle bin: all White balls (`1`s).
+- Right bin: all Blue balls (`2`s).
+
+Instead of making extra arrays, we sort them directly in place using three pointers:
+- `low`: Points to where the next `0` must go (left boundary).
+- `high`: Points to where the next `2` must go (right boundary).
+- `mid`: Points to the item currently being inspected.
+
+### 2.1 The Four Array Zones
+
+As the pointers move, the array is divided into four distinct zones:
 
 ```text
-[ 0s | 1s | not checked yet | 2s ]
- 0    low  mid               high          n - 1
+[   Zone 1   |   Zone 2   |     Zone 3      |   Zone 4   ]
+[   All 0s   |   All 1s   | Not checked yet |   All 2s   ]
+ 0          low          mid               high     n - 1
 ```
 
-`low` marks where the next `0` goes. `mid` marks the next value to check. `high` marks where the next `2` goes.
+1. **Before `low` (`0` to `low - 1`):** All items in the first group (`0`s).
+2. **Between `low` and `mid` (`low` to `mid - 1`):** All items in the second group (`1`s).
+3. **Between `mid` and `high` (`mid` to `high`):** Items not checked yet.
+4. **After `high` (`high + 1` to `n - 1`):** All items in the third group (`2`s).
 
-### 2.1 Keep the Four Parts Clear
+At the start:
+- `low = 0` (no `0`s grouped yet).
+- `mid = 0` (inspection starts at the first item).
+- `high = nums.length - 1` (no `2`s grouped yet).
 
-At the start of each step:
+The loop runs while `mid <= high`. When `mid > high`, Zone 3 becomes empty, meaning all items have been grouped.
 
-- Before `low`: all values are `0`.
-- From `low` to `mid - 1`: all values are `1`.
-- From `mid` to `high`: values are not checked yet.
-- After `high`: all values are `2`.
+### 2.2 Pointer Movement Rules
 
-Check `nums[mid]`:
+At each step, look at the item at `mid` (`nums[mid]`):
 
-- **It is `0`:** Swap (trade places) it with `nums[low]`. Move `low` and `mid` forward. If they were in different spots, a `1` moves to `mid`.
-- **It is `1`:** Leave it in place. Move `mid` forward.
-- **It is `2`:** Swap it with `nums[high]` and move `high` back. Keep `mid` in place because the new value at `mid` still needs checking.
+- **If `nums[mid] === 0` (belongs in left group):**
+  - Swap `nums[low]` and `nums[mid]`.
+  - Move both `low` and `mid` forward (`low++`, `mid++`).
+  - *Why move `mid`?* `low` always points to a known `1` (or `low` and `mid` are at the same spot). The swapped item at `mid` is already valid.
 
-Each step deals with one value that has not been checked yet. Stop when `mid > high`. Then every value is in the right group.
+- **If `nums[mid] === 1` (belongs in middle group):**
+  - Leave it in place. It is already in the middle zone.
+  - Move `mid` forward (`mid++`).
 
-### 2.2 Check the Values Left
-
-Start with `[2, 0, 1]`. Watch what happens when `2` moves to the right:
-
-| Action | Array | `low` | `mid` | `high` |
-| :--- | :--- | :---: | :---: | :---: |
-| Start | `[2, 0, 1]` | 0 | 0 | 2 |
-| See `2`; swap with the rightmost spot | `[1, 0, 2]` | 0 | 0 | 1 |
-| Check the new `1`; move `mid` | `[1, 0, 2]` | 0 | 1 | 1 |
-| See `0`; swap it to the left | `[0, 1, 2]` | 1 | 2 | 1 |
-| Stop; no values are left to check | `[0, 1, 2]` | 1 | 2 | 1 |
-
-Values in a group may change order. Use this method only if that is okay.
+- **If `nums[mid] === 2` (belongs in right group):**
+  - Swap `nums[mid]` and `nums[high]`.
+  - Move `high` backward (`high--`).
+  - **Do NOT move `mid`!** Keep `mid` where it is.
+  - *Why keep `mid` still?* The item swapped in from `high` has never been checked. It could be a `0`, `1`, or another `2`. We must check it on the very next step.
 
 > [!NOTE]
-> Why must we check the value swapped in from the right before moving `mid`?
+> Why does `mid` advance after swapping with `low`, but stay still after swapping with `high`?
 
-### 2.3 Compare Pointer Methods
+### 2.3 Step-by-Step Walkthrough
+
+Watch how `nums = [2, 0, 1]` is sorted step by step:
+
+```text
+Initial state: [ 2, 0, 1 ]
+               low=0, mid=0, high=2
+
+Step 1: nums[mid] is 2
+- Belongs on the right! Swap nums[mid] with nums[high] (swap 2 and 1).
+- Array becomes: [ 1, 0, 2 ]
+- Move high left: high becomes 1. Keep mid at 0.
+
+Step 2: nums[mid] is 1
+- Belongs in the middle! Leave it alone.
+- Move mid right: mid becomes 1.
+
+Step 3: nums[mid] is 0
+- Belongs on the left! Swap nums[low] with nums[mid] (swap 1 and 0).
+- Array becomes: [ 0, 1, 2 ]
+- Move low right: low becomes 1. Move mid right: mid becomes 2.
+
+Done: mid (2) > high (1). The loop stops. Final array: [ 0, 1, 2 ]
+```
+
+Here is the trace summary for `[2, 0, 1]`:
+
+| Step | Action | Array State | `low` | `mid` | `high` |
+| :---: | :--- | :--- | :---: | :---: | :---: |
+| Start | Set up pointers | `[ 2, 0, 1 ]` | 0 | 0 | 2 |
+| 1 | `nums[mid]` is 2 $\to$ swap with `high`, move `high` | `[ 1, 0, 2 ]` | 0 | 0 | 1 |
+| 2 | `nums[mid]` is 1 $\to$ leave in place, move `mid` | `[ 1, 0, 2 ]` | 0 | 1 | 1 |
+| 3 | `nums[mid]` is 0 $\to$ swap with `low`, move both | `[ 0, 1, 2 ]` | 1 | 2 | 1 |
+| Stop | `mid > high` (2 > 1) $\to$ all items checked | `[ 0, 1, 2 ]` | 1 | 2 | 1 |
+
+### 2.4 Basic Example Code
+
+```javascript
+// Node.js code
+"use strict";
+
+// ✅ CORRECT: Group 0s, 1s, and 2s in a single pass (O(n) time, O(1) space)
+function groupThreeValues(nums) {
+  if (!Array.isArray(nums)) {
+    throw new TypeError("nums must be an array");
+  }
+
+  let low = 0;
+  let mid = 0;
+  let high = nums.length - 1;
+
+  while (mid <= high) {
+    if (nums[mid] === 0) {
+      // Put 0 in the left group
+      const temp = nums[low];
+      nums[low] = nums[mid];
+      nums[mid] = temp;
+      low++;
+      mid++;
+    } else if (nums[mid] === 1) {
+      // 1 is already in the middle group
+      mid++;
+    } else if (nums[mid] === 2) {
+      // Put 2 in the right group
+      const temp = nums[mid];
+      nums[mid] = nums[high];
+      nums[high] = temp;
+      high--;
+      // Keep mid here so the next step checks the incoming value
+    } else {
+      throw new RangeError("each value must be 0, 1, or 2");
+    }
+  }
+
+  return nums;
+}
+
+// Example runs
+console.log(groupThreeValues([2, 0, 2, 1, 1, 0])); // [ 0, 0, 1, 1, 2, 2 ]
+console.log(groupThreeValues([2, 0, 1]));          // [ 0, 1, 2 ]
+console.log(groupThreeValues([1, 0, 2]));          // [ 0, 1, 2 ]
+console.log(groupThreeValues([]));                 // []
+
+// ❌ COMMON BUG: Advancing mid after swapping with high skips checking the incoming value.
+function buggyGroupThree(nums) {
+  let low = 0, mid = 0, high = nums.length - 1;
+
+  while (mid <= high) {
+    if (nums[mid] === 0) {
+      const temp = nums[low];
+      nums[low] = nums[mid];
+      nums[mid] = temp;
+      low++;
+      mid++;
+    } else if (nums[mid] === 1) {
+      mid++;
+    } else {
+      const temp = nums[mid];
+      nums[mid] = nums[high];
+      nums[high] = temp;
+      high--;
+      mid++; // BUG: skips checking the new item brought in from high!
+    }
+  }
+
+  return nums;
+}
+
+console.log(buggyGroupThree([1, 2, 0])); // [ 1, 0, 2 ] (0 was skipped and left in middle)
+```
+
+### 2.5 Compare Pointer Methods
 
 | Pattern | How the pointers move | Use it for |
 | :--- | :--- | :--- |
 | Opposing pointers | Start at both ends and move inward | Find a pair in a sorted array |
-| Read / write | Move forward; write only values you keep | Remove values from an array |
+| Fast / slow | Move forward; keep only values at slow | Remove values from an array |
 | Three-way grouping | Check the middle; make the part not checked yet smaller from either side | Group three kinds of values |
 | Sliding window | Move the two ends of a range | Work with a fixed-size part of an array |
 
@@ -184,15 +306,15 @@ Values in a group may change order. Use this method only if that is okay.
 
 | Problem clue | What it means | Try |
 | :--- | :--- | :--- |
-| **Change an array without making another one** | Use little extra memory. | Read / write pointers. |
+| **Change an array without making another one** | Use little extra memory. | Fast / slow pointers. |
 | **Remove copies from a sorted array** | Keep one of each value. | Keep a value when it is different from the last one kept. |
-| **Remove a chosen value** | Move all other values to the front. | Read / write pointers. |
+| **Remove a chosen value** | Move all other values to the front. | Fast / slow pointers. |
 | **Group three kinds of values** | Put each value in the right group. | Three-way grouping. |
 | **Find the middle of a linked list** | Find its center while checking links. | Tortoise and hare, after learning linked lists. |
 
 ### 3.2 When This Method Fits
 
-- Use read/write when you can decide to keep or skip each value as you read it.
+- Use fast/slow when you can decide to keep or skip each value as you check it.
 - Use it for duplicates when the array is sorted. Copies of the same value are next to each other.
 - Use three-way grouping when every value belongs in one of three groups and the order inside each group does not matter.
 - Use these methods instead of removing items one by one and shifting the rest.
@@ -260,7 +382,7 @@ console.log(removeDuplicatesBrute(bruteInput), bruteInput); // 2 [ 1, 2 ]
 * One `splice()` may move every value after the removed one. If all 30,000 values are the same, the first call moves nearly 30,000 values. Each next call moves one fewer value. Together, they move about **450 million values**. This takes `O(n^2)` work.
 
 #### 4.1.4 Why This Works
-Since the array is sorted, equal values are side by side. Do not delete them. Check each value and write it only if it is not the same as the last value kept.
+Since the array is sorted, equal values are side by side. Do not delete them. Check each value with `fast` and store it at `slow` only if it is not the same as the last value kept.
 
 #### 4.1.5 Pseudocode
 
@@ -564,7 +686,7 @@ console.log(removeElementBrute(bruteItems, 3), bruteItems); // 2 [ 2, 2 ]
 Each removal may move many values after it. Repeating this can take `O(n^2)` time.
 
 #### 4.3.4 Why This Works
-Do not delete values one at a time. Check each value once. Write it only if it is not `val`. At the end, `slow` is how many values we kept.
+Do not delete values one at a time. Check each value once with `fast`. Store it at `slow` only if it is not `val`. At the end, `slow` is how many values we kept.
 
 > [!NOTE]
 > Why does one function return `slow + 1`, but the other return `slow`?
@@ -668,7 +790,7 @@ console.log(buggyCount, buggyItems.slice(0, buggyCount)); // 2 [ 3, 2 ]
 
 ## 6. Summary Cheat Sheet
 
-* **Read / write:** Check each value once. Put each value we keep at the next open spot.
+* **Fast / slow:** Check each value once with `fast`. Put each value we keep at `slow`.
 * **Sorted duplicates:** Compare each value with the last one kept.
 * **Three groups:** Track the `0`s, `1`s, values not checked yet, and `2`s. After swapping with `high`, check `mid` again.
 * **Repeated `splice()`:** It can shift many values each time. Many removals can take `O(n^2)` time.
@@ -679,7 +801,18 @@ console.log(buggyCount, buggyItems.slice(0, buggyCount)); // 2 [ 3, 2 ]
 
 ## 7. Practice Problems
 
-### 7.1 Remove Duplicates from Sorted Array II
+### 7.1 Move Zeroes
+
+Given an integer array, move all zeroes to the end. Keep the other values in the same order. Change the same array and use only a few extra variables.
+
+* **Sample Input 1:** `nums = [0, 1, 0, 3, 12]` $\to$ **Expected Output:** `[1, 3, 12, 0, 0]`
+* **Sample Input 2:** `nums = [0, 0]` $\to$ **Expected Output:** `[0, 0]`
+* **Hint 1:** Check each value with `fast`. Put each non-zero value at `slow`.
+* **Hint 2:** After checking all values, what should go in the remaining spots from `slow` to the end?
+
+---
+
+### 7.2 Remove Duplicates from Sorted Array II
 
 Given an integer array `nums`, sorted from smallest to largest, keep each value no more than twice. Keep the same order. Return `k`, the number of values kept.
 
@@ -691,23 +824,14 @@ Given an integer array `nums`, sorted from smallest to largest, keep each value 
 
 ---
 
-### 7.2 Move Zeroes
-
-Given an integer array, move all zeroes to the end. Keep the other values in the same order. Change the same array and use only a few extra variables.
-
-* **Sample Input 1:** `nums = [0, 1, 0, 3, 12]` $\to$ **Expected Output:** `[1, 3, 12, 0, 0]`
-* **Sample Input 2:** `nums = [0, 0]` $\to$ **Expected Output:** `[0, 0]`
-* **Hint 1:** Check each value. Put each non-zero value in the next open spot.
-* **Hint 2:** After checking all values, what should go in the open spots?
-
 ### 7.3 Group Values Around a Pivot
 
 Given an integer array and a `pivot` value, put smaller values first, values equal to the pivot next, and larger values last. Do not sort the array. The order inside each group does not matter.
 
 The `pivot` is the value used to split the array into groups. `nums` may be empty.
 
-* **Input:** `nums = [9, 12, 3, 7, 12, 5, 12]`, `pivot = 7` -> **One valid output:** `[3, 5, 7, 12, 9, 12, 12]`
-* **Input:** `nums = [4, 4, 4]`, `pivot = 4` -> **Output:** `[4, 4, 4]`
+* **Input:** `nums = [9, 12, 3, 7, 12, 5, 12]`, `pivot = 7` $\to$ **One valid output:** `[3, 5, 7, 12, 9, 12, 12]`
+* **Input:** `nums = [4, 4, 4]`, `pivot = 4` $\to$ **Output:** `[4, 4, 4]`
 * **Hint 1:** Keep a left spot for smaller values, a middle spot for values not checked yet, and a right spot for larger values.
 * **Hint 2:** When you swap a larger value with the right spot, check the new value in the middle before moving on.
 

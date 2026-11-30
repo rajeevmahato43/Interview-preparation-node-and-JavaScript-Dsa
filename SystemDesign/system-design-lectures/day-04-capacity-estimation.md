@@ -11,20 +11,6 @@ By the end of this lesson, you can:
 - Apply workload mix, retention, and headroom assumptions explicitly.
 - Use estimates to identify likely constraints without pretending they are benchmarks.
 
-## Prerequisites
-
-- [Day 03: Functional Requirements, Quality Attributes, and Constraints](day-03-requirements-and-quality-attributes.md)
-- Basic arithmetic, multiplication, and unit conversion.
-
-## Quick Vocabulary Card
-
-- **Request rate:** Requests processed per unit time, commonly requests per second (RPS).
-- **Peak-to-average ratio:** Peak rate divided by average rate over a stated interval.
-- **Payload:** Data transferred for one operation, measured in bytes or a multiple such as MB.
-- **Retention:** The duration for which data remains stored.
-- **Headroom:** Capacity reserved above expected demand for bursts, growth, or failures.
-- **Order of magnitude:** A rough scale estimate, such as thousands rather than millions.
-
 ## Core Concepts
 
 Estimation is a way to test whether a proposed shape of system is plausible. It does not predict exact machine counts. Real capacity depends on hardware, implementation, data distribution, caching, concurrency, software limits, and failure modes. The [AWS Performance Efficiency pillar](https://docs.aws.amazon.com/wellarchitected/latest/performance-efficiency-pillar/welcome.html) discusses measuring and adapting workloads; in an interview, keep calculations tied to a stated decision.

@@ -9,22 +9,6 @@
 - Apply expand-and-contract to database and event/API evolution.
 - Explain feature-flag lifecycle, rollback limits, and operational ownership.
 
-## Prerequisites
-
-- [Day 08: API and Interface Design](day-08-api-and-interface-design.md)
-- [Day 09: Data Modeling and Storage Choices](day-09-data-modeling-and-storage-choices.md)
-- [Day 29: Monoliths, Modular Monoliths, and Microservices](day-29-monoliths-and-service-boundaries.md)
-- [Day 30: Service Discovery, Gateways, and Internal Communication](day-30-service-communication-and-discovery.md)
-
-## Quick Vocabulary Card
-
-- **Configuration:** Values that tune runtime behavior without changing the built application artifact.
-- **Secret:** Sensitive configuration, such as a credential or signing key, with stricter access and rotation needs.
-- **Feature flag:** A runtime decision that enables or disables a behavior for a defined audience or condition.
-- **Backward-compatible change:** A change that old and new participants can tolerate during a transition.
-- **Expand-and-contract:** A staged migration that first supports both old and new shapes, moves usage, then removes the obsolete shape.
-- **Schema evolution:** Changing a data contract while producers, consumers, and stored records may be at different versions.
-
 ## Core Concepts
 
 Configuration lets one application artifact behave appropriately across environments or changing conditions. Keep values typed, validate required settings at startup, and make defaults explicit; a missing database address should fail clearly rather than route somewhere unintended.

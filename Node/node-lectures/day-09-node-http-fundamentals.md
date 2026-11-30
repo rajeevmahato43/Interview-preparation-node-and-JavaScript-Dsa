@@ -6,16 +6,6 @@
 
 </nav>
 
-## Prerequisites
-
-Before studying this lecture, you should be comfortable with:
-- **Event Loop & Scheduling:** How Poll phase retrieves incoming TCP packets ([Day 02: Event Loop and Scheduling](day-02-event-loop-and-scheduling.md)).
-- **Buffers & Encodings:** Reading binary chunks and calculating UTF-8 byte lengths ([Day 06: Buffers, Encodings, and Serialization](day-06-buffers-encodings-and-serialization.md)).
-- **Streams & Backpressure:** How Readable and Writable streams manage chunks and backpressure ([Day 08: Streams and Backpressure](day-08-streams-and-backpressure.md)).
-
-*Upcoming Connections:*
-- [Day 10: Networking, DNS, TLS, and Timeouts](day-10-networking-dns-tls-and-timeouts.md) covers underlying TCP sockets, DNS resolution, and TLS encryption.
-- [Day 13: Express Application Structure](day-13-express-application-structure.md) builds high-level API routers and middleware layers on top of Node's raw HTTP primitives.
 ---
 
 ## 1. The Anatomy of an HTTP Transaction in Node.js
@@ -212,8 +202,6 @@ if (req.url === "/profile") {
 
 ## 4. HTTP Keep-Alive & Production Timeouts
 
-> **HTTP Keep-Alive**: A persistence mechanism that reuses a single underlying TCP connection across multiple consecutive HTTP requests.
-
 In HTTP/1.1, TCP connections are kept open by default (`Connection: keep-alive`) so that browsers and microservices can reuse the same established socket for subsequent requests, eliminating the overhead of repeated TCP 3-way handshakes and TLS negotiations.
 
 However, poorly configured keep-alive connections leave servers open to **Slowloris Denial-of-Service attacks**, where malicious clients open connections and transmit single bytes every 20 seconds to hold open thousands of sockets.
@@ -324,9 +312,9 @@ async function queryDatabaseWithCancellation(signal) {
 
 Frameworks like Express and Fastify do not replace Node's HTTP server—they build on top of `IncomingMessage` and `ServerResponse`.
 
-> **`ServerResponse`**: A Writable stream representing the outgoing HTTP response, managing headers, status codes, and body serialization.
+**`ServerResponse`:** A Writable stream representing the outgoing HTTP response, managing headers, status codes, and body serialization.
 
-> **`IncomingMessage`**: A Readable stream representing an incoming HTTP request, containing headers, method, URL, and streamed body chunks.
+**`IncomingMessage`:** A Readable stream representing an incoming HTTP request, containing headers, method, URL, and streamed body chunks.
 
 | Feature | Raw Node.js HTTP (`node:http`) | Express.js / Fastify |
 | :--- | :--- | :--- |
@@ -667,7 +655,6 @@ Receives `200 OK` with body `"Hello Client"`.
 
 ### 3. How do you defend a Node.js HTTP server against Slowloris attacks?
 
-> **Slowloris Attack**: A Denial-of-Service exploit where clients open thousands of TCP connections and transmit headers byte-by-byte to exhaust server sockets.
 **Question:** Explain what a Slowloris Denial-of-Service attack is and how it exploits Node's default event loop architecture. Which HTTP server timeout properties must be configured to defend against it?
 
 **Answer:**

@@ -17,12 +17,13 @@ A 28-day, interview-focused JavaScript curriculum for backend developers prepari
 
 By the end of this roadmap, the learner should be able to:
 
-- explain JavaScript values, types, coercion, and equality at a level that supports debugging and interview reasoning
-- trace scope, closures, `this`, and prototype lookup with confidence
-- compose promises and async/await correctly with proper error propagation
-- reason about microtask scheduling, memory reachability, and performance tradeoffs
-- design testable, secure, and maintainable JavaScript boundaries for Node services
-- defend language-level choices in a senior backend interview without pretending there is a universal answer
+- Explain JavaScript values, types, coercion, and equality.
+- Trace scope, closures, `this`, and prototype lookup.
+- Compose promises and async/await with correct error handling.
+- Understand microtasks, memory reachability, and performance costs.
+- Test, debug, and secure JavaScript code.
+- Use language choices correctly in Node.js services.
+- Explain tradeoffs in JavaScript interviews.
 
 ## Recommended Order
 
@@ -140,7 +141,7 @@ By the end of this roadmap, the learner should be able to:
 - **Interview focus:** Shallow versus deep freeze, descriptor defaults, enumeration, and mutation through nested references
 
 ### Day 12: Arrays, Strings, Numbers, `Map`, `Set`, and JSON
-- **Topics:** Array indexing and length; sparse arrays; mutation; iteration methods; sorting; strings and Unicode; number precision; `NaN`; `BigInt` boundaries; `Map`; `Set`; weak collections overview; JSON serialization and loss of information
+- **Topics:** Array indexing and length; sparse arrays; mutation; iteration methods; sorting; strings and Unicode; number precision; `NaN`; `BigInt`; `Map`; `Set`; weak collections overview; JSON; deep cloning; `structuredClone`; `Date`; `Intl`; `ArrayBuffer`; typed arrays; `DataView`; text encoders
 - **Lecture:** `day-12-built-in-data-structures-and-serialization.md`
 - **Prerequisites:** Days 03–04 and 09
 - **Node relevance:** These types are used for request data, in-memory indexes, IDs, logs, and serialization at service boundaries
@@ -160,7 +161,7 @@ By the end of this roadmap, the learner should be able to:
 - **Interview focus:** Evaluation order, defaults only for `undefined`, shallow spread, and invalid optional-chaining forms
 
 ### Day 14: Iterables, Iterators, Generators, and Symbols
-- **Topics:** Iterable protocol; iterator protocol; `Symbol.iterator`; custom iterables; generator functions; `yield`; `yield*`; lazy evaluation; generator errors; async iterables as a language concept
+- **Topics:** Iterable protocol; iterator protocol; `Symbol.iterator`; custom iterables; generator functions; `yield`; `yield*`; lazy evaluation; generator errors; async iterables; `Symbol.asyncIterator`; `for await...of`; async generator cleanup
 - **Lecture:** `day-14-iterables-iterators-generators-and-symbols.md`
 - **Prerequisites:** Days 05, 06, and 12
 - **Node relevance:** These protocols explain how application code consumes lazy sequences and later support understanding of Node stream iteration without teaching streams here
@@ -198,7 +199,7 @@ By the end of this roadmap, the learner should be able to:
 - **Interview focus:** Live bindings, circular dependencies, default export interop, module evaluation, and why package resolution belongs to the Node roadmap
 
 ### Day 18: Promises and Promise Composition
-- **Topics:** Promise states; settlement; thenables; `then`; `catch`; `finally`; chaining; flattening; return values; rejection propagation; `Promise.all`; `allSettled`; `race`; `any`; concurrency versus sequential composition
+- **Topics:** Promise states; settlement; thenables; `then`; `catch`; `finally`; chaining; flattening; return values; rejection propagation; `Promise.all`; `allSettled`; `race`; `any`; `AggregateError`; promise subclasses; thenable edges; concurrency versus sequential composition
 - **Lecture:** `day-18-promises-and-composition.md`
 - **Prerequisites:** Days 06–07 and 17
 - **Node relevance:** Promise composition controls service latency, failure propagation, parallel work, and accidental unhandled rejections
@@ -227,7 +228,7 @@ By the end of this roadmap, the learner should be able to:
 ## Phase 6: Performance, Correctness, and Security
 
 ### Day 21: Memory, Reachability, and Garbage Collection Concepts
-- **Topics:** Reachability; object lifetime; allocation; garbage collection as implementation behavior; closures and retained references; caches; weak references; `WeakMap`; `WeakSet`; memory leaks; finalization caveats
+- **Topics:** Reachability; object lifetime; allocation; garbage collection as implementation behavior; closures and retained references; caches; weak references; `WeakMap`; `WeakSet`; `WeakRef`; `FinalizationRegistry`; memory leaks; finalization caveats
 - **Lecture:** `day-21-memory-reachability-and-garbage-collection.md`
 - **Prerequisites:** Days 08–12 and 18–20
 - **Node relevance:** Long-lived Node processes expose retained references, unbounded caches, listener closures, and large object graphs over time
@@ -330,13 +331,16 @@ The following are separate curricula and should not be added to this file:
 - Objects, identity, mutation, copying, descriptors: Days 09–11, 13
 - Prototypes, classes, inheritance: Day 10
 - Arrays, strings, numbers, `NaN`, `Map`, `Set`, JSON: Day 12
+- Dates, `Intl`, binary data, deep cloning, Unicode text: Day 12
 - Iterators and generators: Day 14
+- Async iterables and `for await...of`: Day 14
 - Regular expressions: Days 15, 25
 - Symbols, reflection, proxies: Day 16
 - Modules and interoperability: Days 17, 26
-- Promises, `async`/`await`, async errors: Days 18–19, 27
+- Promises, thenables, `AggregateError`, `async`/`await`, async errors: Days 18–19, 27
 - Event loop connection, microtasks, scheduling: Days 20, 27
 - Memory and performance: Days 21–22, 27–28
+- Weak references and finalization: Day 21
 - Testing and debugging: Days 23–24
 - Security-relevant behavior: Days 25, 28
 - Node-relevant integration and tradeoffs: Days 26–28
@@ -365,16 +369,19 @@ A learner is ready to move on when they can:
 
 Before considering a future day lecture complete, verify that it has:
 
-- Clear learning outcomes and prerequisites
-- Basic material kept concise and difficult behavior explained deeply
-- At least one complete example for important concepts
-- A trace, comparison, or failure case for confusing behavior
-- Node relevance clearly separated from ECMAScript guarantees
-- Common mistakes and interview traps
-- A practical exercise with inputs, outputs, constraints, edge cases, and acceptance criteria
-- A complete summary and compact cheat sheet
-- Hard and very hard questions in definition, trace, implementation, debugging, design, and senior follow-up forms
-- Accurate source links and explicit version assumptions where needed
+- Short headings.
+- A plain-English definition before any technical term.
+- A small real-life example or code trace.
+- Short sections that are easy to review.
+- Important edge cases only. Skip unnecessary detail.
+- Negative examples only for code that is easy to misuse.
+- Runnable code with clear expected output.
+- A trace or debugging example for confusing behavior.
+- A clear difference between ECMAScript behavior and Node.js behavior.
+- A complete summary and compact cheat sheet.
+- Interview questions with direct, complete answers.
+- Practice problems with hints, but no solutions.
+- Accurate source links and explicit version assumptions.
 
 ## Notes on Changes
 

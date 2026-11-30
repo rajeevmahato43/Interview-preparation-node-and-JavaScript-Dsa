@@ -21,32 +21,12 @@ By the end of this lecture, you should be able to:
 - Master JavaScript's deterministic property enumeration order across integer indices, strings, and symbols.
 - Design defensive copying boundaries to safeguard shared state in high-throughput Node.js microservices.
 
-**Prerequisites:** [Day 09 – Objects and Property Access](day-09-objects-and-property-access.md) (own vs. inherited properties, accessors) and [Day 10 – Prototypes, Classes, and Inheritance](day-10-prototypes-classes-and-inheritance.md) (class elements, method sharing).  
-*Upcoming Connections:* [Day 12](day-12-built-in-data-structures-and-serialization.md) explores built-in collections (`Map`, `Set`) and JSON serialization; [Day 13](day-13-destructuring-spread-and-modern-operators.md) covers spread syntax and shallow vs. deep operations.
+## 1. Property Descriptors
 
----
-
-## Quick Vocabulary Card
-
-| Term | Definition |
-| :--- | :--- |
-| **Property Descriptor** | A JavaScript object that describes the configuration and internal attributes of a specific object property. |
-| **Data Descriptor** | A property descriptor holding a concrete value along with `writable`, `enumerable`, and `configurable` flags. |
-| **Accessor Descriptor** | A property descriptor holding `get` and/or `set` functions along with `enumerable` and `configurable` flags. |
-| **`writable`** | An attribute determining whether an assignment (`obj.prop = val`) can alter the property's value. |
-| **`enumerable`** | An attribute determining whether the property is exposed during iteration (`for...in`, `Object.keys`, spread). |
-| **`configurable`** | An attribute determining whether the property can be deleted from the object or have its attributes modified. |
-| **`preventExtensions`** | An object-level restriction preventing the addition of any new own properties. |
-| **`seal`** | An object-level restriction that prevents property addition and marks all existing properties as non-configurable. |
-| **`freeze`** | The strongest shallow restriction: seals the object and makes all existing data properties non-writable. |
-| **Shallow Immutability** | An immutability state protecting only the top-level property bindings of an object, leaving nested objects mutable. |
-| **Deep Freeze** | A recursive routine that walks an object graph to freeze every nested object and array. |
-
----
-
-## 1. Property Descriptors: More Than Just a Value
-
-In JavaScript, properties are not merely variable names mapped to values. Every property has an underlying **Property Descriptor** record that governs how the runtime allows you to interact with that property.
+Every object property has a hidden configuration record called a **Property Descriptor**. It governs three core rules:
+- `writable`: Can you change the value? (`true` or `false`).
+- `enumerable`: Does the property show up when looping with `for...in` or `Object.keys()`?
+- `configurable`: Can you delete the property or change its descriptor settings?
 
 ### Inspecting Descriptors
 

@@ -6,11 +6,6 @@
 
 </nav>
 
-## Prerequisites
-
-- [Day 27: PostgreSQL and `pg` Pool Lifecycle](day-27-postgresql-and-pg-pool-lifecycle.md) — Pool connection lifecycle, client leaks, and pool sizing.
-- [Day 31: PostgreSQL Transactions, MVCC, and Locks](day-31-postgresql-transactions-mvcc-and-locks.md) — Explicit transactions, client checkout, and deadlock prevention.
-- [Day 17: Async Express and Centralized Errors](day-17-async-express-and-centralized-errors.md) — Async request boundaries and RFC 7807 problem details.
 ---
 
 ## Core Concepts
@@ -117,7 +112,7 @@ export class OrderRepository {
 
 PostgreSQL errors are strongly classified via their 5-character `code` property (`SQLSTATE`). Instead of littering every repository with repetitive `try/catch` error translation, an Express application should deploy a centralized error middleware translating SQLSTATE codes into standardized **RFC 7807 Problem Details**:
 
-> **RFC 7807 Problem Details**: A standardized JSON format (`application/problem+json`) for conveying machine-readable API error details to HTTP clients.
+**RFC 7807 Problem Details:** A standardized JSON format (`application/problem+json`) for conveying machine-readable API error details to HTTP clients.
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────────────────────┐

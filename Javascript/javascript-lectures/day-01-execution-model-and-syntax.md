@@ -6,504 +6,179 @@ Previous | [Roadmap](../javascript-roadmap.md) | [Next: Variables, Declarations,
 
 </nav>
 
-## Learning Outcomes
-
-By the end of this lecture, you should be able to:
-
-- Explain the difference between ECMAScript, a JavaScript engine, and a host environment.
-- Distinguish source text, lexical elements, expressions, statements, declarations, and blocks.
-- Explain how scripts and modules differ at the language and host boundaries.
-- Recognize JavaScript identifiers, keywords, reserved words, literals, comments, and line terminators.
-- Predict when automatic semicolon insertion (ASI) can change parsing or behavior.
-- Explain the purpose and basic consequences of strict mode.
-- Distinguish a syntax error or early error from a runtime error and an incorrect result.
-- Classify mixed JavaScript code and rewrite ambiguous code so its intent is explicit.
-
-## Prerequisites
-
-The only prerequisite is basic programming knowledge: values, variables, functions, conditionals, and the idea that a program is parsed before it runs.
-
-This lecture introduces grammar and execution boundaries before later lectures explore variables and scope, values and types, and control flow.
-
-The preserved informal notes referenced during the original review are not part of the canonical lecture. This page keeps Day 1 focused on source grammar, parsing, and host boundaries.
-
 ## Core Concepts
 
-### 1. JavaScript, ECMAScript, engines, and hosts
+### 1. ECMAScript, JavaScript Engine, and Host Environment
 
-People often use "JavaScript" for several related things. Keeping these names separate makes many interview questions easier:
+These three terms describe different parts of the JavaScript world:
 
-- **ECMAScript** is the rule book for the language.
-- A **JavaScript engine** is the program that reads and runs JavaScript code.
-- A **host environment** is the program around the engine that provides extra features.
+- **ECMAScript** is the rule book. It defines what keywords (`const`, `if`, `class`) and grammar rules exist.
+- A **JavaScript Engine** (like V8 in Node.js and Chrome) is the software that reads your code and executes it.
+- A **Host Environment** is the program that wraps around the engine (like Node.js or a browser). It gives the engine real-world tools like timers (`setTimeout`), network calls (`fetch`), or files (`fs`).
 
-These terms answer different questions:
+> [!NOTE]
+> `const a = 1;` is ECMAScript. `fs.readFile()` is from Node.js. `document.title` is from the browser. Never mistake host tools for JavaScript language rules.
 
-| Term | Meaning | Example |
-| --- | --- | --- |
-| ECMAScript | The language specification: grammar, values, objects, functions, modules, and semantic rules | `if`, `const`, `class`, `Promise`, `import` |
-| JavaScript engine | Software that parses and executes ECMAScript | V8, SpiderMonkey, JavaScriptCore |
-| Host environment | The surrounding program that embeds the engine and supplies APIs or loading rules | Node.js, a browser, a worker runtime |
-| Runtime API | A host-provided capability, not automatically part of ECMAScript | Node's `fs`, browser `document`, a host timer API |
+### 2. Source Text and Case Sensitivity
 
-This difference matters because the same JavaScript code can run in different hosts. Each host can provide different global objects, file-loading rules, and APIs. The basic language rules come from ECMAScript, but not everything you can call from JavaScript comes from ECMAScript.
+JavaScript is case-sensitive:
+- `total`, `Total`, and `TOTAL` are three completely different variables.
+- Code text is read using Unicode, but using simple English ASCII names is best practice.
 
-For example, `const answer = 42;` is normal JavaScript language code. `fs.readFile()` is provided by Node.js. `document.querySelector()` is provided by a browser. These APIs are not part of the JavaScript language itself.
+### 3. Scripts vs Modules
 
-### 2. Source text and lexical grammar
+JavaScript runs code in one of two modes:
 
-A JavaScript program starts as text. Before the engine can run it, it must first understand how that text is organized.
+1. **Script:** The classic mode. Variables can leak into the global scope. It cannot use `import` or `export`.
+2. **Module (ESM):** The modern standard. It is **always strict** by default. Variables stay private to the file. It uses `import` and `export`.
 
-The **lexical grammar** is the part of the language rules that explains how characters form pieces of code such as:
-
-- Identifiers and keywords
-- Numeric, string, template, boolean, `null`, BigInt, array, object, and regular-expression literals
-- Punctuators such as `{`, `}`, `(`, `)`, `;`, and `=>`
-- Whitespace and line terminators
-- Comments
-
-The parser then uses those pieces to recognize larger parts of a program, such as expressions, statements, declarations, functions, and modules.
-
-JavaScript understands Unicode characters. This means that some valid identifiers can contain characters outside basic English letters. A team may still choose simple ASCII names for readability. JavaScript is case-sensitive: `total`, `Total`, and `TOTAL` are three different names.
-
-New lines usually act like spaces, but not always. Some rules, especially ASI and `return`, care about a line break. Also, two characters can look similar but be different Unicode characters, so unusual copied identifiers can be confusing.
-
-### 3. Scripts and modules
-
-JavaScript code is commonly loaded in one of two forms:
-
-- A **script** is parsed as a script goal.
-- A **module** is parsed as a module goal.
-
-The form changes which syntax is allowed and how the code is evaluated. `import` and `export` belong to modules. They cannot simply be added to a classic script.
-
-A module is strict by definition. A script can opt into strict mode with a directive prologue such as:
-
-```js
-"use strict";
+```javascript
+// Node.js code (Module)
+export const port = 3000; // ✅ Only valid inside a module!
 ```
 
-The host decides how a file is loaded. In Node.js, project configuration, file extensions, and loader rules can affect whether a file is treated as a module. For now, remember that JavaScript syntax and the host's file-loading decision are separate things.
+> **Tricky Point:** In a module, top-level `this` is `undefined`. In a script, top-level `this` is the global object (`globalThis`).
 
-Modules also have their own top-level boundary. Do not assume that a name written at the top of a module automatically becomes a property of the global object. Node's CommonJS wrapper and ESM loader explain more details later.
+### 4. Expressions, Statements, Declarations, and Blocks
 
-### 4. Expressions, statements, declarations, and blocks
+- **Expression:** Any piece of code that produces a single value.
+  ```javascript
+  5 + 3           // produces 8
+  "hello"         // produces "hello"
+  user.name       // produces a value
+  ```
+- **Statement:** A full instruction that tells JavaScript to do an action.
+  ```javascript
+  if (isReady) { start(); }
+  return result;
+  ```
+- **Declaration:** A statement that creates a new variable, function, or class name.
+  ```javascript
+  const port = 3000;
+  function startServer() {}
+  ```
+- **Block (`{}`):** Curly braces that group statements together.
 
-These words describe different kinds of JavaScript code.
-
-An **expression** is code that can produce a value. Examples include:
-
-```js
-42
-"ready"
-user.name
-calculateTotal(order)
-condition ? "yes" : "no"
-```
-
-A **statement** is a complete instruction. Examples include:
-
-```js
-if (isReady) {
-  start();
-}
-
-return result;
-throw error;
-```
-
-A **declaration** creates a name for something. Examples include:
-
-```js
-const port = 3000;
-function startServer() {}
-class RequestError extends Error {}
-```
-
-A declaration is also treated as a statement in the larger grammar. We give it a separate name because declarations affect names, initialization, and modules. Those details are covered later.
-
-A **block** is code between a pair of curly braces. It can contain one or more statements:
-
-```js
-{
-  logStart();
-  logFinish();
-}
-```
-
-Blocks are often attached to `if`, loops, functions, or classes, but a standalone block is valid too. Curly braces are context-sensitive: at the beginning of a statement, `{ name: "Ada" }` is normally parsed as a block containing a labeled statement, not as an object expression. This is one reason expression statements and object literals need careful formatting.
-
-A useful interview answer is not simply "statements do things and expressions return values." The grammar is more precise: expressions are value-producing syntactic forms, while statements are execution-level forms. Some constructs contain both, such as `const result = calculate();`, where the declaration is a statement and `calculate()` is an expression.
+> [!WARNING]
+> **The Block vs Object Ambiguity:**
+> At the start of a statement, `{ status: "ok" }` is parsed as a **code block with a label**, NOT an object!
+> - `() => { status: "ok" }` returns `undefined`!
+> - `() => ({ status: "ok" })` returns the object `{ status: "ok" }` because parentheses force an expression context.
 
 ### 5. Literals
 
-Literals are the syntax we use to write values directly in JavaScript code.
+A **literal** is the exact syntax you type to create a value directly:
 
-For example:
-
-```js
-42                  // number literal
-"hello"             // string literal
-true                // boolean literal
-null                // null literal
-[1, 2, 3]           // array literal
-{ name: "Asha" }    // object literal
-/hello/i            // regular-expression literal
+```javascript
+// Node.js code
+const count = 42;          // Number literal
+const text = "hello";      // String literal
+const isDone = true;       // Boolean literal
+const items = [1, 2, 3];   // Array literal
+const user = { id: 1 };    // Object literal
 ```
 
-They are a short and convenient way to create values. You do not need to call a constructor such as `new Array()` or `new Object()` for the common cases:
-
-```js
-const numbers = [1, 2, 3];
-const user = { name: "Asha" };
-```
-
-The same examples written with constructors would be longer:
-
-```js
-const numbers = new Array(1, 2, 3);
-const user = new Object();
-user.name = "Asha";
-```
-
-Common literal forms include:
-
-```js
-const text = "hello";              // string literal
-const message = `ready`;           // template literal
-const count = 42;                  // number literal
-const exactId = 9007199254740993n; // BigInt literal
-const enabled = true;              // boolean literal
-const missing = null;              // null literal
-const tags = ["js", "node"];       // array literal
-const config = { mode: "test" };   // object literal
-const pattern = /ready/i;           // regular-expression literal
-```
-
-For now, focus on recognizing the syntax. Later lectures explain how these values behave, how objects are stored and compared, how arrays work, and how coercion can change a value's type.
-
-One important grammar detail is that punctuation can mean different things in different places:
-
-- `{}` at the beginning of a statement can be a block, not an object.
-- `{}` after `=` is an object literal.
-- `/` can mean division or start a regular-expression literal, depending on the surrounding code.
-
-For example:
-
-```js
-const config = { port: 3000 + 1 };
-```
-
-Here, `{ port: ... }` is an object literal, and `3000 + 1` is an expression inside it.
+- **Primitives** with matching literals share values: `10 === 10` is `true`.
+- **Objects** create a brand new memory slot every time: `{} === {}` is `false`!
 
 ### 6. Comments
 
-JavaScript supports line comments and block comments:
+- Line comment: `// Single line`
+- Block comment: `/* Multi-line */`
+- Comments act like whitespace. They do not separate code statements.
+- Block comments cannot be nested: `/* outer /* inner */ outer */` causes a syntax error!
 
-```js
-// This comment ends at a line terminator.
+### 7. Automatic Semicolon Insertion (ASI)
 
-/* This comment can span multiple lines. */
-```
+**ASI** is a fallback parser rule. If a semicolon is missing, the engine tries to insert a virtual semicolon automatically.
 
-Comments are removed from the meaningful program input during lexical processing and generally behave like whitespace. They are not executable instructions. Block comments cannot be nested reliably as block comments:
+However, ASI does **NOT** insert a semicolon at every line break. There are two major pitfalls you must remember:
 
-```js
-/* outer /* inner */ outer text */
-```
+#### Pitfall 1: Leading Tokens Continue Across Lines
+If the next line begins with `(`, `[`, `+`, `-`, or `/`, JavaScript connects line 2 to line 1 instead of adding a semicolon:
 
-The first `*/` closes the block comment. The remaining text can then cause a syntax error.
-
-A hashbang such as `#!/usr/bin/env node` is a special first-line form supported by many JavaScript runtimes and tools. It is useful for executable files, but it should not be described casually as an ordinary ECMAScript comment. Its acceptance depends on the parser/runtime context and placement rules. Treat it as a host/tooling-sensitive source feature.
-
-Comments can still affect parsing indirectly by removing or separating tokens:
-
-```js
-const first = 1 /* explanation */ + 2;
-```
-
-This remains one expression. A comment is not a guaranteed statement separator.
-
-### 7. Automatic semicolon insertion
-
-**Automatic Semicolon Insertion (ASI)** is an ECMAScript parsing mechanism that automatically inserts virtual semicolons into the token stream when a statement is missing a semicolon and encounters an offending token, a closing brace `}`, or the end of the input stream.
-
-ASI is **not** a code formatter, preprocessor, or beautifier that adds a semicolon at every line break. It is a set of fallback parser rules that only run when the current token violates expected statement grammar. If the grammar can validly continue parsing across the line break, **no semicolon is inserted**.
-
-```js
+```javascript
 // Node.js code
-// ✅ ASI works here: 'const' cannot legally follow '1' in an expression, so ASI inserts ';'
-const first = 1
-const second = 2
-console.log(first + second); // 3
-```
-
-However, relying on ASI causes severe interview pitfalls. There are specific, spec-defined scenarios where **ASI does NOT apply** or where it causes surprising logic failures.
-
-#### When ASI does NOT apply: 5 critical rules
-
-##### Rule 1: When grammar allows continuation (the parser can interpret the next line as part of the current statement)
-
-If line 1 looks like a complete statement to a developer, but line 2 begins with a token that can syntactically continue the expression, the parser will **never** insert a semicolon. The parser greedily consumes the next line as part of the ongoing statement.
-
-Common continuation tokens include:
-- `(` (leading parenthesis) — parsed as a function call on the previous expression.
-- `[` (leading bracket) — parsed as computed property lookup (member access) with the comma operator.
-- `+` and `-` (leading operators) — parsed as binary addition or subtraction continuing the previous expression.
-- `/` (leading slash) — parsed as division rather than starting a regular expression literal.
-- `` ` `` (leading backtick) — parsed as a tagged template literal applied to the previous expression.
-
-```js
-// Node.js code
-
-// ❌ Pitfall 1: Leading '(' is parsed as calling the preceding expression
-const computeTotal = () => 100
-(function logBanner() {
-  console.log("Running banner");
-})()
-// Parser sees: const computeTotal = () => 100(function logBanner() { ... })()
-// Output: TypeError: 100(...) is not a function
-
-// ❌ Pitfall 2: Leading '[' is parsed as array index access with the comma operator
+// ❌ FAILS: Leading '[' treated as property lookup on previous line!
 const items = [1, 2]
-[3, 4].forEach((n) => console.log(n))
-// Parser sees: items[3, 4].forEach(...) -> evaluates comma (3, 4) -> items[4] (undefined)
-// Output: TypeError: Cannot read properties of undefined (reading 'forEach')
+[3, 4].forEach(n => console.log(n))
+// Engine reads: items[3, 4].forEach(...) -> items[4] -> TypeError!
 
-// ❌ Pitfall 3: Leading '+' continues binary addition across lines
-const baseAmount = 50
-+ 25
-console.log("Base amount:", baseAmount); // Base amount: 75 (not two separate statements!)
-
-// ✅ Correct: Use explicit semicolons (or defensive leading semicolons ';(')
-const safeComputeTotal = () => 100;
-(function safeBanner() {
-  console.log("Running safe banner"); // Logs: Running safe banner
-})();
-
+// ✅ FIX: Use explicit semicolons
 const safeItems = [1, 2];
-[3, 4].forEach((n) => console.log(n)); // Logs: 3, 4
+[3, 4].forEach(n => console.log(n)); // Works!
 ```
 
-##### Rule 2: Restricted productions: After `return`, `break`, `continue`, `yield`, and `throw` (newline = semicolon inserted immediately)
+#### Pitfall 2: Restricted Productions (Newline After Keyword)
+If a newline appears immediately after `return`, `break`, `continue`, `yield`, or `throw`, JavaScript forces a semicolon right away:
 
-ECMAScript defines specific grammar rules called **Restricted Productions** marked with `[no LineTerminator here]`. If a line break occurs between these keywords and their trailing expressions or labels, ASI **forces** an immediate semicolon right after the keyword.
-
-The parser will **not** look ahead to connect the expression on the next line:
-- `return \n expression` -> becomes `return;`, returning `undefined`. The expression on the next line is either dead code or an isolated block.
-- `break \n label` -> becomes `break;`, breaking the innermost loop instead of the intended label.
-- `continue \n label` -> becomes `continue;`, continuing the innermost loop instead of the intended label.
-- `yield \n value` -> becomes `yield;`, yielding `{ value: undefined, done: false }`. The next line is evaluated as an orphaned statement upon resumption.
-- `throw \n Error` -> becomes `throw;`. Because ECMAScript requires an expression after `throw`, an immediate `SyntaxError: Illegal newline after throw` is raised before code executes.
-
-```js
+```javascript
 // Node.js code
-
-// ❌ Pitfall 1: return with newline returns undefined; braces become an isolated block
-function getUserPayload() {
+// ❌ FAILS: Semicolon inserted after return!
+function getConfig() {
   return
   {
-    username: "alex"
+    port: 8080
   };
 }
-console.log("Returned:", getUserPayload()); // Returned: undefined
+console.log(getConfig()); // undefined! (silent logic bug)
 
-// ❌ Pitfall 2: break with newline breaks inner loop, ignoring outer label
-let iterations = 0;
-outerLoop: for (let i = 0; i < 2; i++) {
-  for (let j = 0; j < 2; j++) {
-    iterations++;
-    break
-    outerLoop; // ASI inserts ';' after break. 'outerLoop;' is an unused identifier statement!
-  }
-}
-console.log("Iterations:", iterations); // 2 (outerLoop did NOT break, ran twice!)
-
-// ❌ Pitfall 3: yield with newline yields undefined
-function* generateIds() {
-  yield
-  999; // ASI inserts ';' after yield. Yields undefined; 999 is evaluated later.
-}
-const iterator = generateIds();
-console.log("Yielded:", iterator.next()); // { value: undefined, done: false }
-
-// ❌ Pitfall 4: throw with newline is a fatal early SyntaxError
-// function fail() {
-//   throw
-//   new Error("Boom"); // SyntaxError: Illegal newline after throw
-// }
-
-// ✅ Correct: Keep expressions and labels on the same line as restricted keywords
-function getCorrectUserPayload() {
+// ✅ FIX: Keep opening brace on the same line as return
+function getSafeConfig() {
   return {
-    username: "alex"
+    port: 8080
   };
 }
-console.log("Correct user:", getCorrectUserPayload()); // { username: 'alex' }
-
-function* generateCorrectIds() {
-  yield 999;
-}
-console.log("Correct yield:", generateCorrectIds().next()); // { value: 999, done: false }
+console.log(getSafeConfig()); // { port: 8080 }
 ```
 
-##### Rule 3: In `do...while` loops (semicolon required by statement grammar)
+#### Where ASI NEVER Inserts Semicolons:
+1. **Inside `for` loop headers:** `for (let i = 0; i < 3; i++)` strictly requires real semicolons. Omitting them throws `SyntaxError`.
+2. **Empty statements:** ASI will never insert an empty semicolon after `if (condition)` or `while (condition)`.
 
-Unlike `while (cond) { ... }` or `for (...) { ... }` which terminate with a closing block brace `}`, the formal grammar of a `do...while` loop is:
+### 8. Strict Mode (`"use strict"`)
 
-```
-IterationStatement : do Statement while ( Expression ) ;
-```
+**Strict mode** makes JavaScript catch mistakes early by throwing real errors instead of failing silently:
 
-Because it ends with parentheses `( Expression )`, the grammar demands a terminating semicolon. While ASI can supply a semicolon when followed by a newline, omitting the semicolon creates ambiguity in single-line statements, minified bundles, or when concatenated with subsequent statements.
-
-```js
+```javascript
 // Node.js code
-
-let retryCount = 0;
-
-// ❌ Bad practice / Pitfall: Omitting semicolon in do...while creates concatenation & parsing hazards
-// In single-line minified code: do { retryCount++; } while (retryCount < 1) console.log("done");
-// Depending on following tokens and toolchains, omitting ';' can trigger syntax or formatting ambiguity.
-do {
-  retryCount++;
-} while (retryCount < 1) // ⚠️ Valid only via ASI newline fallback, but hazardous
-console.log("Retried:", retryCount); // Retried: 1
-
-// ✅ Correct: Always terminate do...while statements with an explicit semicolon
-let safeRetries = 0;
-do {
-  safeRetries++;
-} while (safeRetries < 2);
-
-console.log("Safe retries:", safeRetries); // Safe retries: 2
-```
-
-##### Rule 4: In `for` loop headers (semicolons required — explicit ECMAScript spec overriding rule)
-
-The ECMAScript specification defines an explicit overriding rule:
-
-> *"A semicolon is never inserted automatically if that semicolon would become one of the two semicolons in the header of a `for` statement."*
-
-Even if you insert newlines between the initialization, test condition, and final expression inside `for (init; test; update)`, **ASI will NEVER insert the semicolons**. Omitting them produces an immediate `SyntaxError`.
-
-```js
-// Node.js code
-
-// ❌ Pitfall: Multi-line for loop header without semicolons throws SyntaxError
-/*
-for (
-  let i = 0
-  i < 3
-  i++
-) {
-  console.log(i); // SyntaxError: Unexpected identifier 'i' (ASI NEVER triggers here!)
-}
-*/
-
-// ✅ Correct: Both semicolons must be explicitly provided in the for loop header
-for (
-  let i = 0;
-  i < 3;
-  i++
-) {
-  console.log("Loop item:", i); // Logs: 0, 1, 2
-}
-```
-
-##### Rule 5: Empty statements prohibition (overriding rule)
-
-The ECMAScript specification also forbids ASI if the inserted semicolon would become an **empty statement**.
-
-For example, when writing an `if`, `while`, or `for` statement with a multiline body, ASI will never insert a semicolon directly after the condition parenthesis:
-
-```js
-// Node.js code
-
-let isAuthorized = true;
-
-// ✅ ASI does NOT insert an empty ';' after the if condition
-if (isAuthorized)
-  console.log("Access granted"); // Logs: Access granted
-// If ASI inserted a semicolon, it would be: 'if (isAuthorized);' (an empty statement),
-// leaving console.log to run unconditionally. The spec explicitly forbids this!
-```
-
-#### ASI behavior comparison table
-
-| Scenario | Trigger / Leading token | Parser behavior | Observed consequence | Safe remedy |
-|---|---|---|---|---|
-| **Continuation token** | Line begins with `(`, `[`, `+`, `-`, `/`, `` ` `` | No semicolon inserted; expression continues across newline | `TypeError: x is not a function`, property lookup failure, or arithmetic join | Place explicit `;` at end of prior line or use defensive `;(` |
-| **Restricted production** | Newline after `return`, `break`, `continue`, `yield`, `throw` | Virtual `;` inserted immediately after keyword | Silent return of `undefined`, broken loop logic, or `SyntaxError` after `throw` | Keep returned expression or target label on the same line |
-| **`do...while` loop** | Trailing `while (condition)` | Grammar demands terminating `;` | Minification/parsing ambiguity if omitted | Always append explicit `;` after `while (...)` |
-| **`for` loop header** | Missing `;` in `for (init; cond; step)` | **Never inserted** (overriding spec rule) | Immediate `SyntaxError: Unexpected identifier` | Write both semicolons explicitly in the `for (...)` header |
-| **Empty statement** | Newline after `if (cond)`, `while (cond)` | **Never inserted** (overriding spec rule) | Body stays bound to header; no rogue empty statement | Always use `{ ... }` blocks for control flow clarity |
-
-### 8. Strict mode
-
-**Strict mode** enables stricter parsing and runtime rules for a script or function body. A script can opt in with a directive prologue:
-
-```js
 "use strict";
-```
 
-A directive prologue is a sequence of string-literal expression statements at the beginning of a script or function body. The exact string `"use strict"` activates strict mode. Modules are strict automatically.
+// ❌ Mistake 1: Assigning to undeclared variable
+// count = 10; // Throws ReferenceError (prevents accidental global leaks)
 
-Strict mode catches or changes several historically permissive behaviors. A small example is assignment to an undeclared identifier:
+// ❌ Mistake 2: Duplicate parameter names
+// function sum(a, a) {} // Throws SyntaxError
 
-```js
-function strictExample() {
-  "use strict";
-  accidentalGlobal = 1;
+// ❌ Mistake 3: 'this' in plain function call
+function showThis() {
+  return this;
 }
+console.log(showThis()); // undefined in strict mode (not globalThis!)
 ```
 
-This parses, but calling `strictExample()` throws a `ReferenceError` instead of silently creating an accidental global in environments where sloppy behavior would permit that assignment.
+Modules are strict by default. In legacy scripts, add `"use strict";` at the very top.
 
-Strict mode also affects details such as duplicate parameter restrictions, octal escape syntax, deletion of certain bindings, and `this` behavior in plain function calls. Those topics depend on later lectures, so Day 1 uses them only as examples of why strictness is a semantic mode rather than a style preference.
+### 9. Three Kinds of Errors
 
-Strict mode is not the same as:
+In technical interviews and debugging, always distinguish these three categories:
 
-- A linter rule
-- TypeScript's type checker
-- A formatter setting
-- A security sandbox
-- A guarantee that all runtime APIs are safe
-
-It is an ECMAScript language mode with defined parsing and execution consequences.
-
-### 9. Syntax errors, early errors, runtime errors, and wrong results
-
-These failure categories must be separated in an interview:
-
-- A **syntax error** means the source cannot be parsed as valid code in the selected grammar goal.
-- An **early error** is a specification-defined static restriction that rejects source before normal evaluation, such as an invalid duplicate declaration in a context where it is forbidden. Developers commonly observe it as a syntax error during parsing or module loading.
-- A **runtime error** occurs after parsing succeeds, while the program is executing. Examples include calling a non-function or reading a property from `null`.
-- An **incorrect result** occurs when the code is valid and runs without throwing, but its logic or interpretation is not what the author intended. ASI-related bugs frequently fall into this category.
-
-Examples:
-
-```js
-const = 1;
-```
-
-This is invalid source and produces a syntax error before the program runs.
-
-```js
-const value = null;
-value.run();
-```
-
-This parses, but evaluating `value.run()` throws at runtime.
-
-```js
-function status() {
-  return
-  { ready: true };
-}
-```
-
-This can parse and run while returning `undefined`, which is an incorrect result if the author intended to return an object.
+1. **Syntax Error (Parsing Phase):** The code violates language grammar rules. The engine rejects the file immediately. **Zero code runs.**
+   ```javascript
+   const = 10; // SyntaxError: Unexpected token '='
+   ```
+2. **Runtime Error (Execution Phase):** The code parses fine, but an illegal action happens while running. The engine stops and throws an exception.
+   ```javascript
+   const user = null;
+   user.getName(); // TypeError: Cannot read properties of null
+   ```
+3. **Logical Bug (Wrong Result):** The code parses and runs cleanly without throwing, but produces the wrong answer.
+   ```javascript
+   function calc() {
+     return
+     100; // Returns undefined due to ASI!
+   }
+   ```
 
 When diagnosing a failure, first ask whether the engine accepted the source. Then ask whether evaluation threw. Only after those questions should you inspect the resulting values and application logic.
 

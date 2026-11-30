@@ -21,35 +21,12 @@ By the end of this lecture, you should be able to:
 - Encapsulate internal state using truly private fields (`#field`) and explain how they differ from symbol or underscore conventions.
 - Evaluate the tradeoffs between Class Inheritance ("is-a") and Composition ("has-a") for Node.js backend services.
 
-**Prerequisites:** [Day 08 – Closures, Execution Context, and this](day-08-closures-execution-context-and-this.md) (`this` binding rules, `new` binding) and [Day 09 – Objects and Property Access](day-09-objects-and-property-access.md) (own vs. inherited properties, `Object.create`).  
-*Upcoming Connections:* [Day 11](day-11-property-descriptors-and-immutability.md) explores property descriptors (`writable`, `enumerable`, `configurable`) and immutability; [Day 12](day-12-built-in-data-structures-and-serialization.md) covers built-in collections and JSON serialization.
-
----
-
-## Quick Vocabulary Card
-
-| Term | Definition |
-| :--- | :--- |
-| **`[[Prototype]]`** | The internal, hidden link present on every JavaScript object pointing to its parent prototype object or `null`. |
-| **`prototype` Property** | An ordinary object property present on regular functions and classes used as the blueprint for `[[Prototype]]` on instances created via `new`. |
-| **Constructor Function** | A regular function designed to be invoked with `new` to initialize and return a new object instance. |
-| **`new` Operator** | A language operator that creates a fresh object, links its prototype, executes the constructor with `this`, and returns the instance. |
-| **Prototypal Delegation** | A language design where objects delegate property lookups up a chain of prototype objects rather than copying behaviors. |
-| **Class** | An ES2015 syntax construct providing a clean, declarative syntax for constructor functions, prototype methods, and inheritance. |
-| **Instance Method** | A method defined on `Class.prototype` shared by all instances, receiving the instance as `this`. |
-| **Static Method** | A method defined directly on the class constructor itself, callable as `Class.method()` without creating an instance. |
-| **Private Field (`#field`)** | A class property prefixed with `#` whose access is strictly restricted by the engine to the class body. |
-| **`extends` Keyword** | A syntax keyword establishing inheritance links between subclass and superclass prototypes and constructors. |
-| **`super` Keyword** | A keyword used in derived classes to call the parent constructor (`super()`) or access parent methods (`super.method()`). |
-| **Composition** | An architectural pattern where complex functionality is achieved by assembling smaller, independent collaborators ("has-a") rather than inheriting ("is-a"). |
-
----
-
 ## 1. The Prototype Chain and `[[Prototype]]`
 
-In JavaScript, **inheritance is prototypal, not classical**. Every ordinary object possesses an internal pointer—referred to in the ECMAScript specification as **`[[Prototype]]`**—that points to another object or `null`.
-
-When you read a property on an object, JavaScript first inspects the object's **own properties**. If the property is absent, it follows `[[Prototype]]` to the parent object, continuing up the chain until it finds the property or reaches `null` (the end of the prototype chain).
+In JavaScript, **inheritance is prototypal, not classical**.
+- Every object has an internal hidden link—called **`[[Prototype]]`**—pointing to a parent object or `null`.
+- When you read a property that the object does not have, JavaScript automatically walks up the chain to check its parent.
+- If no object in the chain has the property, it reaches `null` and returns `undefined`.
 
 ```
                             The Prototype Chain
@@ -250,6 +227,55 @@ Prior to `#private` syntax, developers relied on naming conventions (`_secret`) 
 - `_secret` is merely a convention; external callers can still read or mutate it.
 - Symbols can be inspected and retrieved via `Object.getOwnPropertySymbols(instance)`.
 - `#field` is **hard privacy** enforced by the JavaScript engine: it cannot be inspected with `Object.keys()`, `Reflect.ownKeys()`, or dynamic bracket notation (`this[#field]`).
+
+### Private Brand Checking: `#field in obj` (ES2022)
+
+Attempting to read `#field` on an object that does not possess that private field throws a fatal `TypeError`. To check safely whether an arbitrary object is an instance with that private field, use the `#field in obj` operator:
+
+```js
+// Node.js code
+class Wallet {
+  #pin;
+  constructor(pin) {
+    this.#pin = pin;
+  }
+
+  // ✅ Brand check: safely test if 'target' possesses the private '#pin' field
+  static isWallet(target) {
+    return target !== null && typeof target === "object" && #pin in target;
+  }
+}
+
+const myWallet = new Wallet("1234");
+console.log(Wallet.isWallet(myWallet)); // true
+console.log(Wallet.isWallet({}));       // false (no throw!)
+```
+
+### Static Initialization Blocks: `static { ... }` (ES2022)
+
+A **static block** runs once when the class definition is evaluated, allowing multi-statement initialization logic, `try...catch` blocks, and sharing private fields with helper functions:
+
+```js
+// Node.js code
+class ConfigRegistry {
+  static #cachedSettings;
+  
+  static {
+    // Runs automatically during class definition evaluation
+    try {
+      this.#cachedSettings = { env: process.env.NODE_ENV || "development" };
+    } catch {
+      this.#cachedSettings = { env: "fallback" };
+    }
+  }
+
+  static getEnv() {
+    return this.#cachedSettings.env;
+  }
+}
+
+console.log("Configured env:", ConfigRegistry.getEnv()); // "development"
+```
 
 ---
 

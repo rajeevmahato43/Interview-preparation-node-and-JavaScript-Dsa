@@ -9,20 +9,6 @@
 - Recognize that isolation levels and transactional capabilities vary by database and configuration.
 - Keep transactions appropriately scoped and describe alternatives when a workflow crosses independent services.
 
-## Prerequisites
-
-- [Day 09: Data Modeling and Storage Choices](../system-design-roadmap.md#day-09-data-modeling-and-storage-choices)
-- [Day 16: Partitioning and Sharding](day-16-partitioning-and-sharding.md)
-
-## Quick Vocabulary Card
-
-- **Transaction:** A bounded group of database operations treated according to the database's atomicity and isolation rules.
-- **Invariant:** A condition that must remain true for every valid committed state, such as a non-negative balance.
-- **Atomicity:** Within the database's transaction contract, either the transaction's changes commit together or they do not.
-- **Isolation:** Rules that determine which concurrent changes a transaction can observe and how concurrent operations interact.
-- **Constraint:** A database-enforced rule such as uniqueness, referential integrity, or a check condition.
-- **Optimistic concurrency:** Detecting conflicting changes, often with a version or conditional update, instead of locking a record for the whole workflow.
-
 ## Core Concepts
 
 Transactions prevent related changes from becoming visible as an invalid partial result. Start with the invariant: a transfer of 40 currency units must debit A and credit B together, and A cannot become negative. Separate operations can violate this if a process fails or requests interleave.

@@ -6,13 +6,6 @@
 
 </nav>
 
-## Prerequisites
-
-Before diving into networking and timeouts, review:
-- [Day 02: Event Loop and Scheduling](day-02-event-loop-and-scheduling.md) for libuv thread-pool mechanics and `UV_THREADPOOL_SIZE`.
-- [Day 06: Buffers, Encodings, and Serialization](day-06-buffers-encodings-and-serialization.md) for raw socket byte streams and serialization.
-- [Day 08: Streams and Backpressure](day-08-streams-and-backpressure.md) for stream pipeline abort handling and socket teardown.
-- [Day 09: Node HTTP Fundamentals](day-09-node-http-fundamentals.md) for HTTP protocol framing and server socket timeouts.
 ---
 
 ## Core Concepts
@@ -126,8 +119,6 @@ A robust timeout architecture specifies deadlines at every tier of the call stac
 
 ### 5. Server-Side Request Forgery (SSRF) and DNS Rebinding Defenses
 
-> **SSRF**: Server-Side Request Forgery; an exploit where an attacker forces a backend server to issue requests to internal or restricted IP networks.
-
 SSRF occurs when an attacker crafts input that induces the backend server to make an HTTP request to an unintended destination, such as internal cloud metadata endpoints (`http://169.254.169.254/`) or loopback administrative interfaces (`http://127.0.0.1:8080/`).
 
 #### The DNS Rebinding Flaw
@@ -165,7 +156,7 @@ Full Jitter:     Sleep = Math.random() * Math.min(cap, base * 2 ** attempt)
 
 Demonstrating how `dns.lookup` blocks thread pool operations and how to configure a custom agent using `dns.resolve4`.
 
-> **`dns.lookup()`**: Node.js DNS resolver wrapping the operating system's `getaddrinfo(3)` C function, executed synchronously on the libuv thread pool.
+**`dns.lookup()`:** Node.js DNS resolver wrapping the operating system's `getaddrinfo(3)` C function, executed synchronously on the libuv thread pool.
 
 ```js
 // Node.js code

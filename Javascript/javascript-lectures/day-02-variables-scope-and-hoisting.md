@@ -18,26 +18,9 @@ By the end of this lecture you should be able to:
 - Understand the Temporal Dead Zone (TDZ) and why it causes `ReferenceError`.
 - Spot and fix accidental-global bugs in Node.js servers.
 
-**Prerequisites:** [Day 01 – Execution Model and Syntax](day-01-execution-model-and-syntax.md) (parsing vs. runtime, strict mode basics).
-
----
-
-## Quick Vocabulary Card
-
-| Term | Definition |
-| :--- | :--- |
-| **Binding** | The engine's internal link between a name and a memory slot. |
-| **Scope** | The region of source code where a binding can be accessed. |
-| **Scope chain** | The ordered list of enclosing scopes the engine searches, from innermost to outermost, when resolving a name. |
-| **Hoisting** | JavaScript reads all your `var`, `let`, `const`, and `function` declarations first, before running any code. |
-| **TDZ** | Temporal Dead Zone — the time between entering a block and reaching the `let`/`const` line. Touching the variable here throws `ReferenceError`. |
-| **Shadowing** | When an inner scope declares a variable with the same name as an outer scope variable, hiding the outer one within that inner scope. |
-
----
-
 ## 1. What Is a Variable?
 
-A **variable** is a named binding that associates an identifier with a memory location holding a value. It lets you store, read, and update data by name during program execution.
+A **variable** is a named box in memory that holds a value. It lets you store, read, and update data by name in your code.
 
 ### Variable Lifecycle (4 Stages)
 
@@ -213,6 +196,11 @@ module.exports = { ok: true }; // Only exported values are public
 
 **One rule to remember:** `var` only respects function and global boundaries. `let`/`const` respect *every* `{}` block.
 
+> Node wraps every file in a module function, while a traditional browser console runs directly in the page's global scope (window).
+
+### 4.5 Lexical scope
+ It is the rule JavaScript uses to resolve variable across these scopes. It is not a scope
+
 ---
 
 ## 5. Scope Chain and Shadowing
@@ -262,7 +250,7 @@ console.log(role);                  // "viewer" — outer value unchanged
 
 ## 6. Hoisting
 
-**Hoisting** means JavaScript reads through your code and picks up all declarations **before running anything**. So if you write a `var`, `let`, `const`, or `function` anywhere in a scope, JavaScript already knows about it from the very first line. The difference is what value each one starts with:
+**Hoisting** is the process where variable and function declarations move to the top of their scope **before executing**. So if  write a `var`, `let`, `const`, or `function` anywhere in a scope, JavaScript already knows about it from the very first line. The difference is what value each one starts with:
 
 > **Analogy — Seating chart:** A wedding planner reads the entire guest list and assigns seats *before* anyone walks in. Every name is registered — but some seats have a placeholder guest (`var` → `undefined`), some have a name card only with nobody sitting yet (`let`/`const` → TDZ), and some seats have the guest already seated and ready (`function` declarations → fully callable).
 

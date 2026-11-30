@@ -19,23 +19,9 @@ By the end of this lecture, you should be able to:
 
 ---
 
-## Vocabulary Card
-
-| Term | Plain Definition | Everyday Analogy |
-| :--- | :--- | :--- |
-| **Defense in Depth** | A security and resilience strategy that layers multiple redundant defensive controls throughout the system rather than relying on a single perimeter guard. | A medieval castle with a moat, drawbridge, portcullis, high outer walls, and an inner keep. |
-| **Graceful Degradation** | The ability of a system to maintain core primary operations even when secondary or non-essential dependencies fail. | A modern car driving on a flat run-flat tire; speed is limited, but the driver still safely reaches a service station. |
-| **Backpressure** | A flow-control mechanism where a downstream consumer signals an upstream producer to pause data generation when buffers reach capacity. | A funnel overflowing with water; you pour more slowly until the narrow spout catches up. |
-| **Cross-Cutting Concern** | A systemic requirement (logging, authentication, error tracking, metric collection) that affects multiple application layers. | The electrical wiring running through every room in a house regardless of whether the room is a kitchen or bedroom. |
-| **System Contract** | The formalized, explicit expectations regarding inputs, outputs, errors, latency budgets, and resource cleanup between software boundaries. | An international shipping treaty defining container sizes, customs paperwork, and demurrage penalties. |
-
----
-
-## Core Concepts
-
 ### 1. The Senior Engineering Code Review Framework
 
-A senior engineer reviews code through **The Seven Critical Lenses**:
+Senior code review checks more than basic syntax. It looks at system safety, data mutations, async cleanup, event loop health, and memory leaks through **The Seven Critical Lenses**:
 
 ```
                   ┌────────────────────────────────────────┐
