@@ -1,10 +1,10 @@
 # Evening Recall & Memory Lock Plan (10:00 PM – 11:00 PM | 84 Days)
 
 > **1-to-2 Minute Quick Start (Read This First Every Night)**
-> 1. **Keep Your Laptop CLOSED.** Your brain is tired after 10 AM – 7 PM work and baby care. Do NOT start new LeetCode problems or watch videos at night.
+> 1. **Keep Your Laptop CLOSED.** Your brain is tired after a long 10 AM – 7 PM workday. Do NOT start new LeetCode problems or watch videos at night.
 > 2. **Put these on your desk:** **1 Blank Loose A4 Sheet**, **2 Pens** (Blue/Black + Red/Green), and **Notebook A & B** (kept **closed** until minute 15).
 > 3. **Why This Works:** You do not remember what you read—you remember what you **pull out of your brain onto blank paper** and then correct in **Red Pen**.
-> 4. **Exhausted Night Minimum (10-Minute Rule):** If you are completely drained, just take 1 blank sheet, draw **ONE** diagram from memory, check it in 2 minutes, and go to sleep. Never sacrifice sleep past 11:00 PM.
+> 4. **Work Emergency / Exhausted Night Minimum (10-Minute Rule):** If work ran late or you are drained, just take 1 blank sheet, draw **ONE** diagram from memory, check it in 2 minutes, and go to sleep. Never sacrifice sleep past 11:00 PM.
 
 ---
 
@@ -22,10 +22,10 @@
 ### Week 1
 
 #### Day 01
-- [ ] **Done** | **Morning Link:** [Day 01 Morning](morning-study-plan.md#day-01) | **Reference:** [Quick-Prep JS Day 01](Quick-prep/javascript/day-01-values-and-coercion.md)
+- [ ] **Done** | **Morning Link:** [Day 01 Morning](morning-study-plan.md#day-01) | **Reference:** [JS Day 04](Javascript/javascript-lectures/day-04-coercion-equality-and-operators.md)
 - **00–15 min (Blank A4 Dump):** Draw the Call Stack + Closure "backpack" diagram from memory. Write the 4 rules of `this` binding (`new`, explicit, implicit, default/arrow).
 - **15–25 min (Red-Pen Fix):** Open Notebook A; mark any missed rule (especially arrow `this` lexical capture and closure memory leak) in Red Pen.
-- **25–35 min (Skim & Pitch):** Skim Quick-Prep JS Day 01 traps (`NaN`, `Object.is`, coercion). Speak 45s pitch: *"What is a closure and why can it leak memory?"*
+- **25–35 min (Skim & Pitch):** Check JS Day 04 coercion traps (`NaN`, `Object.is`, `==`) in your notes if unsure. Speak 45s pitch: *"What is a closure and why can it leak memory?"*
 - **35–40 min (Sticky Note):** Write `"Day 02: Big O 10^7 Table + Two Sum Map on Paper"`.
 
 #### Day 02
@@ -43,14 +43,14 @@
 - **35–40 min (Sticky Note):** Write `"Day 04: Node 6-Phase Event Loop + Microtasks"`.
 
 #### Day 04
-- [ ] **Done** | **Morning Link:** [Day 04 Morning](morning-study-plan.md#day-04) | **Reference:** [Quick-Prep JS Day 06](Quick-prep/javascript/day-06-event-loop-and-scheduling.md)
+- [ ] **Done** | **Morning Link:** [Day 04 Morning](morning-study-plan.md#day-04) | **Reference:** [JS Day 20](Javascript/javascript-lectures/day-20-jobs-microtasks-and-scheduling.md)
 - **00–15 min (Blank A4 Dump):** Front: draw the circular Node Event Loop (6 phases) + `nextTick` and `Promise` queues between phases. Back **(Day 3 Check)**: trace *Two Sum* & *Group Anagrams* signature from memory.
-- **15–25 min (Red-Pen Fix):** Check phase names (`timers`, `pending`, `idle`, `poll`, `check`, `close`) and skim Quick-Prep JS Day 06.
+- **15–25 min (Red-Pen Fix):** Check phase names (`timers`, `pending`, `idle`, `poll`, `check`, `close`) against [Node Day 02](Node/node-lectures/day-02-event-loop-and-scheduling.md) & JS Day 20.
 - **25–35 min (Rapid Trace):** Predict on paper what runs first inside `fs.readFile`: `setTimeout(0)` vs `setImmediate` vs `process.nextTick`.
 - **35–40 min (Sticky Note):** Write `"Day 05: SD 6-Step Interview Method + QPS Math"`.
 
 #### Day 05
-- [ ] **Done** | **Morning Link:** [Day 05 Morning](morning-study-plan.md#day-05) | **Reference:** [Quick-Prep SD Day 01](Quick-prep/system-design/day-01-interview-method.md)
+- [ ] **Done** | **Morning Link:** [Day 05 Morning](morning-study-plan.md#day-05) | **Reference:** [SD Day 02](SystemDesign/system-design-lectures/day-02-design-interview-method.md)
 - **00–15 min (Blank A4 Dump):** Front: list the 6 System Design interview steps + math shortcuts ($10^5$ sec/day). Back **(Day 3 Check)**: draw React Keys bug + Snapshot box.
 - **15–25 min (Red-Pen Fix):** Open Notebook A; mark skipped interview steps in Red Pen.
 - **25–35 min (Rapid Math):** Calculate on paper: 10M DAU, 5 requests/user/day -> avg QPS and 3x peak QPS.
@@ -76,9 +76,9 @@
 - **35–40 min (Sticky Note):** Write `"Day 09: React Effect Cleanup + AbortController Race Timeline"`.
 
 #### Day 09
-- [ ] **Done** | **Morning Link:** [Day 09 Morning](morning-study-plan.md#day-09) | **Reference:** [Quick-Prep React Day 03](Quick-prep/react/day-03-hooks-and-effects.md)
+- [ ] **Done** | **Morning Link:** [Day 09 Morning](morning-study-plan.md#day-09) | **Reference:** [React Day 12](React/react-lectures/day-12-effects-and-synchronization.md)
 - **00–15 min (Blank A4 Dump):** Front: draw the slow-fetch vs fast-fetch collision timeline + `AbortController` cleanup. Back **(Day 7 Check)**: trace *Two Sum* & $10^7$ table.
-- **15–25 min (Red-Pen Fix):** Open Notebook A + skim Quick-Prep React Day 03. Fix missed cleanup edge cases in Red Pen.
+- **15–25 min (Red-Pen Fix):** Open Notebook A + check React Day 12 summary. Fix missed cleanup edge cases in Red Pen.
 - **25–35 min (45s Pitch):** Name 3 cases where `useEffect` is an anti-pattern.
 - **35–40 min (Sticky Note):** Write `"Day 10: Fixed & Variable Sliding Window Boxes"`.
 
@@ -97,9 +97,9 @@
 - **35–40 min (Sticky Note):** Write `"Day 12: Cache-Aside, Stampede Mutex & Stateless L4/L7 LB"`.
 
 #### Day 12
-- [ ] **Done** | **Morning Link:** [Day 12 Morning](morning-study-plan.md#day-12) | **Reference:** [Quick-Prep SD Day 03](Quick-prep/system-design/day-03-read-paths-and-scale.md)
+- [ ] **Done** | **Morning Link:** [Day 12 Morning](morning-study-plan.md#day-12) | **Reference:** [SD Day 11](SystemDesign/system-design-lectures/day-11-caching-fundamentals.md)
 - **00–15 min (Blank A4 Dump):** Front: draw Cache-Aside read/write + Cache Stampede failure & single-flight/mutex fix. Back **(Day 3 Check)**: Sliding Window shrink invariant.
-- **15–25 min (Red-Pen Fix):** Skim Quick-Prep SD Day 03; mark missed cache invalidation/TTL rules in Red Pen.
+- **15–25 min (Red-Pen Fix):** Check SD Day 11 summary; mark missed cache invalidation/TTL rules in Red Pen.
 - **25–35 min (45s Pitch):** Compare Cache-Aside vs Write-Through and explain why in-memory sessions break horizontal scaling.
 - **35–40 min (Sticky Note):** Write `"Day 13 (Sat): Re-solve 3Sum/Sliding Window + React Basics Catch-Up"`.
 
@@ -203,7 +203,7 @@
 
 #### Day 28
 - [ ] **Done** | *(Sunday Light Evening — 15 min max)* | **Morning Link:** [Day 28 Morning](morning-study-plan.md#day-28)
-- **00–15 min:** Skim Mock #2 Red-Pen notes. Sticky note: `"Day 29: Month-1 Synthesis (QP DSA 07 + QP JS 07)"`.
+- **00–15 min:** Skim Mock #2 Red-Pen notes. Sticky note: `"Day 29: Month-1 Synthesis (DSA Day 30 Capstone + JS Day 28)"`.
 
 #### Day 29
 - [ ] **Done** | **Morning Link:** [Day 29 Morning](morning-study-plan.md#day-29)

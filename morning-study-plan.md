@@ -4,7 +4,7 @@
 > 1. **Put these on your desk:** **Notebook A** (Concepts & System Diagrams), **Notebook B** (DSA Logic & Mistake Log), **2 pens** (Blue + Red), and a **20-minute timer**. Keep your laptop closed for the first 20 minutes.
 > 2. **Check today's Day below** (or check yesterday's sticky note). Follow the exact minute blocks.
 > 3. **20-Minute Stuck Rule:** If stuck on a concept or DSA bug for 20 minutes, STOP. Read the core intuition/hint, draw it in **Red Pen**, write `"Clue I missed: ..."` at the top of the page, and move on.
-> 4. **Baby / Work Emergency Rule:** If you missed last night's [Evening Recall](evening-recall-plan.md), spend your first **15 minutes** doing it now. If a whole day was wiped out, shift forward by 1 day or absorb it on **Saturday**—never cram 2 days into 1.
+> 4. **Work Emergency Rule:** If you missed last night's [Evening Recall](evening-recall-plan.md), spend your first **15 minutes** doing it now. If a whole day was wiped out by late work or unexpected emergencies, shift forward by 1 day or absorb it on **Saturday**—never cram 2 days into 1.
 
 ---
 
@@ -16,7 +16,7 @@
 
 ---
 
-## Standard Weekday Morning Template (65–75 Min Net Focus + Baby Buffer)
+## Standard Weekday Morning Template (65–75 Min Net Focus + Work Buffer)
 
 - **00–05 min | Warm-Up:** Read yesterday's 3-line summary in Notebook A/B.
 - **05–25 min | Pen & Paper First (Laptop Closed):** Read the core idea in the linked lecture. Draw the memory box, render tree, architecture diagram, or small DSA example by hand. Write the slow naive way and circle the wasted work (bottleneck).
@@ -31,7 +31,7 @@
 
 #### Day 01
 - [ ] **Done** | **Topic:** JS Execution Context, Closures & `this` | **Evening Link:** [Day 01 Recall](evening-recall-plan.md#day-01)
-- **Lectures:** [JS Day 08](Javascript/javascript-lectures/day-08-closures-execution-context-and-this.md) + [Quick-Prep JS Day 02](Quick-prep/javascript/day-02-scope-closures-and-this.md)
+- **Lectures:** [JS Day 08](Javascript/javascript-lectures/day-08-closures-execution-context-and-this.md)
 - **What to Study:** How JS stores outer variables after a function returns (closures), why closures leak memory, and the 4 rules of `this` binding (`call`, `apply`, `bind`, arrow `this`).
 - **Action Timeline:**
   - **00–20 min (Note & Draw):** Draw Call Stack frames + outer Lexical Environment "backpack" boxes in Notebook A. Write the 4 `this` rules in simple English.
@@ -184,7 +184,7 @@
 
 #### Day 18
 - [ ] **Done** | **Topic:** MongoDB & PostgreSQL High-Yield Internals (MVCC & Locks) | **Evening Link:** [Day 18 Recall](evening-recall-plan.md#day-18)
-- **Lectures:** [QP Node Day 04](Quick-prep/node/day-04-mongodb-essentials.md) + [QP Node Day 05](Quick-prep/node/day-05-postgresql-essentials.md) + [Node Day 31](Node/node-lectures/day-31-postgresql-transactions-mvcc-and-locks.md)
+- **Lectures:** [Node Day 24](Node/node-lectures/day-24-mongodb-aggregation-and-index-awareness.md) + [Node Day 27](Node/node-lectures/day-27-postgresql-and-pg-pool-lifecycle.md) + [Node Day 31](Node/node-lectures/day-31-postgresql-transactions-mvcc-and-locks.md)
 - **What to Study:** MongoDB ESR index rule, Postgres `pg.Pool` client checkout (`pool.connect()`), MVCC snapshots, isolation anomalies, and `FOR UPDATE SKIP LOCKED`.
 - **Action Timeline:**
   - **00–20 min (Note & Draw):** Draw why `pool.query('BEGIN')` corrupts pooled connections (queries hit different DB sockets!). Draw the ESR (Equality -> Sort -> Range) index order.
@@ -273,11 +273,11 @@
 > **Sunday — Catch-Up & Month-1 Mock #2 (1.5–2 hrs)**
 - [ ] **Done** | **Evening Link:** [Day 28 Recall](evening-recall-plan.md#day-28)
 - **00–45 min | Weekend Catch-Up (JS Async/GC & React Refs/Forms/Concurrency):** Skim [JS Day 18](Javascript/javascript-lectures/day-18-promises-and-composition.md), [Day 19](Javascript/javascript-lectures/day-19-async-await-errors-and-cleanup.md), [Day 21](Javascript/javascript-lectures/day-21-memory-reachability-and-garbage-collection.md), [React Day 11](React/react-lectures/day-11-refs-and-dom-interaction.md), [Day 14](React/react-lectures/day-14-forms-and-validation.md), [Day 22](React/react-lectures/day-22-concurrent-rendering-concepts.md) (`WeakMap`, `useRef`, `useTransition`).
-- **45–95 min | Month-1 Mock #2:** Run the interview drills in [Quick-Prep React Day 07](Quick-prep/react/day-07-interview-practice.md) + [Quick-Prep Node Day 07](Quick-prep/node/day-07-backend-interview-synthesis.md).
+- **45–95 min | Month-1 Mock #2:** Run a 45-min mixed mock using the interview questions in [React Day 21](React/react-lectures/day-21-render-behavior-and-performance.md) + [Node Day 40](Node/node-lectures/day-40-performance-and-debugging-case-studies.md) (1 React perf/bug scenario + 1 Node incident/DB question, speaking aloud).
 
 #### Day 29
 - [ ] **Done** | **Topic:** Month-1 Synthesis: DSA & JavaScript Integration | **Evening Link:** [Day 29 Recall](evening-recall-plan.md#day-29)
-- **Lectures:** [Quick-Prep DSA Day 07](Quick-prep/dsa/day-07-recursion-dp-and-mock.md) + [Quick-Prep JS Day 07](Quick-prep/javascript/day-07-senior-interview-synthesis.md)
+- **Lectures:** [DSA Day 30](DSA/DSA_V2/day-30-advanced-patterns-nodejs-dsa-and-interview-capstone.md) *(Interview Capstone section)* + [JS Day 28](Javascript/javascript-lectures/day-28-senior-javascript-interview-integration.md)
 - **Action Timeline:**
   - **00–20 min (Review):** Scan your Notebook B Pattern Trigger Table and Mistake Log red-pen lines.
   - **20–65 min (Timed Drill):** Complete 2 timed DSA problems + JS senior synthesis output traps.
@@ -285,7 +285,7 @@
 #### Day 30
 > **DAY 30 INTERVIEW-READY MILESTONE**
 - [ ] **Done** | **Topic:** Notification Service Case + Senior Work Stories | **Evening Link:** [Day 30 Recall](evening-recall-plan.md#day-30)
-- **Lectures:** [Quick-Prep SD Day 07](Quick-prep/system-design/day-07-mock-design-interview.md) + [SD Day 38](SystemDesign/system-design-lectures/day-38-case-study-notification-service.md)
+- **Lectures:** [SD Day 02](SystemDesign/system-design-lectures/day-02-design-interview-method.md) + [SD Day 38](SystemDesign/system-design-lectures/day-38-case-study-notification-service.md)
 - **Action Timeline:**
   - **00–45 min (Timed System Design):** Design a Notification Service on blank paper in 40 mins (preferences, fan-out, provider retries, deduplication), then verify against SD Day 38.
   - **45–65 min (Career Prep):** Write 3 crisp 45-second stories from your 5+ years of work (hardest production bug, scaling fix, key architectural trade-off). **You are ready for interviews while continuing Stage 2.**
@@ -601,9 +601,9 @@
   - **55–65 min (Lock-In):** Add any missed JS language-vs-host edge case to Notebook A.
 
 #### Day 69
-> **Saturday — Quick-Prep DSA Sprint 1–3 & Mistake Sweep (1.5–2 hrs)**
+> **Saturday — Linear DSA & Pattern Review + Mistake Sweep (1.5–2 hrs)**
 - [ ] **Done** | **Evening Link:** [Day 69 Recall](evening-recall-plan.md#day-69)
-- **00–45 min:** Review [Quick-Prep DSA Day 01](Quick-prep/dsa/day-01-problem-solving-and-complexity.md), [Day 02](Quick-prep/dsa/day-02-hashing-patterns.md), [Day 03](Quick-prep/dsa/day-03-two-pointers-and-windows.md).
+- **00–45 min:** Review the Cheat Sheets & Interview Q&A sections of [DSA Day 04](DSA/DSA_V2/day-04-objects-maps-sets-and-hash-tables.md), [DSA Day 06](DSA/DSA_V2/day-06-two-pointers-opposing-and-symmetrical.md), and [DSA Day 09](DSA/DSA_V2/day-09-sliding-window-variable-size.md).
 - **45–105 min (Mistake Sweep):** Re-solve your 3 hardest red-pen problems from `DSA Days 01–15` cold on paper + code.
 
 #### Day 70
@@ -618,7 +618,7 @@
 
 #### Day 71
 - [ ] **Done** | **Topic:** Timed DSA Drill #1 (Stacks, Queues, Lists, Windows) | **Evening Link:** [Day 71 Recall](evening-recall-plan.md#day-71)
-- **Lecture:** [Quick-Prep DSA Day 04](Quick-prep/dsa/day-04-stacks-queues-and-lists.md)
+- **Lectures:** [DSA Day 12](DSA/DSA_V2/day-12-linked-list-reversals-and-cycle-detection.md) + [DSA Day 14](DSA/DSA_V2/day-14-monotonic-stack-patterns.md) *(Practice Problems)*
 - **Action Timeline:**
   - **00–15 min:** Pick 2 unseen mediums; complete pen-and-paper Steps 1–4 ONLY (example, naive, bottleneck, pattern).
   - **15–60 min:** Code both cleanly under strict timer.
@@ -626,28 +626,28 @@
 
 #### Day 72
 - [ ] **Done** | **Topic:** React Deep Sprint & Debugging | **Evening Link:** [Day 72 Recall](evening-recall-plan.md#day-72)
-- **Lectures:** [Quick-Prep React Day 01](Quick-prep/react/day-01-components-and-data-flow.md), [Day 02](Quick-prep/react/day-02-state-and-rendering.md), [Day 04](Quick-prep/react/day-04-events-and-forms.md), [Day 05](Quick-prep/react/day-05-data-and-navigation.md), [Day 06](Quick-prep/react/day-06-structure-and-debugging.md)
+- **Lectures:** [React Day 06](React/react-lectures/day-06-events-and-state-snapshots.md), [React Day 12](React/react-lectures/day-12-effects-and-synchronization.md), [React Day 13](React/react-lectures/day-13-async-data-and-request-lifecycles.md), [React Day 21](React/react-lectures/day-21-render-behavior-and-performance.md), [React Day 27](React/react-lectures/day-27-production-readiness-and-diagnostics.md)
 - **Action Timeline:**
-  - **00–25 min:** Skim tricky points across all 5 quick-prep notes.
+  - **00–25 min:** Skim the summary & tricky edge cases across these 5 main React lectures.
   - **25–65 min:** Solve 3 senior React debugging scenarios on paper (fetch waterfalls, stale WebSocket closures, 10k-row lag -> virtualization).
 
 #### Day 73
 - [ ] **Done** | **Topic:** Timed DSA Drill #2 (Binary Search, Trees, Graphs, Heaps) | **Evening Link:** [Day 73 Recall](evening-recall-plan.md#day-73)
-- **Lectures:** [Quick-Prep DSA Day 05](Quick-prep/dsa/day-05-search-and-intervals.md) + [Quick-Prep DSA Day 06](Quick-prep/dsa/day-06-trees-graphs-and-heaps.md)
+- **Lectures:** [DSA Day 17](DSA/DSA_V2/day-17-binary-search-on-solution-space.md), [DSA Day 24](DSA/DSA_V2/day-24-binary-trees-bfs-views-and-lca.md) + [DSA Day 27](DSA/DSA_V2/day-27-cycle-detection-and-topological-sort.md) *(Practice Problems)*
 - **Action Timeline:**
   - **00–15 min:** Pen-and-paper Steps 1–4 for 1 Binary Search/Interval + 1 Tree/Graph problem.
   - **15–60 min:** Code both under timer, speaking decisions aloud.
   - **60–65 min:** Red-pen Mistake Log update.
 
 #### Day 74
-- [ ] **Done** | **Topic:** JS & Node.js Quick-Prep Sprint | **Evening Link:** [Day 74 Recall](evening-recall-plan.md#day-74)
-- **Lectures:** [Quick-Prep JS Day 03](Quick-prep/javascript/day-03-objects-and-prototypes.md), [Day 04](Quick-prep/javascript/day-04-collections-and-arrays.md), [Day 05](Quick-prep/javascript/day-05-promises-and-async.md) + [Quick-Prep Node Day 01](Quick-prep/node/day-01-runtime-and-event-loop.md), [Day 02](Quick-prep/node/day-02-http-and-express.md), [Day 03](Quick-prep/node/day-03-api-design-and-security.md)
+- [ ] **Done** | **Topic:** JS & Node.js Senior Synthesis Sprint | **Evening Link:** [Day 74 Recall](evening-recall-plan.md#day-74)
+- **Lectures:** [JS Day 20](Javascript/javascript-lectures/day-20-jobs-microtasks-and-scheduling.md), [JS Day 28](Javascript/javascript-lectures/day-28-senior-javascript-interview-integration.md) + [Node Day 02](Node/node-lectures/day-02-event-loop-and-scheduling.md), [Node Day 08](Node/node-lectures/day-08-streams-and-backpressure.md), [Node Day 17](Node/node-lectures/day-17-async-express-and-centralized-errors.md), [Node Day 38](Node/node-lectures/day-38-security-review-of-a-node-backend.md)
 - **Action Timeline:**
   - **00–65 min:** Rapid output traces + API security/idempotency/event-loop verbal checks.
 
 #### Day 75
-- [ ] **Done** | **Topic:** System Design Quick-Prep Sprint | **Evening Link:** [Day 75 Recall](evening-recall-plan.md#day-75)
-- **Lectures:** [Quick-Prep SD Day 02](Quick-prep/system-design/day-02-workload-and-data.md), [Day 04](Quick-prep/system-design/day-04-async-and-distributed-data.md), [Day 05](Quick-prep/system-design/day-05-reliability-and-failure.md)
+- [ ] **Done** | **Topic:** System Design Failure & Scaling Sprint | **Evening Link:** [Day 75 Recall](evening-recall-plan.md#day-75)
+- **Lectures:** [SD Day 16](SystemDesign/system-design-lectures/day-16-partitioning-and-sharding.md), [SD Day 22](SystemDesign/system-design-lectures/day-22-timeouts-retries-and-deadlines.md), [SD Day 25](SystemDesign/system-design-lectures/day-25-resilience-patterns.md)
 - **Action Timeline:**
   - **00–65 min:** Trace 3 failure scenarios on paper (hot shard partition, retry storm, stale cache + replica lag).
 
@@ -680,13 +680,13 @@
 
 #### Day 80
 - [ ] **Done** | **Topic:** System Design Rapid-Fire | **Evening Link:** [Day 80 Recall](evening-recall-plan.md#day-80)
-- **Lecture:** [Quick-Prep SD Day 06](Quick-prep/system-design/day-06-case-practice.md)
+- **Lectures:** [SD Day 36](SystemDesign/system-design-lectures/day-36-case-study-url-shortener.md), [SD Day 37](SystemDesign/system-design-lectures/day-37-case-study-rate-limiter.md), [SD Day 38](SystemDesign/system-design-lectures/day-38-case-study-notification-service.md), [SD Day 39](SystemDesign/system-design-lectures/day-39-case-study-social-feed.md), [SD Day 40](SystemDesign/system-design-lectures/day-40-case-study-messaging.md)
 - **Action Timeline:**
   - **00–65 min:** 12–15 minutes each on blank A4: draw URL Shortener, Rate Limiter, Notification, Social Feed, and Chat — focus only on bottlenecks & trade-offs.
 
 #### Day 81
 - [ ] **Done** | **Topic:** Senior Reliability & Behavioral Stories | **Evening Link:** [Day 81 Recall](evening-recall-plan.md#day-81)
-- **Lectures:** [Quick-Prep Node Day 06](Quick-prep/node/day-06-reliability-and-operations.md) + [Quick-Prep Node Day 07](Quick-prep/node/day-07-backend-interview-synthesis.md)
+- **Lectures:** [Node Day 37](Node/node-lectures/day-37-observability-and-production-operations.md) + [Node Day 42](Node/node-lectures/day-42-senior-integration-review-and-capstone.md)
 - **Action Timeline:**
   - **00–65 min:** Review reliability checklist + polish 4 behavioral/architecture stories from your 5+ years of work.
 
