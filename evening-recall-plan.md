@@ -1,0 +1,503 @@
+# Evening Recall & Memory Lock Plan (10:00 PM – 11:00 PM | 84 Days)
+
+> **1-to-2 Minute Quick Start (Read This First Every Night)**
+> 1. **Keep Your Laptop CLOSED.** Your brain is tired after 10 AM – 7 PM work and baby care. Do NOT start new LeetCode problems or watch videos at night.
+> 2. **Put these on your desk:** **1 Blank Loose A4 Sheet**, **2 Pens** (Blue/Black + Red/Green), and **Notebook A & B** (kept **closed** until minute 15).
+> 3. **Why This Works:** You do not remember what you read—you remember what you **pull out of your brain onto blank paper** and then correct in **Red Pen**.
+> 4. **Exhausted Night Minimum (10-Minute Rule):** If you are completely drained, just take 1 blank sheet, draw **ONE** diagram from memory, check it in 2 minutes, and go to sleep. Never sacrifice sleep past 11:00 PM.
+
+---
+
+## Standard Weekday Night Script (35–40 Min | Screen-Light)
+
+- **00–15 min | Closed-Book Memory Dump (Blue Pen):** Close Notebook A & B. On the front of a blank A4 sheet, draw/trace **today's** concept or DSA steps from memory. On the back, draw the **Day 3 / Day 7 / Day 21** spaced-review item listed below.
+- **15–25 min | Red-Pen Gap Fix:** Open Notebook A & B. Compare your blank sheet with your morning notes. Fill in every missed arrow, formula, or edge case using **Red Pen**—this trains your brain to stop forgetting those exact gaps.
+- **25–35 min | 45-Second Pitch & Rapid Trace:** Quietly speak the 45-second explanation out loud in simple everyday words (as if explaining to a teammate), or trace 1 tiny input by hand.
+- **35–40 min | Tomorrow's Sticky Note:** Write tomorrow's `Day XX` topic + first 20-min drawing task on a sticky note and place it on Notebook A/B so you start at 7:00 AM with zero thinking friction.
+
+---
+
+## Stage 1 (Month 1: Days 01–30) — Interview-Ready Recall
+
+### Week 1
+
+#### Day 01
+- [ ] **Done** | **Morning Link:** [Day 01 Morning](morning-study-plan.md#day-01) | **Reference:** [Quick-Prep JS Day 01](Quick-prep/javascript/day-01-values-and-coercion.md)
+- **00–15 min (Blank A4 Dump):** Draw the Call Stack + Closure "backpack" diagram from memory. Write the 4 rules of `this` binding (`new`, explicit, implicit, default/arrow).
+- **15–25 min (Red-Pen Fix):** Open Notebook A; mark any missed rule (especially arrow `this` lexical capture and closure memory leak) in Red Pen.
+- **25–35 min (Skim & Pitch):** Skim Quick-Prep JS Day 01 traps (`NaN`, `Object.is`, coercion). Speak 45s pitch: *"What is a closure and why can it leak memory?"*
+- **35–40 min (Sticky Note):** Write `"Day 02: Big O 10^7 Table + Two Sum Map on Paper"`.
+
+#### Day 02
+- [ ] **Done** | **Morning Link:** [Day 02 Morning](morning-study-plan.md#day-02)
+- **00–15 min (Blank A4 Dump):** Front: write the $10^7$ Constraint Table ($N \le 15, 10^3, 10^5, 10^6$) and trace *Two Sum* on `[2, 7, 11, 15]` (`target = 9`) using a `Map`. Back: redraw **Day 01** Closure backpack.
+- **15–25 min (Red-Pen Fix):** Check against Notebook B & A. Highlight any wrong Big O bound in Red Pen.
+- **25–35 min (45s Pitch):** Speak aloud: *"Why does nested-loop Two Sum fail at $N=10^5$, and how does a Map cure the bottleneck?"*
+- **35–40 min (Sticky Note):** Write `"Day 03: React Index-Key Bug + State Snapshots"`.
+
+#### Day 03
+- [ ] **Done** | **Morning Link:** [Day 03 Morning](morning-study-plan.md#day-03)
+- **00–15 min (Blank A4 Dump):** Front: draw the 3-row list before/after inserting at index `0` showing why `key={index}` breaks input state + draw 2 render snapshots for `setCount(count + 1)`. Back **(Day 3 Check)**: redraw **Day 01** `this` rules + Closure.
+- **15–25 min (Red-Pen Fix):** Open Notebook A; fix missed React snapshot or closure details in Red Pen.
+- **25–35 min (45s Pitch):** Explain *"State as a render snapshot"* in plain English.
+- **35–40 min (Sticky Note):** Write `"Day 04: Node 6-Phase Event Loop + Microtasks"`.
+
+#### Day 04
+- [ ] **Done** | **Morning Link:** [Day 04 Morning](morning-study-plan.md#day-04) | **Reference:** [Quick-Prep JS Day 06](Quick-prep/javascript/day-06-event-loop-and-scheduling.md)
+- **00–15 min (Blank A4 Dump):** Front: draw the circular Node Event Loop (6 phases) + `nextTick` and `Promise` queues between phases. Back **(Day 3 Check)**: trace *Two Sum* & *Group Anagrams* signature from memory.
+- **15–25 min (Red-Pen Fix):** Check phase names (`timers`, `pending`, `idle`, `poll`, `check`, `close`) and skim Quick-Prep JS Day 06.
+- **25–35 min (Rapid Trace):** Predict on paper what runs first inside `fs.readFile`: `setTimeout(0)` vs `setImmediate` vs `process.nextTick`.
+- **35–40 min (Sticky Note):** Write `"Day 05: SD 6-Step Interview Method + QPS Math"`.
+
+#### Day 05
+- [ ] **Done** | **Morning Link:** [Day 05 Morning](morning-study-plan.md#day-05) | **Reference:** [Quick-Prep SD Day 01](Quick-prep/system-design/day-01-interview-method.md)
+- **00–15 min (Blank A4 Dump):** Front: list the 6 System Design interview steps + math shortcuts ($10^5$ sec/day). Back **(Day 3 Check)**: draw React Keys bug + Snapshot box.
+- **15–25 min (Red-Pen Fix):** Open Notebook A; mark skipped interview steps in Red Pen.
+- **25–35 min (Rapid Math):** Calculate on paper: 10M DAU, 5 requests/user/day -> avg QPS and 3x peak QPS.
+- **35–40 min (Sticky Note):** Write `"Day 06 (Sat): Re-solve Two Sum/Anagrams + Skim JS Days 01–05 traps"`.
+
+#### Day 06
+- [ ] **Done** | *(Saturday Light Evening — 15 min max)* | **Morning Link:** [Day 06 Morning](morning-study-plan.md#day-06)
+- **00–15 min:** Skim ONLY your Red-Pen lines from Week 1 in Notebook A & B. Put sticky note: `"Day 07 (Sun): DSA Days 02–04 Catch-Up + Week 1 Paper Test"`. Sleep early.
+
+#### Day 07
+- [ ] **Done** | *(Sunday Light Evening — 15 min max)* | **Morning Link:** [Day 07 Morning](morning-study-plan.md#day-07)
+- **00–15 min:** Check your Week 1 Paper Test score. Write sticky note: `"Day 08: 3Sum & Move Zeroes on Paper"`. Rest.
+
+---
+
+### Week 2
+
+#### Day 08
+- [ ] **Done** | **Morning Link:** [Day 08 Morning](morning-study-plan.md#day-08)
+- **00–15 min (Blank A4 Dump):** Front: trace *3Sum* duplicate-skipping on `[-1, -1, 0, 1, 2]` + *Sort Colors* 3-pointer swaps. Back **(Day 7 Check)**: redraw **Day 01** Closure backpack.
+- **15–25 min (Red-Pen Fix):** Check pointer bounds (`left < right`, `mid <= high`). Fix missed swaps in Red Pen.
+- **25–35 min (45s Pitch):** Speak aloud: *"Why does moving the shorter wall in Container With Most Water never lose the optimal answer?"*
+- **35–40 min (Sticky Note):** Write `"Day 09: React Effect Cleanup + AbortController Race Timeline"`.
+
+#### Day 09
+- [ ] **Done** | **Morning Link:** [Day 09 Morning](morning-study-plan.md#day-09) | **Reference:** [Quick-Prep React Day 03](Quick-prep/react/day-03-hooks-and-effects.md)
+- **00–15 min (Blank A4 Dump):** Front: draw the slow-fetch vs fast-fetch collision timeline + `AbortController` cleanup. Back **(Day 7 Check)**: trace *Two Sum* & $10^7$ table.
+- **15–25 min (Red-Pen Fix):** Open Notebook A + skim Quick-Prep React Day 03. Fix missed cleanup edge cases in Red Pen.
+- **25–35 min (45s Pitch):** Name 3 cases where `useEffect` is an anti-pattern.
+- **35–40 min (Sticky Note):** Write `"Day 10: Fixed & Variable Sliding Window Boxes"`.
+
+#### Day 10
+- [ ] **Done** | **Morning Link:** [Day 10 Morning](morning-study-plan.md#day-10)
+- **00–15 min (Blank A4 Dump):** Front: draw variable sliding window box on `"abcabcbb"` showing when `left` jumps/shrinks. Back **(Day 3 Check)**: *3Sum* duplicate rules + **(Day 7 Check)**: **Day 04** Node Event Loop.
+- **15–25 min (Red-Pen Fix):** Check `right - left + 1` length formula and `Map` update order in Red Pen.
+- **25–35 min (45s Pitch):** Explain why `while (invalid)` inside `for (right...)` is $O(N)$, not $O(N^2)$.
+- **35–40 min (Sticky Note):** Write `"Day 11: Node Streams Backpressure + Express 4-Arg Error Handler"`.
+
+#### Day 11
+- [ ] **Done** | **Morning Link:** [Day 11 Morning](morning-study-plan.md#day-11)
+- **00–15 min (Blank A4 Dump):** Front: draw Streams backpressure (`highWaterMark` -> `write() === false` -> pause -> `drain`) + Express error middleware signature. Back **(Day 3 Check)**: React Race Condition timeline + **(Day 7 Check)**: **Day 05** SD 6-Step method.
+- **15–25 min (Red-Pen Fix):** Compare with Notebook A. Fix missing `pipeline()` cleanup notes in Red Pen.
+- **25–35 min (45s Pitch):** *"Why does `pipe()` leak memory/FDs on error while `pipeline()` is safe?"*
+- **35–40 min (Sticky Note):** Write `"Day 12: Cache-Aside, Stampede Mutex & Stateless L4/L7 LB"`.
+
+#### Day 12
+- [ ] **Done** | **Morning Link:** [Day 12 Morning](morning-study-plan.md#day-12) | **Reference:** [Quick-Prep SD Day 03](Quick-prep/system-design/day-03-read-paths-and-scale.md)
+- **00–15 min (Blank A4 Dump):** Front: draw Cache-Aside read/write + Cache Stampede failure & single-flight/mutex fix. Back **(Day 3 Check)**: Sliding Window shrink invariant.
+- **15–25 min (Red-Pen Fix):** Skim Quick-Prep SD Day 03; mark missed cache invalidation/TTL rules in Red Pen.
+- **25–35 min (45s Pitch):** Compare Cache-Aside vs Write-Through and explain why in-memory sessions break horizontal scaling.
+- **35–40 min (Sticky Note):** Write `"Day 13 (Sat): Re-solve 3Sum/Sliding Window + React Basics Catch-Up"`.
+
+#### Day 13
+- [ ] **Done** | *(Saturday Light Evening — 15 min max)* | **Morning Link:** [Day 13 Morning](morning-study-plan.md#day-13)
+- **00–15 min:** Skim Week 2 Red-Pen notes in Notebook A & B. Sticky note: `"Day 14 (Sun): JS/Node Catch-Up + Week 2 Paper Test"`.
+
+#### Day 14
+- [ ] **Done** | *(Sunday Light Evening — 15 min max)* | **Morning Link:** [Day 14 Morning](morning-study-plan.md#day-14)
+- **00–15 min:** Review Week 2 Paper Test gaps. Sticky note: `"Day 15: Subarray Sum K + 3-Pointer Linked List Reversal"`.
+
+---
+
+### Week 3
+
+#### Day 15
+- [ ] **Done** | **Morning Link:** [Day 15 Morning](morning-study-plan.md#day-15)
+- **00–15 min (Blank A4 Dump):** Front: draw `prev/curr/next` 3-pointer reversal + Floyd's Tortoise/Hare phase-2 reset. Back **(Day 7 Check)**: Two Pointers *3Sum* + *Subarray Sum K* `Map { 0: 1 }` seed.
+- **15–25 min (Red-Pen Fix):** Verify exact order of pointer reassignment (`next = curr.next; curr.next = prev; prev = curr; curr = next`).
+- **25–35 min (45s Pitch):** *"Why does Sliding Window fail on negative numbers where Prefix Sum + Map succeeds?"*
+- **35–40 min (Sticky Note):** Write `"Day 16: React Context Over-Render + Colocation Tree"`.
+
+#### Day 16
+- [ ] **Done** | **Morning Link:** [Day 16 Morning](morning-study-plan.md#day-16)
+- **00–15 min (Blank A4 Dump):** Front: draw the render tree showing state colocation vs `React.memo` vs Context split. Back **(Day 7 Check)**: React Hooks & `AbortController`.
+- **15–25 min (Red-Pen Fix):** Mark missed `useMemo` overhead cases in Red Pen.
+- **25–35 min (45s Pitch):** *"Before reaching for `useMemo`, what two structural fixes stop extra React re-renders?"*
+- **35–40 min (Sticky Note):** Write `"Day 17: Daily Temperatures Stack + Rotated Binary Search"`.
+
+#### Day 17
+- [ ] **Done** | **Morning Link:** [Day 17 Morning](morning-study-plan.md#day-17)
+- **00–15 min (Blank A4 Dump):** Front: trace `[73, 74, 75, 71, 69, 72]` on a Monotonic Stack + trace `[4,5,6,7,0,1,2]` (`target = 0`) binary search. Back **(Day 3 Check)**: Linked List reversal + **(Day 7 Check)**: Sliding Window.
+- **15–25 min (Red-Pen Fix):** Verify `nums[low] <= nums[mid]` sorted-half check in Red Pen.
+- **25–35 min (45s Pitch):** Explain why Monotonic Stack is $O(N)$ (each element pushed once, popped at most once).
+- **35–40 min (Sticky Note):** Write `"Day 18: Mongo ESR Rule + pg.Pool MVCC & SKIP LOCKED"`.
+
+#### Day 18
+- [ ] **Done** | **Morning Link:** [Day 18 Morning](morning-study-plan.md#day-18)
+- **00–15 min (Blank A4 Dump):** Front: write ESR order + draw why `pool.query('BEGIN')` fails + write `withTransaction` `try/catch/finally release()`. Back **(Day 3 Check)**: React Render Tree + **(Day 7 Check)**: Streams backpressure.
+- **15–25 min (Red-Pen Fix):** Check Postgres isolation anomalies (dirty, non-repeatable, phantom) in Red Pen.
+- **25–35 min (45s Pitch):** Explain how `FOR UPDATE SKIP LOCKED` prevents double-processing in a Postgres job queue.
+- **35–40 min (Sticky Note):** Write `"Day 19: Queues/DLQ + URL Shortener Architecture"`.
+
+#### Day 19
+- [ ] **Done** | **Morning Link:** [Day 19 Morning](morning-study-plan.md#day-19)
+- **00–15 min (Blank A4 Dump):** Front: redraw the entire URL Shortener diagram (Base62/counter, cache, async click queue, DB) from memory. Back **(Day 3 Check)**: Rotated Binary Search + **(Day 7 Check)**: Caching/Stampede.
+- **15–25 min (Red-Pen Fix):** Check missed hot-key or 301-vs-302 analytics details in Red Pen.
+- **25–35 min (45s Pitch):** Defend Base62 counter/range IDs vs random hashes in 45 seconds.
+- **35–40 min (Sticky Note):** Write `"Day 20 (Sat): Re-solve DSA Mistakes + Linear DSA/SD Basics Catch-Up"`.
+
+#### Day 20
+- [ ] **Done** | *(Saturday Light Evening — 15 min max)* | **Morning Link:** [Day 20 Morning](morning-study-plan.md#day-20)
+- **00–15 min:** Skim Week 3 Red-Pen notes. Sticky note: `"Day 21 (Sun): JS/Node Catch-Up + Day 21 Deep Recall"`.
+
+#### Day 21
+- [ ] **Done** | *(Sunday Light Evening — 15 min max)* | **Morning Link:** [Day 21 Morning](morning-study-plan.md#day-21)
+- **00–15 min:** Review Day 21 Deep Recall gaps. Sticky note: `"Day 22: Tree DFS Diameter + BFS Level Order & LCA"`.
+
+---
+
+### Week 4 (Days 22–30)
+
+#### Day 22
+- [ ] **Done** | **Morning Link:** [Day 22 Morning](morning-study-plan.md#day-22)
+- **00–15 min (Blank A4 Dump):** Front: draw 6-node tree tracing *Diameter* height returns + write the 3 *LCA* return rules. Back **(Day 21 Check)**: **Day 01** Closures & `this`.
+- **15–25 min (Red-Pen Fix):** Check BFS `const size = queue.length` level snapshot bug in Red Pen.
+- **25–35 min (45s Pitch):** Compare DFS call-stack space $O(H)$ vs BFS queue width $O(N/2)$.
+- **35–40 min (Sticky Note):** Write `"Day 23: Number of Islands + Course Schedule Topo Sort"`.
+
+#### Day 23
+- [ ] **Done** | **Morning Link:** [Day 23 Morning](morning-study-plan.md#day-23)
+- **00–15 min (Blank A4 Dump):** Front: trace Kahn's `inDegree[]` queue on a 4-course DAG + multi-source BFS queue init for *Rotting Oranges*. Back **(Day 7 Check)**: React Perf & Context.
+- **15–25 min (Red-Pen Fix):** Verify cycle check (`processed !== numCourses`) and `visited` set placement (mark when pushing to queue, NOT when popping!).
+- **25–35 min (45s Pitch):** *"Why mark `visited` before pushing to the BFS queue instead of after popping?"*
+- **35–40 min (Sticky Note):** Write `"Day 24: MinHeap Formulas + House Robber / Coin Change DP"`.
+
+#### Day 24
+- [ ] **Done** | **Morning Link:** [Day 24 Morning](morning-study-plan.md#day-24)
+- **00–15 min (Blank A4 Dump):** Front: write Heap index math (`parent`, `left`, `right`) + fill *Coin Change* `dp[0..11]` for `[1, 2, 5]` by hand. Back **(Day 7 Check)**: **Day 18** `pg.Pool` MVCC & ESR.
+- **15–25 min (Red-Pen Fix):** Check `bubbleUp` / `sinkDown` termination conditions in Red Pen.
+- **25–35 min (45s Pitch):** Explain why bounded MinHeap size $K$ beats sorting for *Top K Frequent*.
+- **35–40 min (Sticky Note):** Write `"Day 25: React Hook Order + Error/Suspense + SSR Hydration"`.
+
+#### Day 25
+- [ ] **Done** | **Morning Link:** [Day 25 Morning](morning-study-plan.md#day-25)
+- **00–15 min (Blank A4 Dump):** Front: draw SSR -> Hydration timeline + list 3 things Error Boundaries don't catch. Back **(Day 3 Check)**: Tree DFS/LCA + **(Day 7 Check)**: **Day 19** URL Shortener.
+- **15–25 min (Red-Pen Fix):** Mark missed hydration mismatch causes (`Date.now()`, `typeof window`) in Red Pen.
+- **25–35 min (45s Pitch):** Explain Hydration and React Server Components in simple English.
+- **35–40 min (Sticky Note):** Write `"Day 26: CAP Theorem + Distributed Rate Limiter"`.
+
+#### Day 26
+- [ ] **Done** | **Morning Link:** [Day 26 Morning](morning-study-plan.md#day-26)
+- **00–15 min (Blank A4 Dump):** Front: redraw Distributed Rate Limiter (Token Bucket vs Sliding Window, Redis Lua script, fail-open vs fail-closed). Back **(Day 3 Check)**: Graphs/Kahn's Topo Sort.
+- **15–25 min (Red-Pen Fix):** Check CAP under partition (CP vs AP) notes in Red Pen.
+- **25–35 min (45s Pitch):** *"If Redis goes down, should your API rate limiter fail-open or fail-closed?"*
+- **35–40 min (Sticky Note):** Write `"Day 27 (Sat): Node HTTP/Express Catch-Up + Month-1 Mock #1"`.
+
+#### Day 27
+- [ ] **Done** | *(Saturday Light Evening — 15 min max)* | **Morning Link:** [Day 27 Morning](morning-study-plan.md#day-27)
+- **00–15 min:** Skim Mock #1 Red-Pen notes. Sticky note: `"Day 28 (Sun): JS/React Catch-Up + Month-1 Mock #2"`.
+
+#### Day 28
+- [ ] **Done** | *(Sunday Light Evening — 15 min max)* | **Morning Link:** [Day 28 Morning](morning-study-plan.md#day-28)
+- **00–15 min:** Skim Mock #2 Red-Pen notes. Sticky note: `"Day 29: Month-1 Synthesis (QP DSA 07 + QP JS 07)"`.
+
+#### Day 29
+- [ ] **Done** | **Morning Link:** [Day 29 Morning](morning-study-plan.md#day-29)
+- **00–25 min (Blank A4 Dump):** Write your complete **DSA Pattern Trigger Table** (`keyword -> bottleneck -> data structure`) from memory, then check Notebook B and fix gaps in Red Pen.
+- **25–35 min:** Sticky note: `"Day 30: Notification Service Mock + 3 Work Stories"`.
+
+#### Day 30
+- [ ] **Done** | **Morning Link:** [Day 30 Morning](morning-study-plan.md#day-30)
+- **00–25 min:** Organize your Month-1 1-page Cheat Sheets in Notebook A & B. Practice your 3 work stories out loud once.
+- **25–30 min:** Sticky note: `"Day 31 (Stage 2 Begins): Binary Search on Answer (Koko)"`. Rest well!
+
+---
+
+## Stage 2 (Months 2–3: Days 31–84) — Deep Mastery Recall
+
+### Week 5
+
+#### Day 31
+- [ ] **Done** | **Morning Link:** [Day 31 Morning](morning-study-plan.md#day-31)
+- **00–15 min (Blank A4 Dump):** Front: draw `FFFFTTTT` feasibility bar for *Koko Eating Bananas* + `canFinish(mid)` loop. Back **(Day 7 Check)**: **Day 24** Heap math & *Coin Change*.
+- **15–30 min (Red-Pen Fix & Pitch):** Check `[low, high]` boundaries (`1` to `max(piles)`); speak 45s trigger for Binary Search on Answer. Sticky note for Day 32.
+
+#### Day 32
+- [ ] **Done** | **Morning Link:** [Day 32 Morning](morning-study-plan.md#day-32)
+- **00–15 min (Blank A4 Dump):** Front: draw QuickSort partition + Merge Sort tree. Back **(Day 7 Check)**: **Day 25** React SSR Hydration & Error Boundaries.
+- **15–30 min (Red-Pen Fix & Pitch):** Compare Merge Sort vs QuickSort space & worst-case bounds. Sticky note for Day 33.
+
+#### Day 33
+- [ ] **Done** | **Morning Link:** [Day 33 Morning](morning-study-plan.md#day-33)
+- **00–15 min (Blank A4 Dump):** Front: draw C4 diagram levels + API compatibility rules. Back **(Day 7 Check)**: **Day 26** Rate Limiter & CAP.
+- **15–30 min (Red-Pen Fix & Pitch):** Defend when to normalize vs denormalize data. Sticky note for Day 34.
+
+#### Day 34
+- [ ] **Done** | *(Saturday Light Evening — 15 min max)* | **Morning Link:** [Day 34 Morning](morning-study-plan.md#day-34)
+- **00–15 min:** Skim Red-Pen notes on Modern JS (generators, ESM live bindings). Sticky note for Day 35.
+
+#### Day 35
+- [ ] **Done** | *(Sunday Light Evening — 15 min max)* | **Morning Link:** [Day 35 Morning](morning-study-plan.md#day-35)
+- **00–15 min:** Review Week 5 Paper Test gaps. Sticky note: `"Day 36: Backtracking Decision Tree (Generate Parentheses)"`.
+
+---
+
+### Week 6
+
+#### Day 36
+- [ ] **Done** | **Morning Link:** [Day 36 Morning](morning-study-plan.md#day-36)
+- **00–15 min (Blank A4 Dump):** Front: draw *Generate Parentheses* (`n=2`) decision tree + Choose/Explore/Unchoose skeleton. Back **(Day 7 Check)**: **Day 29** DSA Trigger Table.
+- **15–30 min (Red-Pen Fix & Pitch):** Check why `push/pop` rollback beats array cloning. Sticky note for Day 37.
+
+#### Day 37
+- [ ] **Done** | **Morning Link:** [Day 37 Morning](morning-study-plan.md#day-37)
+- **00–15 min (Blank A4 Dump):** Front: trace *Subsets II* on `[1, 2, 2]` highlighting the duplicate-skip condition. Back **(Day 7 Check)**: **Day 30** Notification Service.
+- **15–30 min (Red-Pen Fix & Pitch):** Explain `startIndex` vs `used[]` in 30 seconds. Sticky note for Day 38.
+
+#### Day 38
+- [ ] **Done** | **Morning Link:** [Day 38 Morning](morning-study-plan.md#day-38)
+- **00–15 min (Blank A4 Dump):** Front: draw UI-vs-API boundary + list accessible query priority. Back **(Day 3 Check)**: **Day 31** *Koko Bananas*.
+- **15–30 min (Red-Pen Fix & Pitch):** *"Why test user-visible roles instead of internal state?"* Sticky note for Day 39.
+
+#### Day 39
+- [ ] **Done** | **Morning Link:** [Day 39 Morning](morning-study-plan.md#day-39)
+- **00–15 min (Blank A4 Dump):** Front: write *Word Search* `#` mark/unmark + *N-Queens* diagonal sets (`r-c`, `r+c`). Back **(Day 3 Check)**: **Day 36** Backtracking + **(Day 7 Check)**: **Day 32** QuickSelect.
+- **15–30 min (Red-Pen Fix):** Verify 4-direction bounds check. Sticky note for Day 40.
+
+#### Day 40
+- [ ] **Done** | **Morning Link:** [Day 40 Morning](morning-study-plan.md#day-40)
+- **00–15 min (Blank A4 Dump):** Front: draw signed S3 upload + CDN cache-control + Read-After-Write replica routing. Back **(Day 3 Check)**: **Day 37** *Subsets II*.
+- **15–30 min (Red-Pen Fix & Pitch):** Explain index write amplification in 45s. Sticky note for Day 41.
+
+#### Day 41
+- [ ] **Done** | *(Saturday Light Evening — 15 min max)* | **Morning Link:** [Day 41 Morning](morning-study-plan.md#day-41)
+- **00–15 min:** Skim Week 6 Red-Pen notes (ReDoS, Worker Threads vs Cluster, Graceful Shutdown). Sticky note for Day 42.
+
+#### Day 42
+- [ ] **Done** | *(Sunday Light Evening — 15 min max)* | **Morning Link:** [Day 42 Morning](morning-study-plan.md#day-42)
+- **00–15 min:** Review Phase 2 Checkpoint gaps. Sticky note: `"Day 43: Validate BST & Delete Node"`.
+
+---
+
+### Week 7
+
+#### Day 43
+- [ ] **Done** | **Morning Link:** [Day 43 Morning](morning-study-plan.md#day-43)
+- **00–15 min (Blank A4 Dump):** Front: draw invalid BST counterexample (`5->6->4`) + `(min, max)` bounds + 2-child delete swap. Back **(Day 7 Check)**: **Day 36/37** Backtracking.
+- **15–30 min (Red-Pen Fix & Pitch):** Check inorder-successor swap step. Sticky note for Day 44.
+
+#### Day 44
+- [ ] **Done** | **Morning Link:** [Day 44 Morning](morning-study-plan.md#day-44)
+- **00–15 min (Blank A4 Dump):** Front: draw Hash vs Range sharding hot-key skew + DB-to-Search sync lag. Back **(Day 7 Check)**: **Day 39** Grid Backtracking.
+- **15–30 min (Red-Pen Fix & Pitch):** *"Why can't Elasticsearch replace your primary transactional DB?"* Sticky note for Day 45.
+
+#### Day 45
+- [ ] **Done** | **Morning Link:** [Day 45 Morning](morning-study-plan.md#day-45)
+- **00–15 min (Blank A4 Dump):** Front: list 3 MongoDB schema patterns (Embed, Reference, Bucket) + 16MB unbounded-array trap. Back **(Day 3 Check)**: **Day 40** Replication Lag & CDN.
+- **15–30 min (Red-Pen Fix & Pitch):** *"When do you embed vs reference in MongoDB?"* Sticky note for Day 46.
+
+#### Day 46
+- [ ] **Done** | **Morning Link:** [Day 46 Morning](morning-study-plan.md#day-46)
+- **00–15 min (Blank A4 Dump):** Front: draw ESR compound index rule + Mongo transaction retry loop. Back **(Day 3 Check)**: **Day 43** BST bounds.
+- **15–30 min (Red-Pen Fix & Pitch):** Explain `COLLSCAN` vs `IXSCAN` and operator-injection defense. Sticky note for Day 47.
+
+#### Day 47
+- [ ] **Done** | **Morning Link:** [Day 47 Morning](morning-study-plan.md#day-47)
+- **00–15 min (Blank A4 Dump):** Front: draw Active-Passive vs Active-Active multi-region + RPO/RTO definitions. Back **(Day 3 Check)**: **Day 44** Sharding.
+- **15–30 min (Red-Pen Fix & Pitch):** *"Why is a read replica NOT a backup?"* Sticky note for Day 48.
+
+#### Day 48
+- [ ] **Done** | *(Saturday Light Evening — 15 min max)* | **Morning Link:** [Day 48 Morning](morning-study-plan.md#day-48)
+- **00–15 min:** Skim Week 7 Red-Pen notes. Sticky note for Day 49.
+
+#### Day 49
+- [ ] **Done** | *(Sunday Light Evening — 15 min max)* | **Morning Link:** [Day 49 Morning](morning-study-plan.md#day-49)
+- **00–15 min:** Review Week 7 Paper Test gaps. Sticky note: `"Day 50: pg.Pool, Parameterized SQL & Zero-Downtime Migrations"`.
+
+---
+
+### Week 8
+
+#### Day 50
+- [ ] **Done** | **Morning Link:** [Day 50 Morning](morning-study-plan.md#day-50)
+- **00–15 min (Blank A4 Dump):** Front: draw `pg.Pool` checkout lifecycle + zero-downtime `NOT NULL` migration steps + PG `23505`/`23503` mapping. Back **(Day 7 Check)**: **Day 43** BST Delete.
+- **15–30 min (Red-Pen Fix & Pitch):** Note SQLi hazard on dynamic table/column names. Sticky note for Day 51.
+
+#### Day 51
+- [ ] **Done** | **Morning Link:** [Day 51 Morning](morning-study-plan.md#day-51)
+- **00–15 min (Blank A4 Dump):** Front: draw N+1 query waterfall vs JOIN + write `withTransaction` skeleton. Back **(Day 7 Check)**: **Day 44** Sharding & Search.
+- **15–30 min (Red-Pen Fix & Pitch):** *"How do you spot and fix N+1 queries using EXPLAIN ANALYZE?"* Sticky note for Day 52.
+
+#### Day 52
+- [ ] **Done** | **Morning Link:** [Day 52 Morning](morning-study-plan.md#day-52)
+- **00–15 min (Blank A4 Dump):** Front: draw retry storm without jitter + fencing token preventing split-brain + payment idempotency record. Back **(Day 3 Check)**: **Day 47** Multi-Region RPO/RTO.
+- **15–30 min (Red-Pen Fix & Pitch):** *"Why is a distributed lock not a local mutex?"* Sticky note for Day 53.
+
+#### Day 53
+- [ ] **Done** | **Morning Link:** [Day 53 Morning](morning-study-plan.md#day-53)
+- **00–15 min (Blank A4 Dump):** Front: draw Circuit Breaker states + Saga compensation + Social Feed Hybrid Fan-out. Back **(Day 3 Check)**: **Day 50** `pg.Pool`.
+- **15–30 min (Red-Pen Fix & Pitch):** Defend Hybrid Fan-out for celebrities + explain why compensation ≠ rollback. Sticky note for Day 54.
+
+#### Day 54
+- [ ] **Done** | **Morning Link:** [Day 54 Morning](morning-study-plan.md#day-54)
+- **00–15 min (Blank A4 Dump):** Front: redraw Chat/Messaging architecture (WS Gateway, Redis Pub/Sub, Presence, Offline queue, Reconnect dedup). Back **(Day 3 Check)**: **Day 51** `withTransaction`.
+- **15–30 min (Red-Pen Fix):** Check per-conversation ordering strategy. Sticky note for Day 55.
+
+#### Day 55
+- [ ] **Done** | *(Saturday Light Evening — 15 min max)* | **Morning Link:** [Day 55 Morning](morning-study-plan.md#day-55)
+- **00–15 min:** Skim Week 8 Red-Pen notes (Prototype pollution, Pure Core/Side-effect edges). Sticky note for Day 56.
+
+#### Day 56
+- [ ] **Done** | *(Sunday Light Evening — 15 min max)* | **Morning Link:** [Day 56 Morning](morning-study-plan.md#day-56)
+- **00–15 min:** Review Week 8 Paper Test gaps. Sticky note: `"Day 57: 2D DP Grids & 0/1 Knapsack"`.
+
+---
+
+### Week 9
+
+#### Day 57
+- [ ] **Done** | **Morning Link:** [Day 57 Morning](morning-study-plan.md#day-57)
+- **00–15 min (Blank A4 Dump):** Front: fill a small *0/1 Knapsack* 2D table + write 1D backward-loop rule. Back **(Day 7 Check)**: **Day 50** Postgres `pg.Pool`.
+- **15–30 min (Red-Pen Fix & Pitch):** Explain why capacity loops backward in 1D Knapsack. Sticky note for Day 58.
+
+#### Day 58
+- [ ] **Done** | **Morning Link:** [Day 58 Morning](morning-study-plan.md#day-58)
+- **00–15 min (Blank A4 Dump):** Front: draw Trie node class + Union-Find `find`/`union` with path compression + *Merge Intervals* condition. Back **(Day 7 Check)**: **Day 52** Fencing Token & Idempotency.
+- **15–30 min (Red-Pen Fix & Pitch):** Explain `setImmediate()` cooperative chunking in Node. Sticky note for Day 59.
+
+#### Day 59
+- [ ] **Done** | **Morning Link:** [Day 59 Morning](morning-study-plan.md#day-59)
+- **00–15 min (Blank A4 Dump):** Front: draw Controller -> Service -> Repository DI + deadline propagation. Back **(Day 3 Check)**: **Day 53** Sagas & Social Feed.
+- **15–30 min (Red-Pen Fix & Pitch):** *"Why must services never import Express `req` or `res`?"* Sticky note for Day 60.
+
+#### Day 60
+- [ ] **Done** | **Morning Link:** [Day 60 Morning](morning-study-plan.md#day-60)
+- **00–15 min (Blank A4 Dump):** Front: draw Stampede Mutex + BullMQ job lifecycle (`waiting -> active -> retry -> DLQ`). Back **(Day 3 Check)**: **Day 54** Chat + **(Day 7 Check)**: **Day 51** EXPLAIN.
+- **15–30 min (Red-Pen Fix & Pitch):** Explain poison-pill isolation. Sticky note for Day 61.
+
+#### Day 61
+- [ ] **Done** | **Morning Link:** [Day 61 Morning](morning-study-plan.md#day-61)
+- **00–15 min (Blank A4 Dump):** Front: redraw File Storage/Sharing flow (Pre-signed S3 upload, scan, publish, delete orphan cleanup). Back **(Day 3 Check)**: **Day 57** 2D DP + **(Day 7 Check)**: **Day 58** Trie/Union-Find.
+- **15–30 min (Red-Pen Fix):** Check metadata-vs-object consistency step. Sticky note for Day 62.
+
+#### Day 62
+- [ ] **Done** | *(Saturday Light Evening — 15 min max)* | **Morning Link:** [Day 62 Morning](morning-study-plan.md#day-62)
+- **00–15 min:** Skim Week 9 Red-Pen notes (RED/USE signals, Monolith-first). Sticky note for Day 63.
+
+#### Day 63
+- [ ] **Done** | *(Sunday Light Evening — 15 min max)* | **Morning Link:** [Day 63 Morning](morning-study-plan.md#day-63)
+- **00–15 min:** Review Phase 3 Checkpoint gaps. Sticky note: `"Day 64: Node Performance & Debugging RCAs"`.
+
+---
+
+### Week 10
+
+#### Day 64
+- [ ] **Done** | **Morning Link:** [Day 64 Morning](morning-study-plan.md#day-64)
+- **00–15 min (Blank A4 Dump):** Front: draw the Incident Triage Tree (CPU event-loop block vs microtask starvation vs slow DB I/O vs pool starvation). Back **(Day 7 Check)**: **Day 57** 2D DP.
+- **15–30 min (Red-Pen Fix & Pitch):** *"How do you isolate a closure memory leak using heap snapshots?"* Sticky note for Day 65.
+
+#### Day 65
+- [ ] **Done** | **Morning Link:** [Day 65 Morning](morning-study-plan.md#day-65)
+- **00–15 min (Blank A4 Dump):** Front: list the 10-point Backend Audit Checklist from memory. Back **(Day 7 Check)**: **Day 58** Trie/Intervals.
+- **15–30 min (Red-Pen Fix):** Compare against morning list; fix gaps in Red Pen. Sticky note for Day 66.
+
+#### Day 66
+- [ ] **Done** | **Morning Link:** [Day 66 Morning](morning-study-plan.md#day-66)
+- **00–15 min (Blank A4 Dump):** Front: draw the 4-step Expand-and-Contract DB migration + write Error Budget release rule. Back **(Day 7 Check)**: **Day 59/60** Node Reliability & DLQ.
+- **15–30 min (Red-Pen Fix & Pitch):** *"How is an SLO different from an uptime claim?"* Sticky note for Day 67.
+
+#### Day 67
+- [ ] **Done** | **Morning Link:** [Day 67 Morning](morning-study-plan.md#day-67)
+- **00–15 min (Blank A4 Dump):** Front: draw autoscaling warm-up trap + DR readiness checklist. Back **(Day 3 Check)**: **Day 64** Debugging Triage.
+- **15–30 min (Red-Pen Fix & Pitch):** *"When can CPU % mislead autoscaling?"* Sticky note for Day 68.
+
+#### Day 68
+- [ ] **Done** | **Morning Link:** [Day 68 Morning](morning-study-plan.md#day-68)
+- **00–15 min (Blank A4 Dump):** List 5 senior JS integration traps (async ordering, memory reachability, prototype safety, `sort`, `NaN`/precision). Back **(Day 3 Check)**: **Day 65** Backend Audit + **(Day 7 Check)**: **Day 61** File Storage.
+- **15–30 min (Red-Pen Fix):** Speak 3 JS trade-offs aloud. Sticky note for Day 69.
+
+#### Day 69
+- [ ] **Done** | *(Saturday Light Evening — 15 min max)* | **Morning Link:** [Day 69 Morning](morning-study-plan.md#day-69)
+- **00–15 min:** Skim Week 10 Red-Pen notes. Sticky note: `"Day 70 (Sun): SD Day 42 Full Capstone"`.
+
+#### Day 70
+- [ ] **Done** | *(Sunday Light Evening — 15 min max)* | **Morning Link:** [Day 70 Morning](morning-study-plan.md#day-70)
+- **00–15 min:** Review Capstone Red-Pen gaps. Sticky note: `"Day 71: Timed DSA Drill #1"`.
+
+---
+
+### Week 11
+
+#### Day 71
+- [ ] **Done** | **Morning Link:** [Day 71 Morning](morning-study-plan.md#day-71)
+- **00–25 min (Blank A4 Dump):** Write every Linear DSA pattern (`Map`, Two Pointers, Fixed/Variable Window, Prefix Sum, Monotonic Stack, Linked List) with its trigger & time/space bounds.
+- **25–35 min (Red-Pen Fix):** Fix gaps from Notebook B; write Day 72 sticky note.
+
+#### Day 72
+- [ ] **Done** | **Morning Link:** [Day 72 Morning](morning-study-plan.md#day-72)
+- **00–25 min (Blank A4 Dump):** Draw React's render/commit, Hooks call-order, Effect cleanup, Context splitting, and SSR Hydration rules on blank A4.
+- **25–35 min (Red-Pen Fix):** Check missed performance/virtualization notes; write Day 73 sticky note.
+
+#### Day 73
+- [ ] **Done** | **Morning Link:** [Day 73 Morning](morning-study-plan.md#day-73)
+- **00–25 min (Blank A4 Dump):** Write templates/rules for Binary Search (standard + Answer Space), Tree DFS/BFS/LCA, Graph BFS/Topo Sort, and MinHeap math.
+- **25–35 min (Red-Pen Fix):** Fix off-by-one or `visited` set traps; write Day 74 sticky note.
+
+#### Day 74
+- [ ] **Done** | **Morning Link:** [Day 74 Morning](morning-study-plan.md#day-74)
+- **00–25 min (45s Rapid-Fire Out Loud):** Speak 45-second answers for: JS Closures/Microtasks, Node Event Loop, Streams Backpressure, `pg.Pool` MVCC, and IDOR/SSRF.
+- **25–35 min (Sticky Note):** Write Day 75 sticky note.
+
+#### Day 75
+- [ ] **Done** | **Morning Link:** [Day 75 Morning](morning-study-plan.md#day-75)
+- **00–25 min (Blank A4 Dump):** Write 1-line trade-off defenses for Caching, Queues, Sharding, CAP, Fencing Tokens, Sagas, and Error Budgets.
+- **25–35 min (Sticky Note):** Prep for Weekend Full Senior Mocks (#1 & #2).
+
+#### Day 76
+- [ ] **Done** | *(Saturday Light Evening — 15 min max)* | **Morning Link:** [Day 76 Morning](morning-study-plan.md#day-76)
+- **00–15 min:** Read Mock #1 Red-Pen post-mortem only. Sleep early.
+
+#### Day 77
+- [ ] **Done** | *(Sunday Light Evening — 15 min max)* | **Morning Link:** [Day 77 Morning](morning-study-plan.md#day-77)
+- **00–15 min:** Read Mock #2 Red-Pen post-mortem only. Sticky note: `"Day 78: Mistake Log Sweep #1"`.
+
+---
+
+### Week 12
+
+#### Day 78
+- [ ] **Done** | **Morning Link:** [Day 78 Morning](morning-study-plan.md#day-78)
+- **00–25 min (Blank A4 Dump):** Redraw your full **DSA Pattern Trigger Table** (`keyword -> bottleneck -> pattern -> Big O`) without looking at Notebook B.
+- **25–30 min:** Red-pen fix + sticky note for Day 79.
+
+#### Day 79
+- [ ] **Done** | **Morning Link:** [Day 79 Morning](morning-study-plan.md#day-79)
+- **00–25 min (Blank A4 Dump):** Write your 1-page **React Mastery Cheat Sheet** (Hooks, Keys, Effects, Perf, Hydration, Testing).
+- **25–30 min:** Red-pen fix + sticky note for Day 80.
+
+#### Day 80
+- [ ] **Done** | **Morning Link:** [Day 80 Morning](morning-study-plan.md#day-80)
+- **00–25 min (Blank A4 Dump):** List the top 1 bottleneck + top 1 failure mode for each of the 6 System Design cases (URL Shortener, Rate Limiter, Notification, Social Feed, Chat, File Storage).
+- **25–30 min:** Red-pen fix + sticky note for Day 81.
+
+#### Day 81
+- [ ] **Done** | **Morning Link:** [Day 81 Morning](morning-study-plan.md#day-81)
+- **00–25 min (Out Loud Practice):** Rehearse your 4 senior project stories (Context -> Bottleneck/Problem -> Action/Trade-off -> Measurable Result) in 90 seconds each.
+- **25–30 min:** Sticky note for Day 82.
+
+#### Day 82
+- [ ] **Done** | **Morning Link:** [Day 82 Morning](morning-study-plan.md#day-82)
+- **00–20 min (Light Skim ONLY):** Skim your Red-Pen Mistake Log lines one last time. Close all books. Sleep early!
+
+#### Day 83
+- [ ] **Done** | *(Saturday — Rest)* | **Morning Link:** [Day 83 Morning](morning-study-plan.md#day-83)
+- **Rest — Zero Cramming.** Your brain needs sleep to perform sharply.
+
+#### Day 84
+- [ ] **Done** | *(Sunday — Launch)* | **Morning Link:** [Day 84 Morning](morning-study-plan.md#day-84)
+- **Rest — You completed all 84 days and all 170 workspace lectures.** Trust your preparation and interview calmly!
